@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Site extends Model
+{
+    protected $fillable = ['name', 'domain', 'default_language', 'is_active'];
+
+    protected function casts(): array
+    {
+        return ['is_active' => 'boolean'];
+    }
+
+    /** 0.0.2 runs a single site; multi-site later only needs to pass site_id explicitly. */
+    public static function defaultId(): int
+    {
+        return (int) static::query()->where('is_active', true)->orderBy('id')->value('id');
+    }
+}

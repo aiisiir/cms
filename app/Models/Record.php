@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Status;
+use App\Models\Concerns\{Audited, BelongsToSite, Revisable, SanitizesContent, Taxonomy, Translatable};
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Record extends Model
+{
+    use Audited, BelongsToSite, Revisable, SanitizesContent, Taxonomy, Translatable;
+
+    protected $fillable = ['site_id', 'collection_id', 'language', 'title', 'name', 'summary', 'content', 'url', 'icon', 'media_id', 'record_date', 'status', 'publish_at', 'position', 'extra', 'created_by', 'updated_by'];
+
+    protected function casts(): array
+    {
+        return ['status' => Status::class, 'record_date' => 'datetime', 'publish_at' => 'datetime', 'extra' => 'array'];
+    }
+
+    public function collection(): BelongsTo
+    {
+        return $this->belongsTo(Collection::class);
+    }
+
+    /** What a page shows: published records of the page's language. */
+    public function scopeForLanguage(Builder $q, string $language): Builder
+    {
+        return $q->where('status', Status::Published)->where('language', $language);
+    }
+}
