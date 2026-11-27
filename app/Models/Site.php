@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** A website served by this installation (one in 0.0.2). `defaultId()` resolves the active site for new content. */
 class Site extends Model
 {
     protected $fillable = ['name', 'domain', 'default_language', 'is_active'];

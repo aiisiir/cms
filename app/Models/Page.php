@@ -7,6 +7,7 @@ use App\Models\Concerns\{Audited, BelongsToSite, IsTree, Revisable, SanitizesCon
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** A page: panel tree node (parent/position), one language, one template, translation group member, revisable. */
 class Page extends Model
 {
     use Audited, BelongsToSite, IsTree, Revisable, SanitizesContent, Taxonomy, Translatable;

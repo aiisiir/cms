@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Category;
+use App\Models\{Category, Page};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use Tests\Concerns\MakesSite;
@@ -15,9 +15,9 @@ class TreeTest extends TestCase
     /** @return array<string, string> slug => "parent/position" */
     private function shape(): array
     {
-        $slugs = \App\Models\Page::pluck('slug', 'id');
+        $slugs = Page::pluck('slug', 'id');
 
-        return \App\Models\Page::orderBy('id')->get()->mapWithKeys(fn ($p) => [$p->slug => ($slugs[$p->parent_id] ?? '-').'/'.$p->position])->all();
+        return Page::orderBy('id')->get()->mapWithKeys(fn ($p) => [$p->slug => ($slugs[$p->parent_id] ?? '-').'/'.$p->position])->all();
     }
 
     public function test_move_inside_before_and_after(): void
@@ -53,6 +53,35 @@ class TreeTest extends TestCase
                 $this->assertTrue(true);
             }
         }
+    }
+
+    public function test_cycle_check_uses_database_state_not_stale_copies(): void
+    {
+        $this->site();
+        $a = $this->page('a');
+        $b = $this->page('b');
+        $staleB = Page::find($b->id); // still believes b is a root page
+
+        $a->moveTo($b, 'inside'); // a is now b's child; $staleB does not know
+
+        $this->expectException(InvalidArgumentException::class);
+        $staleB->moveTo($a, 'inside'); // would make b a child of its own child
+    }
+
+    public function test_a_failed_move_changes_nothing(): void
+    {
+        $this->site();
+        $a = $this->page('a');
+        $b = $this->page('b');
+        $b->moveTo($a, 'inside');
+
+        try {
+            $a->moveTo($b, 'before');
+            $this->fail('moving a node next to its own child must be refused');
+        } catch (InvalidArgumentException) {
+            // expected
+        }
+        $this->assertEquals(['a' => '-/0', 'b' => 'a/0'], $this->shape());
     }
 
     public function test_move_to_root_and_bad_mode(): void

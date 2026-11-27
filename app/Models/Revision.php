@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** Full JSON snapshot of a revisable item (page, record, ...). See Revisable; `diff()` compares two versions. */
 class Revision extends Model
 {
     public const UPDATED_AT = null;

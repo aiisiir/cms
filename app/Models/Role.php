@@ -6,8 +6,10 @@ use App\Auth\Permission;
 use App\Models\Concerns\Audited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
+/** A named set of permission keys. The `superadmin` role (is_system) holds every permission implicitly. */
 class Role extends Model
 {
     use Audited;
@@ -31,16 +33,24 @@ class Role extends Model
         return $this->key === self::SUPER_ADMIN;
     }
 
-    /** @param list<string> $permissions only assignable keys; code-writing powers stay with the super admin */
+    /**
+     * Makes the role hold exactly $permissions (revokes the rest), atomically: a failure half-way
+     * can never leave a role with a partial permission set.
+     *
+     * @param  list<string>  $permissions  only assignable keys; code-writing powers stay with the super admin
+     */
     public function syncPermissions(array $permissions): void
     {
         $permissions = array_values(array_unique($permissions));
         if (array_diff($permissions, Permission::assignable()) !== []) {
             throw new InvalidArgumentException('Unknown or super-admin-only permission.');
         }
-        $this->permissions()->whereNotIn('permission', $permissions)->delete();
-        foreach ($permissions as $permission) {
-            $this->permissions()->firstOrCreate(['permission' => $permission]);
-        }
+        DB::transaction(function () use ($permissions): void {
+            $this->permissions()->whereNotIn('permission', $permissions)->delete();
+            foreach ($permissions as $permission) {
+                $this->permissions()->firstOrCreate(['permission' => $permission]);
+            }
+        });
+        $this->unsetRelation('permissions');
     }
 }

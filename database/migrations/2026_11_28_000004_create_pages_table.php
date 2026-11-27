@@ -4,29 +4,38 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Pages and translation groups (design §1, §3).
+ *
+ * The tree (`parent_id` + `position`) exists for the panel only: public URLs are the flat
+ * `/{language}/{slug}`. Deleting a page that still has children is refused (RESTRICT); move or
+ * delete the children first, so a tree is never silently orphaned.
+ */
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::create('translation_groups', function (Blueprint $t) {
+            $t->comment('Anchor for manual hreflang: items sharing a group are each other\'s alternates.');
             $t->id();
             $t->timestamp('created_at')->useCurrent();
         });
 
         Schema::create('pages', function (Blueprint $t) {
+            $t->comment('Pages; one template each, filled with modules through module_placements.');
             $t->id();
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
-            $t->unsignedBigInteger('parent_id')->nullable(); // panel tree only; URLs stay flat
-            $t->unsignedInteger('position')->default(0);
+            $t->unsignedBigInteger('parent_id')->nullable()->comment('Panel tree only; never part of a URL.');
+            $t->unsignedInteger('position')->default(0)->comment('Order among siblings, 0-based and contiguous.');
             $t->string('language', 8);
-            $t->unsignedBigInteger('template_id')->nullable(); // FK added with templates (M2)
+            $t->unsignedBigInteger('template_id')->nullable()->comment('FK is added with the templates table (M2).');
             $t->foreignId('translation_group_id')->nullable()->constrained()->nullOnDelete();
             $t->string('title');
-            $t->string('name', 160)->nullable();
+            $t->string('name', 160)->nullable()->comment('Internal identifier; may differ from the displayed title.');
             $t->string('slug', 160);
-            $t->longText('content')->nullable();
-            $t->string('status', 12)->default('draft');
-            $t->timestamp('publish_at')->nullable();
+            $t->longText('content')->nullable()->comment('Sanitised HTML from the editor (optional).');
+            $t->enum('status', ['draft', 'published', 'scheduled', 'archived', 'trash'])->default('draft');
+            $t->timestamp('publish_at')->nullable()->comment('Used by status=scheduled; cron publishing arrives in 0.0.3.');
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
             $t->timestamps();
@@ -34,7 +43,7 @@ return new class extends Migration
             $t->foreign('parent_id')->references('id')->on('pages')->restrictOnDelete();
             $t->foreign(['site_id', 'language'])->references(['site_id', 'code'])->on('locales')->restrictOnDelete();
             $t->unique(['site_id', 'language', 'slug']);
-            $t->unique(['translation_group_id', 'language']);
+            $t->unique(['translation_group_id', 'language']); // one alternate per language in a group
             $t->index(['site_id', 'parent_id', 'position']);
             $t->index('status');
         });

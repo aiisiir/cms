@@ -4,12 +4,19 @@ namespace Database\Seeders;
 
 use App\Models\{Locale, Role, Site, User};
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
     /** Idempotent: safe to run again. Creates the site, its two starter locales, the super admin role and the first admin. */
     public function run(): void
+    {
+        // All-or-nothing: a half-seeded installation (site without locales or admin) is worse than none.
+        DB::transaction(fn () => $this->seed());
+    }
+
+    private function seed(): void
     {
         $site = Site::firstOrCreate(['id' => 1], ['name' => config('app.name'), 'default_language' => 'fa']);
 

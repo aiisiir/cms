@@ -4,38 +4,47 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Collections and records (design §5, decision D1).
+ *
+ * Records belong to a named collection; modules display a collection. A collection that still has
+ * records cannot be deleted (RESTRICT). Dates are stored Gregorian/UTC; the Jalali form is derived.
+ */
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::create('collections', function (Blueprint $t) {
+            $t->comment('Named lists of records, e.g. News or Footer links. Shared by any number of modules.');
             $t->id();
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
-            $t->string('type_key', 60);
+            $t->string('type_key', 60)->comment('Module Registry key describing the records\' shape.');
             $t->string('title');
             $t->string('name', 100);
             $t->timestamps();
+
             $t->unique(['site_id', 'name']);
         });
 
         Schema::create('records', function (Blueprint $t) {
+            $t->comment('Content items of any collection; one naming convention for all (title, name, summary, content, url, icon, date).');
             $t->id();
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
             $t->foreignId('collection_id')->constrained()->restrictOnDelete();
-            $t->string('language', 8);
+            $t->string('language', 8)->comment('A record shows only on pages of the same language.');
             $t->foreignId('translation_group_id')->nullable()->constrained()->nullOnDelete();
-            $t->string('title');
-            $t->string('name', 160)->nullable();
+            $t->string('title')->comment('Required; may be hidden by the view.');
+            $t->string('name', 160)->nullable()->comment('Internal identifier / future URL slug.');
             $t->text('summary')->nullable();
-            $t->longText('content')->nullable();
+            $t->longText('content')->nullable()->comment('Sanitised editor HTML (optional); rendered with {{{content}}}.');
             $t->string('url', 2048)->nullable();
             $t->string('icon', 120)->nullable();
-            $t->unsignedBigInteger('media_id')->nullable(); // FK added with media_assets (M3)
-            $t->dateTime('record_date')->useCurrent(); // stored Gregorian; Jalali is derived on output
-            $t->string('status', 12)->default('draft');
+            $t->unsignedBigInteger('media_id')->nullable()->comment('Main image; FK is added with media_assets (M3).');
+            $t->dateTime('record_date')->useCurrent()->comment('Gregorian/UTC; shown only when the module enables dates.');
+            $t->enum('status', ['draft', 'published', 'scheduled', 'archived', 'trash'])->default('draft');
             $t->timestamp('publish_at')->nullable();
             $t->unsignedInteger('position')->default(0);
-            $t->json('extra')->nullable();
+            $t->json('extra')->nullable()->comment('Type-specific fields until custom fields exist (0.0.4+).');
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
             $t->timestamps();
@@ -43,6 +52,7 @@ return new class extends Migration
             $t->foreign(['site_id', 'language'])->references(['site_id', 'code'])->on('locales')->restrictOnDelete();
             $t->unique(['collection_id', 'language', 'name']);
             $t->unique(['translation_group_id', 'language']);
+            // Serves the module query: one collection, one language, published, newest first.
             $t->index(['collection_id', 'language', 'status', 'record_date']);
         });
     }

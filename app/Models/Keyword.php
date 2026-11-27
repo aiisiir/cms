@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToSite;
 use Illuminate\Database\Eloquent\Model;
 
+/** Normalised keyword unique per site+language; attach with Taxonomy::syncKeywords(). */
 class Keyword extends Model
 {
     use BelongsToSite;

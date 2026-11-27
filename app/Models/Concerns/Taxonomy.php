@@ -4,9 +4,22 @@ namespace App\Models\Concerns;
 
 use App\Models\{Category, Keyword};
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use Illuminate\Support\Facades\DB;
 
+/**
+ * Categories and keywords of a content item (polymorphic pivots `categorizables` / `keywordables`).
+ * Pivot rows have no foreign key to their subject, so they are detached when the subject is deleted.
+ */
 trait Taxonomy
 {
+    public static function bootTaxonomy(): void
+    {
+        static::deleted(function ($m): void {
+            $m->categories()->detach();
+            $m->keywords()->detach();
+        });
+    }
+
     public function categories(): MorphToMany
     {
         return $this->morphToMany(Category::class, 'subject', 'categorizables');
@@ -17,13 +30,22 @@ trait Taxonomy
         return $this->morphToMany(Keyword::class, 'subject', 'keywordables');
     }
 
-    /** @param list<string> $words typed by the editor; normalised, de-duplicated, created per site+language */
+    /**
+     * Replaces this item's keywords. Words are normalised, de-duplicated and shared per site+language.
+     * INSERT IGNORE + select (instead of find-or-create) is safe when two editors add the same word at once.
+     *
+     * @param  list<string>  $words
+     */
     public function syncKeywords(array $words): void
     {
-        $ids = [];
-        foreach (array_unique(array_filter(array_map([Keyword::class, 'normalize'], $words))) as $word) {
-            $ids[] = Keyword::firstOrCreate(['site_id' => $this->site_id, 'language' => $this->language, 'word' => $word])->id;
-        }
-        $this->keywords()->sync($ids);
+        DB::transaction(function () use ($words): void {
+            $words = array_values(array_unique(array_filter(array_map(Keyword::normalize(...), $words), 'strlen')));
+            $scope = ['site_id' => $this->site_id, 'language' => $this->language];
+
+            if ($words !== []) {
+                Keyword::query()->insertOrIgnore(array_map(fn (string $word) => $scope + ['word' => $word], $words));
+            }
+            $this->keywords()->sync(Keyword::query()->where($scope)->whereIn('word', $words)->pluck('id')->all());
+        });
     }
 }

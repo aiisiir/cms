@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** A content item of a collection. Shown only on pages of the same language and only when published. */
 class Record extends Model
 {
     use Audited, BelongsToSite, Revisable, SanitizesContent, Taxonomy, Translatable;

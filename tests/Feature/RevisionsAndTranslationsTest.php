@@ -44,6 +44,20 @@ class RevisionsAndTranslationsTest extends TestCase
         $fa->fresh()->linkTranslation($en2);
     }
 
+    public function test_linking_translations_is_not_a_content_version_and_restore_keeps_the_link(): void
+    {
+        $this->site();
+        $fa = $this->page('a', ['title' => 'one']);
+        $en = $this->page('b', ['language' => 'en']);
+        $fa->update(['title' => 'two']);
+        $fa->fresh()->linkTranslation($en);
+
+        $this->assertSame(2, $fa->revisions()->count(), 'linking must not create a version');
+
+        $fa->fresh()->restoreRevision(1);
+        $this->assertNotNull($fa->fresh()->translation_group_id, 'restoring old content must not break hreflang');
+    }
+
     public function test_unlink_dissolves_a_group_of_two(): void
     {
         $this->site();

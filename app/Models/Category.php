@@ -6,6 +6,7 @@ use App\Models\Concerns\{Audited, BelongsToSite, IsTree};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** Hierarchical category, shared or scoped to one collection; attach with Taxonomy::categories(). */
 class Category extends Model
 {
     use Audited, BelongsToSite, IsTree;

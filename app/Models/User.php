@@ -7,6 +7,7 @@ use App\Models\Concerns\Audited;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
+/** Panel account. Permissions come only from its role; inactive users have none, even a super admin. */
 class User extends Authenticatable
 {
     use Audited;
