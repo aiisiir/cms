@@ -28,14 +28,14 @@ class TreeTest extends TestCase
             $p->moveTo($home, 'inside');
         }
         $team->moveTo($about, 'inside');
-        $this->assertSame(['home' => '-/0', 'about' => 'home/0', 'gallery' => 'home/1', 'team' => 'about/0'], $this->shape());
+        $this->assertEquals(['home' => '-/0', 'about' => 'home/0', 'gallery' => 'home/1', 'team' => 'about/0'], $this->shape());
 
         $gallery->moveTo($about, 'before');
         $this->assertSame('home/0', $this->shape()['gallery']);
         $this->assertSame('home/1', $this->shape()['about']);
 
         $team->moveTo($about, 'after');
-        $this->assertSame(['home' => '-/0', 'gallery' => 'home/0', 'about' => 'home/1', 'team' => 'home/2'], array_diff_key($this->shape(), []));
+        $this->assertEquals(['home' => '-/0', 'gallery' => 'home/0', 'about' => 'home/1', 'team' => 'home/2'], $this->shape());
     }
 
     public function test_a_page_cannot_move_under_itself_or_a_descendant(): void

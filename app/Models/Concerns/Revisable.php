@@ -12,9 +12,10 @@ trait Revisable
 {
     public static function bootRevisable(): void
     {
-        static::saved(function ($m): void {
-            $noise = ['updated_at', 'updated_by', 'position', 'parent_id'];
-            if ($m->wasRecentlyCreated || array_diff(array_keys($m->getChanges()), $noise) !== []) {
+        static::created(fn ($m) => $m->snapshot());
+        static::updated(function ($m): void {
+            // Moving a node or touching timestamps is not a content change.
+            if (array_diff(array_keys($m->getChanges()), ['updated_at', 'updated_by', 'position', 'parent_id']) !== []) {
                 $m->snapshot();
             }
         });
