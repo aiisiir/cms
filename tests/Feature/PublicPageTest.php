@@ -20,7 +20,7 @@ class PublicPageTest extends TestCase
     private function news(string $title = 'Hello <b>world</b>'): int
     {
         $c = $this->collection('news-'.uniqid())->id;
-        Record::create(['collection_id' => $c, 'title' => $title, 'summary' => 'Sum', 'status' => 'published', 'url' => '/fa/about']);
+        Record::create(['collection_id' => $c, 'title' => $title, 'summary' => 'Sum', 'status' => 'published', 'url' => '/fa/about', 'link_mode' => 'external']);
 
         return $c;
     }
