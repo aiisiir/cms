@@ -34,7 +34,8 @@ class PublicPageTest extends TestCase
         $res = $this->get('/fa/home');
 
         $res->assertOk()->assertSee('<html lang="fa" dir="rtl">', false);
-        $res->assertSee('<main><section class="cms-module cms-records"', false);
+        // Whitespace between tags is not behaviour; the module must sit inside <main>, where the part was.
+        $this->assertMatchesRegularExpression('~<main>\s*<section class="cms-module cms-records" id="module-\d+">~', $res->getContent());
         $res->assertSee('Hello &lt;b&gt;world&lt;/b&gt;', false)->assertDontSee('Hello <b>world</b>', false);
         $res->assertSee('<a href="/fa/about">', false);
         $res->assertSee('<h2 class="cms-module-title">Latest</h2>', false);
