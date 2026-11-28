@@ -26,21 +26,10 @@ class Record extends Model
     /**
      * The slug is made once, on create: from the title, or the name when there is no title. If it is taken,
      * the record id is appended (news, news-57). Later renames never change a published URL.
-     * Our created listener is registered BEFORE the traits' ones, so revisions and audit see the final slug.
+     * Its created listener is registered in boot() BEFORE the traits' ones, so revisions and audit see the final slug.
      */
     protected static function boot(): void
     {
-        static::creating(function (self $r): void {
-            if ($r->slug) {
-                return;
-            }
-            $base = mb_substr(Slug::make((string) ($r->title ?: $r->name)), 0, 140);
-            $taken = static::query()->where(['site_id' => $r->site_id, 'language' => $r->language, 'slug' => $base])->exists();
-            // The id does not exist yet: park a random slug and swap it for base-id right after the insert.
-            $r->slug = $taken ? $base.'-'.Str::lower(Str::random(12)) : $base;
-            $r->wantedSlug = $taken ? $base : null;
-        });
-
         static::created(function (self $r): void {
             if ($r->wantedSlug === null) {
                 return;
@@ -52,6 +41,21 @@ class Record extends Model
         });
 
         parent::boot();
+    }
+
+    /** Runs after the traits' creating hooks, so site_id and language are already filled when the slug is checked. */
+    protected static function booted(): void
+    {
+        static::creating(function (self $r): void {
+            if ($r->slug) {
+                return;
+            }
+            $base = mb_substr(Slug::make((string) ($r->title ?: $r->name)), 0, 140);
+            $taken = static::query()->where(['site_id' => $r->site_id, 'language' => $r->language, 'slug' => $base])->exists();
+            // The id does not exist yet: park a random slug and swap it for base-id right after the insert.
+            $r->slug = $taken ? $base.'-'.Str::lower(Str::random(12)) : $base;
+            $r->wantedSlug = $taken ? $base : null;
+        });
     }
 
     protected function casts(): array
