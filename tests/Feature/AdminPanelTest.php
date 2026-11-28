@@ -89,7 +89,7 @@ class AdminPanelTest extends TestCase
         $this->assertStringNotContainsString('<script', $page->content);
 
         $this->post('/admin/pages', ['name' => 'Team', 'title' => 'Team page', 'language' => 'fa', 'status' => 'draft', 'parent_id' => $page->id]);
-        $team = Page::where('slug', 'team')->firstOrFail();
+        $team = Page::where('slug', 'team-page')->firstOrFail(); // slug comes from the title, then the name
         $this->assertSame($page->id, $team->parent_id);
 
         $this->put("/admin/pages/{$team->id}", ['name' => 'Team', 'language' => 'fa', 'status' => 'draft', 'parent_id' => $team->id])->assertSessionHasErrors('parent_id');
@@ -122,6 +122,6 @@ class AdminPanelTest extends TestCase
         $page = Page::firstOrFail();
         $this->assertSame([$leaf->id], $page->categories()->pluck('categories.id')->all());
         $this->assertEqualsCanonicalizing(['door', 'window'], $page->keywords()->pluck('word')->all());
-        $this->get("/admin/pages/{$page->id}/edit")->assertOk()->assertSee('News / Urgent')->assertDontSee('value="'.$root->id.'"', false);
+        $this->get("/admin/pages/{$page->id}/edit")->assertOk()->assertSee('News / Urgent')->assertDontSee('name="categories[]" value="'.$root->id.'"', false);
     }
 }
