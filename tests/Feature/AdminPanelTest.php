@@ -82,26 +82,46 @@ class AdminPanelTest extends TestCase
         $template = $this->template();
         $this->actingAs($user);
 
-        $this->post('/admin/pages', ['title' => 'درباره ما', 'language' => 'fa', 'status' => 'published', 'template_id' => $template->id, 'is_home' => '1', 'content' => '<p>x</p><script>alert(1)</script>'])
+        $this->post('/admin/pages', ['name' => 'درباره ما', 'language' => 'fa', 'status' => 'published', 'template_id' => $template->id, 'is_home' => '1', 'content' => '<p>x</p><script>alert(1)</script>'])
             ->assertRedirect();
         $page = Page::firstOrFail();
         $this->assertSame(['درباره-ما', true, $user->id], [$page->slug, $page->is_home, $page->created_by]);
         $this->assertStringNotContainsString('<script', $page->content);
 
-        $this->post('/admin/pages', ['title' => 'Team', 'language' => 'fa', 'status' => 'draft', 'parent_id' => $page->id]);
+        $this->post('/admin/pages', ['name' => 'Team', 'title' => 'Team page', 'language' => 'fa', 'status' => 'draft', 'parent_id' => $page->id]);
         $team = Page::where('slug', 'team')->firstOrFail();
         $this->assertSame($page->id, $team->parent_id);
 
-        $this->put("/admin/pages/{$team->id}", ['title' => 'Team', 'language' => 'fa', 'status' => 'draft', 'parent_id' => $team->id])->assertSessionHasErrors('parent_id');
+        $this->put("/admin/pages/{$team->id}", ['name' => 'Team', 'language' => 'fa', 'status' => 'draft', 'parent_id' => $team->id])->assertSessionHasErrors('parent_id');
         $this->get("/admin/pages/{$team->id}/edit")->assertOk()->assertSee('Team');
     }
 
-    public function test_the_form_rejects_a_taken_slug_and_publishing_without_a_template(): void
+    public function test_the_form_rejects_a_taken_slug_and_publishes_without_a_template_on_the_raw_layout(): void
     {
         $user = $this->admin();
         $this->page('about');
-        $this->actingAs($user)->post('/admin/pages', ['title' => 'x', 'slug' => 'about', 'language' => 'fa', 'status' => 'draft'])->assertSessionHasErrors('slug');
-        $this->post('/admin/pages', ['title' => 'y', 'language' => 'fa', 'status' => 'published'])->assertSessionHasErrors('template_id');
-        $this->assertSame(1, Page::count());
+        $this->actingAs($user)->post('/admin/pages', ['name' => 'x', 'slug' => 'about', 'language' => 'fa', 'status' => 'draft'])->assertSessionHasErrors('slug');
+        $this->post('/admin/pages', ['title' => 'no name', 'language' => 'fa', 'status' => 'draft'])->assertSessionHasErrors('name');
+
+        $this->post('/admin/pages', ['name' => 'Raw', 'language' => 'fa', 'status' => 'published', 'content' => '<p>hi</p>'])->assertSessionHasNoErrors();
+        $this->get('/fa/raw')->assertOk()->assertSee('<title>Raw</title>', false)->assertSee('<main><p>hi</p></main>', false);
+    }
+
+    public function test_categories_must_be_leaves_and_keywords_are_saved_from_the_form(): void
+    {
+        $user = $this->admin();
+        $root = \App\Models\Category::create(['title' => 'News', 'name' => 'news']);
+        $leaf = \App\Models\Category::create(['title' => 'Urgent', 'name' => 'urgent', 'parent_id' => $root->id]);
+        $this->actingAs($user);
+        $base = ['name' => 'P', 'language' => 'fa', 'status' => 'draft'];
+
+        $this->post('/admin/pages', $base + ['categories' => [$root->id]])->assertSessionHasErrors('categories');
+        $this->assertSame(0, Page::count(), 'a failed save leaves nothing behind');
+
+        $this->post('/admin/pages', $base + ['categories' => [$leaf->id], 'keywords' => 'door, window،door'])->assertSessionHasNoErrors();
+        $page = Page::firstOrFail();
+        $this->assertSame([$leaf->id], $page->categories()->pluck('categories.id')->all());
+        $this->assertEqualsCanonicalizing(['door', 'window'], $page->keywords()->pluck('word')->all());
+        $this->get("/admin/pages/{$page->id}/edit")->assertOk()->assertSee('News / Urgent')->assertDontSee('value="'.$root->id.'"', false);
     }
 }

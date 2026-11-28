@@ -138,7 +138,7 @@ final class ModuleData
     }
 
     /** @return array<string, mixed> a category with its whole chain: root, branches in between, leaf, and one merged path */
-    private static function category(Category $c, \Illuminate\Support\Collection $tree): array
+    public static function category(Category $c, \Illuminate\Support\Collection $tree): array
     {
         $chain = [];
         for ($n = $c; $n !== null && count($chain) < 50; $n = $n->parent_id ? $tree->get($n->parent_id) : null) {

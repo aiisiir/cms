@@ -51,8 +51,8 @@ final class ModuleRenderer
         return $html;
     }
 
-    /** Replaces every [{MODULE_id}] in $content with that module's HTML. */
-    private function expand(?string $content, Page $page, string $calendar, RenderContext $context): ?string
+    /** Replaces every [{MODULE_id}] in $content with that module's HTML (also used by PageRenderer for a raw page's content). */
+    public function expand(?string $content, Page $page, string $calendar, RenderContext $context): ?string
     {
         if ($content === null || ! str_contains($content, '[{MODULE_')) {
             return $content;

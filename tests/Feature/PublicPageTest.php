@@ -76,8 +76,8 @@ class PublicPageTest extends TestCase
 
         $this->page('draft', ['template_id' => $t]); // status draft
         $this->get('/fa/draft')->assertNotFound();
-        $this->published('bare'); // no template
-        $this->get('/fa/bare')->assertNotFound();
+        $this->published('bare', ['content' => '<p>raw page</p>']); // no template: the raw layout
+        $this->get('/fa/bare')->assertOk()->assertSee('<main><p>raw page</p></main>', false)->assertSee('<title>bare</title>', false);
         $this->get('/en/home')->assertNotFound();
         $this->get('/fa/nothing')->assertNotFound();
     }
@@ -167,5 +167,12 @@ class PublicPageTest extends TestCase
 
         $this->get('/fa/home')->assertOk()->assertCookieMissing(config('session.cookie'));
         $this->assertDatabaseCount('sessions', 0);
+    }
+
+    public function test_the_page_title_falls_back_to_the_name(): void
+    {
+        $this->site();
+        $this->published('a', ['title' => null, 'name' => 'Internal name']);
+        $this->get('/fa/a')->assertOk()->assertSee('<title>Internal name</title>', false);
     }
 }

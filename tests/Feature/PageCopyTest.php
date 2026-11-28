@@ -34,7 +34,7 @@ class PageCopyTest extends TestCase
         $second = app(PageCopier::class)->copy($src, null);
 
         $this->assertSame(['about-copy', 'about-copy-2'], [$copy->slug, $second->slug]);
-        $this->assertSame('About (copy)', $copy->title);
+        $this->assertSame(['About (copy)', 'about (copy)'], [$copy->title, $copy->name]);
         $this->assertSame(Status::Draft, $copy->status);
         $this->assertSame('<p>Hi</p>', $copy->content);
         $this->assertSame($src->template_id, $copy->template_id);

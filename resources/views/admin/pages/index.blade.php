@@ -14,7 +14,7 @@
   <tbody>
   @forelse ($rows as [$page, $depth])
     <tr>
-      <td><span class="adm-indent-{{ min($depth, 6) }}"><a href="{{ route('admin.pages.edit', $page) }}">{{ $page->title }}</a></span>@if ($page->is_home) <span class="adm-badge">صفحهٔ اصلی</span>@endif</td>
+      <td><span class="adm-indent-{{ min($depth, 6) }}"><a href="{{ route('admin.pages.edit', $page) }}">{{ $page->title ?: $page->name }}</a></span>@if ($page->is_home) <span class="adm-badge">صفحهٔ اصلی</span>@endif</td>
       <td dir="ltr">/{{ $page->language }}/{{ $page->slug }}</td>
       <td>{{ $page->language }}</td>
       <td><span class="adm-badge adm-badge-{{ $page->status->value }}">{{ $status[$page->status->value] }}</span></td>

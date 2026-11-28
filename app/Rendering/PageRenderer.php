@@ -2,7 +2,7 @@
 
 namespace App\Rendering;
 
-use App\Models\{Locale, Page};
+use App\Models\{Locale, Page, Template};
 use App\Support\{CspNonce, TemplateParts};
 
 /**
@@ -25,12 +25,14 @@ final class PageRenderer
      */
     public function render(Page $page): array
     {
-        $template = $page->template;
+        // A page without a template gets the raw layout: just its own content in <main>.
+        $template = $page->template ?? new Template(['html' => '<main>[{PART_content}]</main>']);
         $locale = Locale::query()->where(['site_id' => $page->site_id, 'code' => $page->language])->first();
         $calendar = $locale?->calendar ?? 'gregorian';
 
         $parts = [];
         $context = new RenderContext;
+        $page->template === null && $parts['content'] = (string) $this->modules->expand($page->content, $page, $calendar, $context);
         foreach ($page->placements()->with('module.view')->get() as $placement) {
             $module = $placement->module;
             if (! $module->is_enabled || ! in_array($placement->part_key, $template->parts, true)) {
@@ -43,7 +45,7 @@ final class PageRenderer
         return [
             'lang' => $page->language,
             'dir' => $locale?->direction ?? 'ltr',
-            'title' => $page->title,
+            'title' => $page->title ?: $page->name, // later: a title item of the template's head wins (head items)
             'head' => $this->nonce->stamp((string) $template->head),
             'links' => $this->links($template->external_links ?? []),
             'css' => implode("\n", [...$context->css, (string) $template->css]),

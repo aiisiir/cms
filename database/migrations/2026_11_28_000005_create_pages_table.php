@@ -31,8 +31,8 @@ return new class extends Migration
             // RESTRICT: a template in use cannot be deleted, or its pages would silently lose their layout.
             $t->foreignId('template_id')->nullable()->constrained()->restrictOnDelete();
             $t->foreignId('translation_group_id')->nullable()->constrained()->nullOnDelete();
-            $t->string('title');
-            $t->string('name', 160)->nullable()->comment('Internal identifier; may differ from the displayed title.');
+            $t->string('title')->nullable()->comment('Optional. Page title for visitors; when empty the SEO title falls back to name.');
+            $t->string('name', 160)->comment('Required identifier. Last fallback of the SEO title.');
             $t->string('slug', 160);
             $t->boolean('is_home')->nullable()->comment('1 = the home page of its language (served at /{lang}); NULL otherwise. Never 0: NULLs may repeat under the unique key, so a language has at most one home page.');
             $t->longText('content')->nullable()->comment('Sanitised HTML from the editor (optional).');

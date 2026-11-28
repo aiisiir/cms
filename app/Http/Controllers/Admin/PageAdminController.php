@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\{Locale, Page, Site, Template};
+use App\Models\{Category, Locale, Page, Site, Template};
+use App\Rendering\ModuleData;
 use App\Support\Slug;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Arr;
@@ -56,30 +57,46 @@ class PageAdminController extends Controller
             'locales' => Locale::query()->where('site_id', Site::defaultId())->orderBy('code')->get(),
             'templates' => Template::query()->orderBy('title')->get(['id', 'title']),
             // The parent choices: every page except this one (a move into its own subtree is refused on save).
+            'categoryOptions' => $this->leafCategories(),
+            'categoryIds' => $page->exists ? $page->categories()->pluck('categories.id')->all() : [],
+            'keywords' => $page->exists ? $page->keywords()->pluck('word')->implode(', ') : '',
             'parents' => collect($this->index()->getData()['rows'])->reject(fn ($row) => $row[0]->id === $page->id),
         ]);
+    }
+
+    /** @return list<array{id: int, label: string}> only leaf categories, each labelled with its whole path ("A / B / C") */
+    private function leafCategories(): array
+    {
+        $tree = Category::query()->orderBy('position')->orderBy('id')->get()->keyBy('id');
+        $branches = $tree->pluck('parent_id')->filter()->unique()->all();
+
+        return $tree->reject(fn (Category $c) => in_array($c->id, $branches, true))
+            ->map(fn (Category $c) => ['id' => $c->id, 'label' => ModuleData::category($c, $tree)['path']])->sortBy('label')->values()->all();
     }
 
     /** Validates and writes the page, its place in the tree and the home flag in ONE transaction. */
     private function save(Request $request, Page $page): Page
     {
         $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'name' => ['nullable', 'string', 'max:160'],
+            'name' => ['required', 'string', 'max:160'],
+            'title' => ['nullable', 'string', 'max:255'],
             'language' => ['required', Rule::exists('locales', 'code')->where('site_id', Site::defaultId())],
             'slug' => ['nullable', 'string', 'max:160', Rule::unique('pages', 'slug')->where(fn ($q) => $q->where('site_id', Site::defaultId())->where('language', $request->input('language')))->ignore($page->id)],
-            'template_id' => ['nullable', 'integer', 'exists:templates,id', Rule::requiredIf($request->input('status') === 'published')],
+            'template_id' => ['nullable', 'integer', 'exists:templates,id'], // none = the raw layout
             'status' => ['required', Rule::in(['draft', 'published', 'scheduled', 'archived', 'trash'])],
             'parent_id' => ['nullable', 'integer', 'exists:pages,id'],
             'content' => ['nullable', 'string'],
             'is_home' => ['nullable', 'boolean'],
+            'categories' => ['nullable', 'array'],
+            'categories.*' => ['integer', 'exists:categories,id'],
+            'keywords' => ['nullable', 'string', 'max:1000'],
         ]);
-        $data += ['slug' => null, 'parent_id' => null, 'is_home' => false]; // a browser omits empty/unchecked fields
-        $data['slug'] = Slug::make($data['slug'] ?: $data['title']);
+        $data += ['slug' => null, 'parent_id' => null, 'is_home' => false, 'categories' => [], 'keywords' => null, 'title' => null]; // a browser omits empty/unchecked fields
+        $data['slug'] = Slug::make($data['slug'] ?: ($data['title'] ?: $data['name']));
         $isNew = ! $page->exists;
 
         return DB::transaction(function () use ($data, $page, $isNew): Page {
-            $page->fill(Arr::except($data, ['parent_id', 'is_home']) + ['updated_by' => Auth::id()] + ($isNew ? ['created_by' => Auth::id()] : []))->save();
+            $page->fill(Arr::except($data, ['parent_id', 'is_home', 'categories', 'keywords']) + ['updated_by' => Auth::id()] + ($isNew ? ['created_by' => Auth::id()] : []))->save();
 
             $parent = $data['parent_id'] ? Page::findOrFail($data['parent_id']) : null;
             if ($isNew || $page->parent_id !== ($parent?->id)) {
@@ -90,6 +107,13 @@ class PageAdminController extends Controller
                 }
             }
             ! empty($data['is_home']) && $page->makeHome();
+
+            try {
+                $page->syncCategories($data['categories']);
+            } catch (\InvalidArgumentException) {
+                throw ValidationException::withMessages(['categories' => 'فقط دسته‌های انتهایی (برگ) قابل انتخاب‌اند.']);
+            }
+            $page->syncKeywords(preg_split('/[,،\n]+/u', (string) $data['keywords']) ?: []);
 
             return $page;
         });

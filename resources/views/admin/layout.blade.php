@@ -2,7 +2,7 @@
     Panel shell: header, navigation, flash area, content slot.
 
     Extended by : admin/dashboard, admin/pages/index (and every later panel screen) with @extends('admin.layout').
-    Calls       : no partials. Styles: public/admin/admin.css (design tokens only, no inline style).
+    Calls       : public/admin/admin.js (small enhancements, loaded for every screen); no partials. Styles: public/admin/admin.css (design tokens only, no inline style).
     Sections    : title (browser title), content.
     The sign-out button is a POST form with @csrf: a link could be triggered from another site.
 --}}
@@ -14,6 +14,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>@yield('title') · پنل مدیریت</title>
 <link rel="stylesheet" href="/admin/admin.css">
+<script src="/admin/admin.js" defer></script>
 </head>
 <body class="adm">
 <header class="adm-bar">

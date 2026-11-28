@@ -68,3 +68,11 @@
 .adm-indent-4 { padding-inline-start: calc(var(--adm-indent) * 4); }
 .adm-indent-5 { padding-inline-start: calc(var(--adm-indent) * 5); }
 .adm-indent-6 { padding-inline-start: calc(var(--adm-indent) * 6); }
+
+/* Searchable multiple choice (components/admin/picker) */
+.adm-picker { display: grid; gap: var(--adm-gap-s); margin: 0; padding: var(--adm-gap-s); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); }
+.adm-picker-search { padding: var(--adm-gap-s); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); font: inherit; }
+.adm-picker-list { max-block-size: 14rem; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.adm-picker-list li[hidden] { display: none; }
+.adm-chips { display: flex; flex-wrap: wrap; gap: var(--adm-gap-s); }
+.adm-chip { padding: 0 var(--adm-gap-s); border: 1px solid var(--adm-accent); border-radius: var(--adm-radius); background: var(--adm-surface); color: var(--adm-accent); font: inherit; cursor: pointer; }

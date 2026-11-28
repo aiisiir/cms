@@ -17,7 +17,7 @@ trait MakesSite
 
     protected function page(string $slug, array $attrs = []): Page
     {
-        return Page::create(['title' => $slug, 'slug' => $slug, ...$attrs]);
+        return Page::create(['title' => $slug, 'name' => $slug, 'slug' => $slug, ...$attrs]);
     }
 
     protected function collection(string $name = 'news'): Collection

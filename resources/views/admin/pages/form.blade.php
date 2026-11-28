@@ -3,7 +3,8 @@
 
     Called by : App\Http\Controllers\Admin\PageAdminController::create() and edit()
     Posts to  : admin.pages.store (new) or admin.pages.update (existing)
-    Extends   : admin.layout.  Data: page, locales, templates, parents (list of [Page, depth]).
+    Extends   : admin.layout.  Data: page, locales, templates, parents (list of [Page, depth]), categoryOptions, categoryIds, keywords.
+    Calls     : components/admin/picker (searchable multiple choice).
     Notes     : a single select is used for every choice here (never a multiple select). The form never prints the
                 page content as raw HTML; the textarea is escaped, and the model sanitises the content on save.
 --}}
@@ -15,15 +16,15 @@
   @csrf
   @if ($page->exists)@method('PUT')@endif
 
-  <label class="adm-field">عنوان
-    <input name="title" value="{{ old('title', $page->title) }}" required maxlength="255">
-    @error('title')<span class="adm-error">{{ $message }}</span>@enderror
-  </label>
-  <label class="adm-field">نام (شناسهٔ داخلی، اختیاری)
-    <input name="name" value="{{ old('name', $page->name) }}" maxlength="160" dir="ltr">
+  <label class="adm-field">نام (شناسهٔ داخلی، اجباری)
+    <input name="name" value="{{ old('name', $page->name) }}" required maxlength="160">
     @error('name')<span class="adm-error">{{ $message }}</span>@enderror
   </label>
-  <label class="adm-field">نشانی (slug؛ خالی = از عنوان ساخته می‌شود)
+  <label class="adm-field">عنوان (اختیاری؛ عنوان مرورگر و گوگل. خالی = نام)
+    <input name="title" value="{{ old('title', $page->title) }}" maxlength="255">
+    @error('title')<span class="adm-error">{{ $message }}</span>@enderror
+  </label>
+  <label class="adm-field">نشانی (slug؛ خالی = از عنوان، وگرنه از نام ساخته می‌شود)
     <input name="slug" value="{{ old('slug', $page->slug) }}" maxlength="160" dir="ltr">
     @error('slug')<span class="adm-error">{{ $message }}</span>@enderror
   </label>
@@ -35,7 +36,7 @@
   </label>
   <label class="adm-field">قالب
     <select name="template_id">
-      <option value="">— بدون قالب —</option>
+      <option value="">— قالب خام (فقط محتوای صفحه) —</option>
       @foreach ($templates as $template)<option value="{{ $template->id }}" @selected((int) old('template_id', $page->template_id) === $template->id)>{{ $template->title }}</option>@endforeach
     </select>
     @error('template_id')<span class="adm-error">{{ $message }}</span>@enderror
@@ -54,6 +55,11 @@
       @foreach ($parents as [$parent, $depth])<option value="{{ $parent->id }}" @selected((int) old('parent_id', $page->parent_id) === $parent->id)>{{ str_repeat('— ', $depth) }}{{ $parent->title }}</option>@endforeach
     </select>
     @error('parent_id')<span class="adm-error">{{ $message }}</span>@enderror
+  </label>
+  <x-admin.picker name="categories" label="دسته‌بندی‌ها (فقط دسته‌های انتهایی)" :options="$categoryOptions" :selected="old('categories', $categoryIds)" />
+  @error('categories')<span class="adm-error">{{ $message }}</span>@enderror
+  <label class="adm-field">کلمات کلیدی (با ویرگول جدا کنید)
+    <input name="keywords" value="{{ old('keywords', $keywords) }}" maxlength="1000">
   </label>
   <label class="adm-field">محتوا (اختیاری)
     <textarea name="content" rows="8">{{ old('content', $page->content) }}</textarea>

@@ -25,7 +25,8 @@ final class PageCopier
             $source = Page::query()->findOrFail($source->getKey());
 
             $copy = $source->replicate(['translation_group_id', 'parent_id', 'position', 'is_home', 'created_by', 'updated_by']);
-            $copy->title = $source->title.' (copy)';
+            $copy->name = $source->name.' (copy)';
+            $source->title !== null && $copy->title = $source->title.' (copy)';
             $copy->slug = $this->uniqueSlug($source);
             $copy->status = Status::Draft;
             $copy->publish_at = null;
