@@ -45,10 +45,23 @@ class PublicPageTest extends TestCase
     public function test_the_root_url_serves_the_home_page_and_slash_redirects_to_the_default_language(): void
     {
         $this->site();
-        $this->published('home', ['template_id' => $this->template('<p>HOME</p>')->id]);
+        $this->published('start', ['is_home' => true, 'template_id' => $this->template('<p>HOME</p>')->id]);
 
         $this->get('/fa')->assertOk()->assertSee('<p>HOME</p>', false);
         $this->get('/')->assertRedirect('/fa')->assertStatus(301);
+        $this->get('/fa/start')->assertRedirect('/fa')->assertStatus(301); // one page, one address
+    }
+
+    public function test_a_language_has_at_most_one_home_page_and_the_flag_moves_atomically(): void
+    {
+        $this->site();
+        $a = $this->published('a', ['is_home' => true]);
+        $b = $this->published('b');
+        $b->makeHome();
+
+        $this->assertSame([false, true], [$a->fresh()->is_home, $b->fresh()->is_home]);
+        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->page('c', ['is_home' => true]); // the database refuses a second home page
     }
 
     public function test_hidden_disabled_draft_templateless_and_foreign_language_pages_are_not_served(): void

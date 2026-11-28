@@ -30,7 +30,7 @@ class DiagTest extends TestCase
         $this->site();
         $view = \App\Models\ModuleView::create(['title' => 'Bad', 'name' => 'bad', 'html' => '{{#records}}unclosed']);
         $module = $this->module(attrs: ['view_id' => $view->id]);
-        $page = $this->page('home', ['template_id' => $this->template()->id, 'status' => 'published']);
+        $page = $this->page('home', ['template_id' => $this->template()->id, 'status' => 'published', 'is_home' => true]);
         $this->place($page, $module, 'hero');
 
         $this->get('/fa')->assertOk();

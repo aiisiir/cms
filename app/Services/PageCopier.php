@@ -24,7 +24,7 @@ final class PageCopier
         return DB::transaction(function () use ($source, $target, $mode, $cloneModules): Page {
             $source = Page::query()->findOrFail($source->getKey());
 
-            $copy = $source->replicate(['translation_group_id', 'parent_id', 'position', 'created_by', 'updated_by']);
+            $copy = $source->replicate(['translation_group_id', 'parent_id', 'position', 'is_home', 'created_by', 'updated_by']);
             $copy->title = $source->title.' (copy)';
             $copy->slug = $this->uniqueSlug($source);
             $copy->status = Status::Draft;
@@ -34,11 +34,12 @@ final class PageCopier
             $copy->categories()->sync($source->categories()->pluck('categories.id')->all());
             $copy->keywords()->sync($source->keywords()->pluck('keywords.id')->all());
 
+            $clones = []; // source module id => its clone: a module repeated on the page is cloned ONCE and stays repeated
             foreach ($source->placements()->with('module')->get() as $placement) {
                 ModulePlacement::create([
                     'page_id' => $copy->id,
                     'part_key' => $placement->part_key,
-                    'module_id' => $cloneModules ? $this->cloneModule($placement->module)->id : $placement->module_id,
+                    'module_id' => $cloneModules ? ($clones[$placement->module_id] ??= $this->cloneModule($placement->module)->id) : $placement->module_id,
                     'position' => $placement->position,
                 ]);
             }
@@ -53,6 +54,7 @@ final class PageCopier
     {
         $clone = $module->replicate(['created_by', 'updated_by']);
         $clone->save();
+        $clone->categories()->sync($module->categories()->pluck('categories.id')->all());
 
         return $clone;
     }

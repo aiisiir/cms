@@ -21,7 +21,7 @@ final class PageRenderer
     public function __construct(private readonly ModuleRenderer $modules, private readonly CspNonce $nonce) {}
 
     /**
-     * @return array{lang: string, dir: string, title: string, head: string, links: list<array{type: string, url: string, defer: bool}>, css: string, js: string, body: string, nonce: string}
+     * @return array{lang: string, dir: string, title: string, head: string, links: list<array{type: string, url: string, defer: bool}>, css: string, js: string, body: string, nonce: string, errors: list<array<string, mixed>>}
      */
     public function render(Page $page): array
     {
@@ -30,20 +30,14 @@ final class PageRenderer
         $calendar = $locale?->calendar ?? 'gregorian';
 
         $parts = [];
-        $css = [];
-        $js = [];
+        $context = new RenderContext;
         foreach ($page->placements()->with('module.view')->get() as $placement) {
             $module = $placement->module;
             if (! $module->is_enabled || ! in_array($placement->part_key, $template->parts, true)) {
                 continue;
             }
-            $rendered = $this->modules->render($module, $page, $calendar);
-            if ($rendered === null) {
-                continue;
-            }
-            $parts[$placement->part_key] = ($parts[$placement->part_key] ?? '').$rendered->html;
-            $rendered->css && $css[$rendered->viewKey] = $rendered->css;
-            $rendered->js && $js[$rendered->viewKey] = $rendered->js;
+            $html = $this->modules->render($module, $page, $calendar, $context);
+            $html === null || $parts[$placement->part_key] = ($parts[$placement->part_key] ?? '').$html;
         }
 
         return [
@@ -52,10 +46,11 @@ final class PageRenderer
             'title' => $page->title,
             'head' => $this->nonce->stamp((string) $template->head),
             'links' => $this->links($template->external_links ?? []),
-            'css' => implode("\n", [...$css, (string) $template->css]),
-            'js' => implode("\n", [...$js, (string) $template->js]),
+            'css' => implode("\n", [...$context->css, (string) $template->css]),
+            'js' => implode("\n", [...$context->js, (string) $template->js]),
             'body' => $this->nonce->stamp(TemplateParts::fill((string) $template->html, $parts)),
             'nonce' => $this->nonce->value,
+            'errors' => $context->errors,
         ];
     }
 

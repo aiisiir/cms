@@ -13,7 +13,8 @@ use Illuminate\Support\Arr;
  * Mustache prints it as {{...}}; the same array is also given as JSON ({{{json}}}) for scripts.
  *
  * module   id, title, show_title, icons (enabled ones only), settings
- * page     id, title, name, slug, url, language  
+ * page     id, title, name, slug, url, language, content
+ *          ([{MODULE_12}] inside any content is replaced by that module's HTML, see ModuleRenderer)  
  * records  list; each: id, record_title (optional), record_name (required), summary, content, icon, keywords[],
  *          link          ready href: the external source when the owner chose it, else /{page_lang}/{page_slug}/{record_slug}
  *          link_is_external, external_url (the source; empty unless the owner chose "external")
@@ -33,7 +34,7 @@ final class ModuleData
     private const ORDERS = ['position' => ['position', 'asc'], 'date_desc' => ['record_date', 'desc'], 'date_asc' => ['record_date', 'asc']];
 
     /** @return array<string, mixed> */
-    public static function build(Module $module, Page $page, string $calendar): array
+    public static function build(Module $module, Page $page, string $calendar, ?\Closure $expand = null): array
     {
         $records = self::records($module, $page);
         $tree = Category::query()->where('site_id', $page->site_id)->get()->keyBy('id');
@@ -47,8 +48,8 @@ final class ModuleData
                 'icons' => array_values(array_filter($module->icons ?? [], fn ($i) => ($i['enabled'] ?? false) && ($i['icon'] ?? '') !== '')),
                 'settings' => $module->settings ?? [],
             ],
-            'page' => ['id' => $page->id, 'title' => $page->title, 'name' => $page->name, 'slug' => $page->slug, 'url' => '/'.$page->language.'/'.$page->slug, 'language' => $page->language],
-            'records' => $records->values()->map(fn (Record $r, int $i) => self::record($r, $i, $count, $module->show_date, $calendar, $page, $tree))->all(),
+            'page' => ['id' => $page->id, 'title' => $page->title, 'name' => $page->name, 'slug' => $page->slug, 'url' => '/'.$page->language.'/'.$page->slug, 'language' => $page->language, 'content' => $expand ? $expand($page->content) : $page->content],
+            'records' => $records->values()->map(fn (Record $r, int $i) => self::record($r, $i, $count, $module->show_date, $calendar, $page, $tree, $expand))->all(),
             'has_records' => $count > 0,
             'count' => $count,
         ];
@@ -78,7 +79,7 @@ final class ModuleData
     }
 
     /** @return array<string, mixed> */
-    private static function record(Record $r, int $i, int $count, bool $showDate, string $calendar, Page $page, \Illuminate\Support\Collection $tree): array
+    private static function record(Record $r, int $i, int $count, bool $showDate, string $calendar, Page $page, \Illuminate\Support\Collection $tree, ?\Closure $expand): array
     {
         $external = $r->link_mode === 'external' ? self::safeUrl($r->url) : null;
         // The content page route arrives in 0.0.3; the href is final already.
@@ -89,7 +90,7 @@ final class ModuleData
             'record_title' => $r->title,
             'record_name' => $r->name,
             'summary' => $r->summary,
-            'content' => $r->content,
+            'content' => $expand ? $expand($r->content) : $r->content,
             'link' => $external ?? $detail,
             // Only real http(s) addresses leave the site; paths, mailto: and tel: stay in the same tab.
             'link_is_external' => $external !== null && preg_match('~^https?://~i', $external) === 1,

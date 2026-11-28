@@ -3,7 +3,8 @@
 namespace App\Models;
 
 use App\Enums\Status;
-use App\Support\Slug;
+use App\Support\{Jalali, Slug};
+use Carbon\CarbonImmutable;
 use App\Models\Concerns\{Audited, BelongsToSite, HasMedia, Revisable, SanitizesContent, Taxonomy, Translatable};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,7 @@ class Record extends Model
 {
     use Audited, BelongsToSite, HasMedia, Revisable, SanitizesContent, Taxonomy, Translatable;
 
-    protected $fillable = ['site_id', 'collection_id', 'language', 'title', 'name', 'slug', 'summary', 'content', 'url', 'link_mode', 'icon', 'media_id', 'record_date', 'status', 'publish_at', 'position', 'extra', 'created_by', 'updated_by'];
+    protected $fillable = ['site_id', 'collection_id', 'language', 'title', 'name', 'slug', 'summary', 'content', 'url', 'link_mode', 'icon', 'record_date', 'status', 'publish_at', 'position', 'extra', 'created_by', 'updated_by'];
 
     /** Same defaults as the table, so a model that was just created behaves like one loaded from the database. */
     protected $attributes = ['status' => 'draft', 'position' => 0, 'link_mode' => 'detail'];
@@ -46,6 +47,14 @@ class Record extends Model
     /** Runs after the traits' creating hooks, so site_id and language are already filled when the slug is checked. */
     protected static function booted(): void
     {
+        // The Jalali day is stored beside the Gregorian instant (same display timezone as the views use).
+        static::saving(function (self $r): void {
+            $r->record_date ??= now();
+            if ($r->record_date_jalali === null || $r->isDirty('record_date')) {
+                $r->record_date_jalali = Jalali::format(CarbonImmutable::instance($r->record_date)->setTimezone(config('cms.display_timezone')), 'Y/m/d');
+            }
+        });
+
         static::creating(function (self $r): void {
             if ($r->slug) {
                 return;

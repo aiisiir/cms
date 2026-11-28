@@ -216,4 +216,16 @@ class ModuleDataTest extends TestCase
         $this->assertNull($u['external_url']);               // javascript: is dropped
         $this->assertSame('/fa/news-page/unsafe', $u['link']);
     }
+
+    public function test_the_jalali_day_is_stored_beside_the_gregorian_instant_and_follows_it(): void
+    {
+        $this->site();
+        $r = $this->record($this->collection()->id, 'x', ['record_date' => '2026-03-20 21:00:00']); // Tehran: 21 March 2026 = 1 Farvardin 1405
+
+        $this->assertSame('1405/01/01', $r->fresh()->record_date_jalali);
+
+        $r->update(['record_date' => '2026-03-21 21:00:00']);
+        $this->assertSame('1405/01/02', $r->fresh()->record_date_jalali);
+        $this->assertNotNull($this->record($this->collection('other')->id, 'now')->record_date_jalali, 'a record without a date gets today');
+    }
 }

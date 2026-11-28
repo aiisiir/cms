@@ -34,6 +34,7 @@ return new class extends Migration
             $t->string('title');
             $t->string('name', 160)->nullable()->comment('Internal identifier; may differ from the displayed title.');
             $t->string('slug', 160);
+            $t->boolean('is_home')->nullable()->comment('1 = the home page of its language (served at /{lang}); NULL otherwise. Never 0: NULLs may repeat under the unique key, so a language has at most one home page.');
             $t->longText('content')->nullable()->comment('Sanitised HTML from the editor (optional).');
             $t->enum('status', ['draft', 'published', 'scheduled', 'archived', 'trash'])->default('draft');
             $t->timestamp('publish_at')->nullable()->comment('Used by status=scheduled; cron publishing arrives in 0.0.3.');
@@ -44,6 +45,7 @@ return new class extends Migration
             $t->foreign('parent_id')->references('id')->on('pages')->restrictOnDelete();
             $t->foreign(['site_id', 'language'])->references(['site_id', 'code'])->on('locales')->restrictOnDelete();
             $t->unique(['site_id', 'language', 'slug']);
+            $t->unique(['site_id', 'language', 'is_home']);
             $t->unique(['translation_group_id', 'language']); // one alternate per language in a group
             $t->index(['site_id', 'parent_id', 'position']);
             $t->index('status');

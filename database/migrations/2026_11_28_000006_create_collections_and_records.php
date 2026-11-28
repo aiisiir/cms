@@ -42,6 +42,7 @@ return new class extends Migration
             $t->enum('link_mode', ['detail', 'external'])->default('detail')->comment('Where a click on the record leads: its own content page, or the external source in url.');
             $t->string('icon', 120)->nullable();
             $t->dateTime('record_date')->useCurrent()->comment('Gregorian/UTC; shown only when the module enables dates.');
+            $t->string('record_date_jalali', 10)->comment('The same day as record_date in the Jalali calendar (YYYY/MM/DD, display timezone); kept by Record.');
             $t->enum('status', ['draft', 'published', 'scheduled', 'archived', 'trash'])->default('draft');
             $t->timestamp('publish_at')->nullable();
             $t->unsignedInteger('position')->default(0);

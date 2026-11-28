@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Status;
 use App\Models\Concerns\{Audited, BelongsToSite, IsTree, Revisable, SanitizesContent, Taxonomy, Translatable};
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 
@@ -13,14 +14,30 @@ class Page extends Model
 {
     use Audited, BelongsToSite, IsTree, Revisable, SanitizesContent, Taxonomy, Translatable;
 
-    protected $fillable = ['site_id', 'parent_id', 'position', 'language', 'template_id', 'title', 'name', 'slug', 'content', 'status', 'publish_at', 'created_by', 'updated_by'];
+    protected $fillable = ['site_id', 'parent_id', 'position', 'language', 'template_id', 'title', 'name', 'slug', 'is_home', 'content', 'status', 'publish_at', 'created_by', 'updated_by'];
 
     /** Same defaults as the table, so a model that was just created behaves like one loaded from the database. */
     protected $attributes = ['status' => 'draft', 'position' => 0];
 
     protected function casts(): array
     {
-        return ['status' => Status::class, 'publish_at' => 'datetime'];
+        return ['is_home' => 'boolean', 'status' => Status::class, 'publish_at' => 'datetime'];
+    }
+
+    /** Stored as 1 or NULL (never 0), see the pages migration. */
+    protected function setIsHomeAttribute(?bool $value): void
+    {
+        $this->attributes['is_home'] = $value ? 1 : null;
+    }
+
+    /** Makes this page the home page of its language; the previous one stops being home, atomically. */
+    public function makeHome(): void
+    {
+        DB::transaction(function (): void {
+            static::query()->where(['site_id' => $this->site_id, 'language' => $this->language])->lockForUpdate()->update(['is_home' => null]);
+            static::query()->whereKey($this->id)->update(['is_home' => 1]);
+        });
+        $this->refresh();
     }
 
     protected function treeScope(): array
