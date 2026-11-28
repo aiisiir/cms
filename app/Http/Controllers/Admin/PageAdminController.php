@@ -74,6 +74,7 @@ class PageAdminController extends Controller
             'content' => ['nullable', 'string'],
             'is_home' => ['nullable', 'boolean'],
         ]);
+        $data += ['slug' => null, 'parent_id' => null, 'is_home' => false]; // a browser omits empty/unchecked fields
         $data['slug'] = Slug::make($data['slug'] ?: $data['title']);
         $isNew = ! $page->exists;
 
