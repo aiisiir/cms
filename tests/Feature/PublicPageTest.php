@@ -113,7 +113,7 @@ class PublicPageTest extends TestCase
         $this->site();
         $c = $this->news('One');
         Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'Two', 'status' => 'published', 'position' => 1]);
-        $view = ModuleView::create(['title' => 'Custom', 'name' => 'custom', 'module_type' => 'records', 'css' => '.x{color:red}', 'js' => 'console.log(1)', 'html' => '{{#records}}<i class="{{#is_first}}first{{/is_first}}{{#is_odd}} odd{{/is_odd}}">{{position}}:{{title}}{{#date}}|{{jalali}}{{/date}}</i>{{/records}}{{^has_records}}EMPTY{{/has_records}}<script type="application/json" id="d">{{{json}}}</script>']);
+        $view = ModuleView::create(['title' => 'Custom', 'name' => 'custom', 'module_type' => 'records', 'css' => '.x{color:red}', 'js' => 'console.log(1)', 'html' => '{{#records}}<i class="{{#is_first}}first{{/is_first}}{{#is_odd}} odd{{/is_odd}}">{{position}}:{{record_title}}{{#date}}|{{jalali}}{{/date}}</i>{{/records}}{{^has_records}}EMPTY{{/has_records}}<script type="application/json" id="d">{{{json}}}</script>']);
         $page = $this->published('home', ['template_id' => $this->template('[{PART_a}]')->id]);
         $this->place($page, $this->module('M', ['collection_id' => $c, 'view_id' => $view->id, 'show_date' => true]), 'a');
         $this->place($page, $this->module('M2', ['collection_id' => $c, 'view_id' => $view->id]), 'a', 1);

@@ -22,4 +22,13 @@ class Category extends Model
     {
         return $this->hasMany(self::class, 'parent_id')->orderBy('position')->orderBy('id');
     }
+
+    /** Only leaves may be assigned to content or chosen by a module; branches and roots just organise the tree. */
+    public static function assertLeaves(array $ids): void
+    {
+        $branch = static::query()->whereIn('id', $ids)->whereHas('children')->value('title');
+        if ($branch !== null) {
+            throw new \InvalidArgumentException("Category \"{$branch}\" has sub-categories; choose a leaf.");
+        }
+    }
 }

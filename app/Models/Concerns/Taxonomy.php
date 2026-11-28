@@ -25,6 +25,13 @@ trait Taxonomy
         return $this->morphToMany(Category::class, 'subject', 'categorizables');
     }
 
+    /** Replaces this item's categories; leaves only (see Category::assertLeaves). */
+    public function syncCategories(array $ids): void
+    {
+        Category::assertLeaves($ids);
+        $this->categories()->sync($ids);
+    }
+
     public function keywords(): MorphToMany
     {
         return $this->morphToMany(Keyword::class, 'subject', 'keywordables');

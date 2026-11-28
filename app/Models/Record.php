@@ -7,6 +7,7 @@ use App\Support\Slug;
 use App\Models\Concerns\{Audited, BelongsToSite, Revisable, SanitizesContent, Taxonomy, Translatable};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A content item of a collection. Shown only on pages of the same language and only when published. */
@@ -19,24 +20,38 @@ class Record extends Model
     /** Same defaults as the table, so a model that was just created behaves like one loaded from the database. */
     protected $attributes = ['status' => 'draft', 'position' => 0, 'link_mode' => 'detail'];
 
-    /** The slug is made from the name once, on create; later renames never change a published URL. */
-    protected static function booted(): void
+    /** Set while a new record carries a temporary slug because its wanted slug was taken (see boot()). */
+    private ?string $wantedSlug = null;
+
+    /**
+     * The slug is made once, on create: from the title, or the name when there is no title. If it is taken,
+     * the record id is appended (news, news-57). Later renames never change a published URL.
+     * Our created listener is registered BEFORE the traits' ones, so revisions and audit see the final slug.
+     */
+    protected static function boot(): void
     {
         static::creating(function (self $r): void {
-            $r->slug = $r->slug ?: $r->uniqueSlug();
+            if ($r->slug) {
+                return;
+            }
+            $base = mb_substr(Slug::make((string) ($r->title ?: $r->name)), 0, 140);
+            $taken = static::query()->where(['site_id' => $r->site_id, 'language' => $r->language, 'slug' => $base])->exists();
+            // The id does not exist yet: park a random slug and swap it for base-id right after the insert.
+            $r->slug = $taken ? $base.'-'.Str::lower(Str::random(12)) : $base;
+            $r->wantedSlug = $taken ? $base : null;
         });
-    }
 
-    /** name, name-2, name-3 ... free in this site and language. shortcut: no lock, a race ends in the unique key's error; retry in the panel. */
-    private function uniqueSlug(): string
-    {
-        $base = Slug::make((string) $this->name);
-        $slug = $base;
-        for ($n = 2; static::query()->where(['site_id' => $this->site_id, 'language' => $this->language, 'slug' => $slug])->exists(); $n++) {
-            $slug = mb_substr($base, 0, 150).'-'.$n;
-        }
+        static::created(function (self $r): void {
+            if ($r->wantedSlug === null) {
+                return;
+            }
+            $r->slug = $r->wantedSlug.'-'.$r->id;
+            static::query()->whereKey($r->id)->update(['slug' => $r->slug]);
+            $r->syncOriginalAttribute('slug');
+            $r->wantedSlug = null;
+        });
 
-        return $slug;
+        parent::boot();
     }
 
     protected function casts(): array

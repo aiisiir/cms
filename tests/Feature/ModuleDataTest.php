@@ -37,7 +37,7 @@ class ModuleDataTest extends TestCase
 
         $data = $this->data($this->module(attrs: ['collection_id' => $news]));
 
-        $this->assertSame(['fa-ok'], array_column($data['records'], 'title'));
+        $this->assertSame(['fa-ok'], array_column($data['records'], 'record_title'));
         $this->assertTrue($data['has_records']);
         $this->assertSame(1, $data['count']);
     }
@@ -61,7 +61,7 @@ class ModuleDataTest extends TestCase
         }
 
         $byPosition = $this->data($this->module(attrs: ['collection_id' => $c, 'record_limit' => 3]));
-        $this->assertSame(['a', 'b', 'c'], array_column($byPosition['records'], 'title'));
+        $this->assertSame(['a', 'b', 'c'], array_column($byPosition['records'], 'record_title'));
         $this->assertSame([1, 2, 3], array_column($byPosition['records'], 'position'));
         $this->assertSame([0, 1, 2], array_column($byPosition['records'], 'index'));
         $this->assertSame([true, false, false], array_column($byPosition['records'], 'is_first'));
@@ -70,27 +70,75 @@ class ModuleDataTest extends TestCase
         $this->assertSame([false, true, false], array_column($byPosition['records'], 'is_even'));
 
         $newest = $this->data($this->module(attrs: ['collection_id' => $c, 'settings' => ['order' => 'date_desc']]));
-        $this->assertSame(['d', 'b', 'c', 'a'], array_column($newest['records'], 'title'));
+        $this->assertSame(['d', 'b', 'c', 'a'], array_column($newest['records'], 'record_title'));
 
         $unknown = $this->data($this->module(attrs: ['collection_id' => $c, 'settings' => ['order' => 'drop table']]));
-        $this->assertSame(['a', 'b', 'c', 'd'], array_column($unknown['records'], 'title'), 'unknown order falls back to position');
+        $this->assertSame(['a', 'b', 'c', 'd'], array_column($unknown['records'], 'record_title'), 'unknown order falls back to position');
     }
 
-    public function test_category_filter_keywords_and_categories_are_listed(): void
+    public function test_keywords_are_listed_and_the_category_tree_is_given_as_parts_and_as_one_path(): void
     {
         $this->site();
         $c = $this->collection()->id;
-        $cat = Category::create(['title' => 'Fairs', 'name' => 'fairs']);
-        $in = $this->record($c, 'in');
-        $this->record($c, 'out');
-        $in->categories()->attach($cat);
-        $in->syncKeywords(['door', 'window']);
+        $news = Category::create(['title' => 'اخبار', 'name' => 'news']);
+        $latest = Category::create(['title' => 'آخرین اخبار', 'name' => 'latest', 'parent_id' => $news->id]);
+        $urgent = Category::create(['title' => 'اخبار فوری', 'name' => 'urgent', 'parent_id' => $latest->id]);
+        $r = $this->record($c, 'r');
+        $r->syncCategories([$urgent->id]);
+        $r->syncKeywords(['door', 'window']);
 
-        $data = $this->data($this->module(attrs: ['collection_id' => $c, 'category_id' => $cat->id]));
+        $rec = $this->data($this->module(attrs: ['collection_id' => $c]))['records'][0];
 
-        $this->assertSame(['in'], array_column($data['records'], 'title'));
-        $this->assertEqualsCanonicalizing(['door', 'window'], $data['records'][0]['keywords']);
-        $this->assertSame([['id' => $cat->id, 'title' => 'Fairs', 'name' => 'fairs']], $data['records'][0]['categories']);
+        $this->assertEqualsCanonicalizing(['door', 'window'], $rec['keywords']);
+        $cat = $rec['categories'][0];
+        $this->assertSame('اخبار / آخرین اخبار / اخبار فوری', $cat['path']);
+        $this->assertSame('news', $cat['root']['name']);
+        $this->assertSame(['latest'], array_column($cat['branches'], 'name'));
+        $this->assertSame('urgent', $cat['leaf']['name']);
+    }
+
+    public function test_a_module_shows_records_of_any_chosen_leaf_category_and_all_records_without_a_choice(): void
+    {
+        $this->site();
+        $c = $this->collection()->id;
+        $root = Category::create(['title' => 'News', 'name' => 'news']);
+        $urgent = Category::create(['title' => 'Urgent', 'name' => 'urgent', 'parent_id' => $root->id]);
+        $notices = Category::create(['title' => 'Notices', 'name' => 'notices', 'parent_id' => $root->id]);
+        $top = Category::create(['title' => 'Top', 'name' => 'top', 'parent_id' => $root->id]);
+        foreach (['urgent' => $urgent, 'notices' => $notices, 'top' => $top] as $title => $cat) {
+            $this->record($c, $title)->syncCategories([$cat->id]);
+        }
+        $this->record($c, 'none');
+
+        $module = $this->module(attrs: ['collection_id' => $c]);
+        $this->assertCount(4, $this->data($module)['records']);
+
+        $module->syncCategories([$urgent->id, $notices->id]);
+        $this->assertEqualsCanonicalizing(['urgent', 'notices'], array_column($this->data($module)['records'], 'record_title'));
+    }
+
+    public function test_branches_cannot_be_chosen_by_a_module_or_assigned_to_a_record(): void
+    {
+        $this->site();
+        $root = Category::create(['title' => 'News', 'name' => 'news']);
+        Category::create(['title' => 'Urgent', 'name' => 'urgent', 'parent_id' => $root->id]);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->module()->syncCategories([$root->id]);
+    }
+
+    public function test_slug_comes_from_the_title_then_the_name_and_a_taken_slug_gets_the_id(): void
+    {
+        $this->site();
+        $c = $this->collection()->id;
+        $a = $this->record($c, 'Big News', ['name' => 'x']);
+        $b = $this->record($c, 'Big News', ['name' => 'y']);
+        $byName = $this->record($c, 'z', ['title' => null, 'name' => 'Only Name']);
+
+        $this->assertSame('big-news', $a->slug);
+        $this->assertSame('big-news-'.$b->id, $b->fresh()->slug);
+        $this->assertSame('only-name', $byName->slug);
+        $this->assertSame($b->fresh()->slug, $b->revisions()->first()->data['slug'], 'history holds the final slug');
     }
 
     public function test_date_exists_only_when_the_module_shows_dates_and_has_both_calendars(): void
@@ -133,7 +181,7 @@ class ModuleDataTest extends TestCase
         $data = $this->data($this->module(attrs: ['collection_id' => $c]));
 
         $this->assertStringNotContainsString('<', $data['json']);
-        $this->assertSame('</script><img src=x onerror=alert(1)> & "q"', json_decode($data['json'], true)['records'][0]['title']);
+        $this->assertSame('</script><img src=x onerror=alert(1)> & "q"', json_decode($data['json'], true)['records'][0]['record_title']);
         $this->assertArrayNotHasKey('json', json_decode($data['json'], true));
     }
 
@@ -147,25 +195,25 @@ class ModuleDataTest extends TestCase
         }
     }
 
-    public function test_link_parts_are_separate_fields_and_only_an_external_http_source_links(): void
+    public function test_link_is_ready_and_its_parts_are_separate_fields(): void
     {
         $this->site();
         $c = $this->collection()->id;
-        $this->record($c, 'detail', ['name' => 'My post', 'url' => 'https://example.org/src', 'position' => 1]);
-        $this->record($c, 'external', ['url' => 'https://example.org/src', 'link_mode' => 'external', 'position' => 2]);
-        $this->record($c, 'unsafe', ['url' => 'javascript:alert(1)', 'link_mode' => 'external', 'position' => 3]);
-        $this->record($c, 'Same', ['position' => 4, 'title' => null]);
-        $this->record($c, 'Same', ['position' => 5]);
+        $this->record($c, 'Detail', ['name' => 'My post', 'url' => 'https://example.org/src', 'position' => 1]);
+        $this->record($c, 'External', ['url' => 'https://example.org/src', 'link_mode' => 'external', 'position' => 2]);
+        $this->record($c, 'Unsafe', ['url' => 'javascript:alert(1)', 'link_mode' => 'external', 'position' => 3]);
 
         $page = $this->page('news-page');
-        $data = ModuleData::build($this->module(attrs: ['collection_id' => $c]), $page, 'jalali');
-        [$d, $e, $u, $s1, $s2] = $data['records'];
+        [$d, $e, $u] = ModuleData::build($this->module(attrs: ['collection_id' => $c]), $page, 'jalali')['records'];
 
-        $this->assertSame(['My post', 'my-post', 'fa', 'news-page', 'fa'], [$d['record_name'], $d['record_slug'], $d['record_lang'], $d['page_slug'], $d['page_lang']]);
-        $this->assertFalse($d['link_is_external']);          // detail mode: the source never becomes the link
+        $this->assertSame(['My post', 'Detail', 'detail', 'fa', 'news-page', 'fa'], [$d['record_name'], $d['record_title'], $d['record_slug'], $d['record_lang'], $d['page_slug'], $d['page_lang']]);
+        $this->assertSame('/fa/news-page/detail', $d['link']);
+        $this->assertNull($d['external_url']);               // detail mode: the source is not offered
+        $this->assertFalse($d['link_is_external']);
+        $this->assertSame('https://example.org/src', $e['link']);
+        $this->assertSame('https://example.org/src', $e['external_url']);
         $this->assertTrue($e['link_is_external']);
-        $this->assertNull($u['url']);                        // javascript: is dropped
-        $this->assertFalse($u['link_is_external']);
-        $this->assertSame(['same', 'same-2'], [$s1['record_slug'], $s2['record_slug']]); // equal names, unique slugs
+        $this->assertNull($u['external_url']);               // javascript: is dropped
+        $this->assertSame('/fa/news-page/unsafe', $u['link']);
     }
 }

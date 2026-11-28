@@ -29,13 +29,19 @@ return new class extends Migration
             $t->unsignedInteger('record_limit')->nullable()->comment('Null = all matching records.');
             // The source of the records. RESTRICT: a collection used by a module cannot vanish under it.
             $t->foreignId('collection_id')->nullable()->constrained()->restrictOnDelete();
-            $t->foreignId('category_id')->nullable()->constrained()->nullOnDelete()->comment('Optional filter inside the collection.');
             // A deleted view makes the module fall back to its type's default view.
             $t->foreignId('view_id')->nullable()->constrained('views')->nullOnDelete();
             $t->json('settings')->nullable();
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
             $t->timestamps();
+        });
+
+        Schema::create('module_categories', function (Blueprint $t) {
+            $t->comment('Categories a module filters its records by (leaf categories only; none = all records).');
+            $t->foreignId('module_id')->constrained()->cascadeOnDelete();
+            $t->foreignId('category_id')->constrained()->cascadeOnDelete();
+            $t->primary(['module_id', 'category_id']);
         });
 
         Schema::create('module_placements', function (Blueprint $t) {
@@ -54,6 +60,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('module_placements');
+        Schema::dropIfExists('module_categories');
         Schema::dropIfExists('modules');
     }
 };

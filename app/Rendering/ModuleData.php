@@ -2,7 +2,7 @@
 
 namespace App\Rendering;
 
-use App\Models\{Module, Page, Record};
+use App\Models\{Category, Module, Page, Record};
 use App\Support\Jalali;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -14,9 +14,11 @@ use Illuminate\Support\Arr;
  *
  * module   id, title, show_title, icons (enabled ones only), settings
  * page     id, title, name, slug, url, language  
- * records  list; each: id, title (optional), summary, content, url (external source), has_url, icon, keywords[], categories[],
- *          link_mode (detail|external), link_is_external (source opens off-site),
- *          record_name, record_slug, record_lang, page_slug, page_lang  (separate on purpose: build any link yourself),
+ * records  list; each: id, record_title (optional), record_name (required), summary, content, icon, keywords[],
+ *          link          ready href: the external source when the owner chose it, else /{page_lang}/{page_slug}/{record_slug}
+ *          link_is_external, external_url (the source; empty unless the owner chose "external")
+ *          record_slug, record_lang, page_slug, page_lang  (separate on purpose: build any link yourself)
+ *          categories[] each: id, title, name (the leaf), root{id,title,name}, branches[{...}], leaf{...}, path ("A / B / C")
  *          attachments{images[],files[],videos[],audios[],has_*}, date{...} (only when the module shows dates),
  *          position (1-based), index (0-based), is_first, is_last, is_odd, is_even
  * flags    has_records, count
@@ -34,6 +36,7 @@ final class ModuleData
     public static function build(Module $module, Page $page, string $calendar): array
     {
         $records = self::records($module, $page);
+        $tree = Category::query()->where('site_id', $page->site_id)->get()->keyBy('id');
         $count = $records->count();
 
         $data = [
@@ -45,7 +48,7 @@ final class ModuleData
                 'settings' => $module->settings ?? [],
             ],
             'page' => ['id' => $page->id, 'title' => $page->title, 'name' => $page->name, 'slug' => $page->slug, 'url' => '/'.$page->language.'/'.$page->slug, 'language' => $page->language],
-            'records' => $records->values()->map(fn (Record $r, int $i) => self::record($r, $i, $count, $module->show_date, $calendar, $page))->all(),
+            'records' => $records->values()->map(fn (Record $r, int $i) => self::record($r, $i, $count, $module->show_date, $calendar, $page, $tree))->all(),
             'has_records' => $count > 0,
             'count' => $count,
         ];
@@ -63,9 +66,11 @@ final class ModuleData
         }
         [$column, $direction] = self::ORDERS[$module->settings['order'] ?? 'position'] ?? self::ORDERS['position'];
 
-        // shortcut: the category filter matches that exact category, not its sub-categories; include descendants when the panel needs it.
+        $categoryIds = $module->categories()->pluck('categories.id')->all();
+
         return Record::query()->forLanguage($page->language)->where('collection_id', $module->collection_id)
-            ->when($module->category_id, fn ($q, $id) => $q->whereHas('categories', fn ($c) => $c->where('categories.id', $id)))
+            // Chosen categories are leaves; a record in ANY of them is shown. No choice = every record.
+            ->when($categoryIds !== [], fn ($q) => $q->whereHas('categories', fn ($c) => $c->whereIn('categories.id', $categoryIds)))
             ->with(['keywords', 'categories'])
             ->orderBy($column, $direction)->orderBy('id')
             ->when($module->record_limit, fn ($q, $limit) => $q->limit($limit))
@@ -73,28 +78,29 @@ final class ModuleData
     }
 
     /** @return array<string, mixed> */
-    private static function record(Record $r, int $i, int $count, bool $showDate, string $calendar, Page $page): array
+    private static function record(Record $r, int $i, int $count, bool $showDate, string $calendar, Page $page, \Illuminate\Support\Collection $tree): array
     {
-        $source = self::safeUrl($r->url);
+        $external = $r->link_mode === 'external' ? self::safeUrl($r->url) : null;
+        // The content page route arrives in 0.0.3; the href is final already.
+        $detail = '/'.$r->language.'/'.rawurlencode($page->slug).'/'.rawurlencode($r->slug);
 
         return [
             'id' => $r->id,
-            'title' => $r->title,
+            'record_title' => $r->title,
+            'record_name' => $r->name,
             'summary' => $r->summary,
             'content' => $r->content,
-            'url' => $source,
-            'has_url' => $source !== null,
-            'link_mode' => $r->link_mode,
+            'link' => $external ?? $detail,
             // Only real http(s) addresses leave the site; paths, mailto: and tel: stay in the same tab.
-            'link_is_external' => $r->link_mode === 'external' && $source !== null && preg_match('~^https?://~i', $source) === 1,
-            'icon' => $r->icon,
-            'record_name' => $r->name,
+            'link_is_external' => $external !== null && preg_match('~^https?://~i', $external) === 1,
+            'external_url' => $external,
             'record_slug' => $r->slug,
             'record_lang' => $r->language,
             'page_slug' => $page->slug,
             'page_lang' => $page->language,
+            'icon' => $r->icon,
             'keywords' => $r->keywords->pluck('word')->all(),
-            'categories' => $r->categories->map(fn ($c) => ['id' => $c->id, 'title' => $c->title, 'name' => $c->name])->all(),
+            'categories' => $r->categories->map(fn ($c) => self::category($c, $tree))->all(),
             // Filled from media_assets in M3; the shape is final so views written now keep working.
             'attachments' => ['images' => [], 'files' => [], 'videos' => [], 'audios' => [], 'has_images' => false, 'has_files' => false, 'has_videos' => false, 'has_audios' => false],
             'position' => $i + 1,
@@ -104,6 +110,22 @@ final class ModuleData
             'is_odd' => ($i + 1) % 2 === 1,
             'is_even' => ($i + 1) % 2 === 0,
         ] + ($showDate ? ['date' => self::date($r->record_date, $calendar, $page->language)] : []);
+    }
+
+    /** @return array<string, mixed> a category with its whole chain: root, branches in between, leaf, and one merged path */
+    private static function category(Category $c, \Illuminate\Support\Collection $tree): array
+    {
+        $chain = [];
+        for ($n = $c; $n !== null && count($chain) < 50; $n = $n->parent_id ? $tree->get($n->parent_id) : null) {
+            array_unshift($chain, ['id' => $n->id, 'title' => $n->title, 'name' => $n->name]);
+        }
+
+        return $chain[array_key_last($chain)] + [
+            'root' => $chain[0],
+            'branches' => array_slice($chain, 1, -1),
+            'leaf' => $chain[array_key_last($chain)],
+            'path' => implode(' / ', array_column($chain, 'title')),
+        ];
     }
 
     /** @return array<string, mixed> the stored UTC instant as the calendar day of the display timezone, in both calendars */

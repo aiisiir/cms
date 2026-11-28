@@ -9,9 +9,10 @@
   <ul class="cms-record-list">
     {{#records}}
     <li class="cms-record">
-      {{! The content page route arrives in 0.0.3; until then link_mode external opens the source (url).
-          Build your own link from page_lang, page_slug and record_slug when you need it on an image or button. }}
-      {{#link_is_external}}<a href="{{url}}" target="_blank" rel="noopener noreferrer">{{/link_is_external}}{{#title}}{{title}}{{/title}}{{^title}}{{record_name}}{{/title}}{{#link_is_external}}</a>{{/link_is_external}}
+      {{! link is the ready href (external source or content page, as chosen in the panel). The same parts are
+          also given separately: page_lang, page_slug, record_slug, record_name, record_title. Build your own link
+          with them when it must sit on an image or button. }}
+      <a href="{{link}}"{{#link_is_external}} target="_blank" rel="noopener noreferrer"{{/link_is_external}}>{{#record_title}}{{record_title}}{{/record_title}}{{^record_title}}{{record_name}}{{/record_title}}</a>
       {{#date}}<time datetime="{{iso}}">{{display}}</time>{{/date}}
       {{#summary}}<p>{{summary}}</p>{{/summary}}
     </li>
