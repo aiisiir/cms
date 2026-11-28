@@ -146,4 +146,28 @@ class ModuleDataTest extends TestCase
             $this->assertNull(ModuleData::safeUrl($bad), (string) $bad);
         }
     }
+
+    public function test_record_links_follow_the_chosen_mode_and_expose_the_parts_to_build_one(): void
+    {
+        $this->site();
+        $c = $this->collection()->id;
+        $this->record($c, 'detail', ['name' => 'my post', 'url' => 'https://example.org/src', 'position' => 1]);
+        $this->record($c, 'external', ['name' => 'ext', 'url' => 'https://example.org/src', 'link_mode' => 'external', 'position' => 2]);
+        $this->record($c, 'unsafe', ['name' => 'bad', 'url' => 'javascript:alert(1)', 'link_mode' => 'external', 'position' => 3]);
+        $this->record($c, 'nameless', ['position' => 4]);
+
+        $page = $this->page('news-page');
+        $data = ModuleData::build($this->module(attrs: ['collection_id' => $c]), $page, 'jalali');
+        [$d, $e, $u, $n] = $data['records'];
+
+        $this->assertSame('news-page', $data['page']['slug']);
+        $this->assertSame('/fa/news-page/my%20post', $d['link']);
+        $this->assertSame($d['detail_url'], $d['link']);
+        $this->assertFalse($d['link_is_external']);
+        $this->assertSame('https://example.org/src', $e['url']);
+        $this->assertSame('https://example.org/src', $e['link']);
+        $this->assertTrue($e['link_is_external']);
+        $this->assertNull($u['link']);                       // javascript: is dropped, so no link at all
+        $this->assertNull($n['detail_url']);                 // no name, no content-page link
+    }
 }

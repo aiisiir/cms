@@ -13,8 +13,10 @@ use Illuminate\Support\Arr;
  * Mustache prints it as {{...}}; the same array is also given as JSON ({{{json}}}) for scripts.
  *
  * module   id, title, show_title, icons (enabled ones only), settings
- * page     title, url, language
- * records  list; each: id, title, name, summary, content, url, icon, language, keywords[], categories[],
+ * page     id, title, name, slug, url, language  (page.slug + record.name build a content-page link in a view)
+ * records  list; each: id, title, name (= content slug), summary, content, url (external source), icon, language,
+ *          link_mode (detail|external), link (the href the click should follow, per link_mode), link_is_external,
+ *          detail_url (/{lang}/{page.slug}/{name}, null without a name), has_url, keywords[], categories[],
  *          attachments{images[],files[],videos[],audios[],has_*}, date{...} (only when the module shows dates),
  *          position (1-based), index (0-based), is_first, is_last, is_odd, is_even
  * flags    has_records, count
@@ -42,8 +44,8 @@ final class ModuleData
                 'icons' => array_values(array_filter($module->icons ?? [], fn ($i) => ($i['enabled'] ?? false) && ($i['icon'] ?? '') !== '')),
                 'settings' => $module->settings ?? [],
             ],
-            'page' => ['title' => $page->title, 'url' => '/'.$page->language.'/'.$page->slug, 'language' => $page->language],
-            'records' => $records->values()->map(fn (Record $r, int $i) => self::record($r, $i, $count, $module->show_date, $calendar, $page->language))->all(),
+            'page' => ['id' => $page->id, 'title' => $page->title, 'name' => $page->name, 'slug' => $page->slug, 'url' => '/'.$page->language.'/'.$page->slug, 'language' => $page->language],
+            'records' => $records->values()->map(fn (Record $r, int $i) => self::record($r, $i, $count, $module->show_date, $calendar, $page))->all(),
             'has_records' => $count > 0,
             'count' => $count,
         ];
@@ -71,15 +73,25 @@ final class ModuleData
     }
 
     /** @return array<string, mixed> */
-    private static function record(Record $r, int $i, int $count, bool $showDate, string $calendar, string $language): array
+    private static function record(Record $r, int $i, int $count, bool $showDate, string $calendar, Page $page): array
     {
+        $source = self::safeUrl($r->url);
+        // The content page lives under the page the module is shown on; needs the record's name as its slug.
+        $detail = $r->name ? '/'.$page->language.'/'.rawurlencode($page->slug).'/'.rawurlencode($r->name) : null;
+        $external = $r->link_mode === 'external';
+
         return [
             'id' => $r->id,
             'title' => $r->title,
             'name' => $r->name,
             'summary' => $r->summary,
             'content' => $r->content,
-            'url' => self::safeUrl($r->url),
+            'url' => $source,
+            'has_url' => $source !== null,
+            'link_mode' => $r->link_mode,
+            'link' => $external ? $source : $detail,
+            'link_is_external' => $external && $source !== null,
+            'detail_url' => $detail,
             'icon' => $r->icon,
             'language' => $r->language,
             'keywords' => $r->keywords->pluck('word')->all(),
@@ -92,7 +104,7 @@ final class ModuleData
             'is_last' => $i === $count - 1,
             'is_odd' => ($i + 1) % 2 === 1,
             'is_even' => ($i + 1) % 2 === 0,
-        ] + ($showDate ? ['date' => self::date($r->record_date, $calendar, $language)] : []);
+        ] + ($showDate ? ['date' => self::date($r->record_date, $calendar, $page->language)] : []);
     }
 
     /** @return array<string, mixed> the stored UTC instant as the calendar day of the display timezone, in both calendars */

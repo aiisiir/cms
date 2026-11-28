@@ -9,7 +9,9 @@
   <ul class="cms-record-list">
     {{#records}}
     <li class="cms-record">
-      {{#url}}<a href="{{url}}">{{/url}}{{title}}{{#url}}</a>{{/url}}
+      {{! link = where the click leads (content page or external source, as chosen in the panel).
+          Build your own link from page.slug, name, detail_url or id when you need it on an image or button. }}
+      {{#link}}<a href="{{link}}"{{#link_is_external}} target="_blank" rel="noopener noreferrer"{{/link_is_external}}>{{/link}}{{title}}{{#link}}</a>{{/link}}
       {{#date}}<time datetime="{{iso}}">{{display}}</time>{{/date}}
       {{#summary}}<p>{{summary}}</p>{{/summary}}
     </li>

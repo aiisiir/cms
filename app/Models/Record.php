@@ -13,10 +13,10 @@ class Record extends Model
 {
     use Audited, BelongsToSite, Revisable, SanitizesContent, Taxonomy, Translatable;
 
-    protected $fillable = ['site_id', 'collection_id', 'language', 'title', 'name', 'summary', 'content', 'url', 'icon', 'media_id', 'record_date', 'status', 'publish_at', 'position', 'extra', 'created_by', 'updated_by'];
+    protected $fillable = ['site_id', 'collection_id', 'language', 'title', 'name', 'summary', 'content', 'url', 'link_mode', 'icon', 'media_id', 'record_date', 'status', 'publish_at', 'position', 'extra', 'created_by', 'updated_by'];
 
     /** Same defaults as the table, so a model that was just created behaves like one loaded from the database. */
-    protected $attributes = ['status' => 'draft', 'position' => 0];
+    protected $attributes = ['status' => 'draft', 'position' => 0, 'link_mode' => 'detail'];
 
     protected function casts(): array
     {
