@@ -38,9 +38,6 @@ class ModulePlacement extends Model
             if (! in_array($partKey, $page->template?->parts ?? [], true)) {
                 throw new InvalidArgumentException("The page's template has no part named {$partKey}.");
             }
-            if (static::query()->where(['page_id' => $this->page_id, 'part_key' => $partKey, 'module_id' => $this->module_id])->exists()) {
-                throw new InvalidArgumentException('That module is already in the target part.');
-            }
 
             $this->update(['part_key' => $partKey, 'position' => (int) static::query()->where(['page_id' => $this->page_id, 'part_key' => $partKey])->max('position') + 1]);
         });

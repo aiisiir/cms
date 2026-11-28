@@ -20,7 +20,7 @@ class PublicPageTest extends TestCase
     private function news(string $title = 'Hello <b>world</b>'): int
     {
         $c = $this->collection('news-'.uniqid())->id;
-        Record::create(['collection_id' => $c, 'title' => $title, 'summary' => 'Sum', 'status' => 'published', 'url' => '/fa/about', 'link_mode' => 'external']);
+        Record::create(['collection_id' => $c, 'name' => 'n', 'title' => $title, 'summary' => 'Sum', 'status' => 'published', 'url' => 'https://example.org/about', 'link_mode' => 'external']);
 
         return $c;
     }
@@ -37,7 +37,7 @@ class PublicPageTest extends TestCase
         // Whitespace between tags is not behaviour; the module must sit inside <main>, where the part was.
         $this->assertMatchesRegularExpression('~<main>\s*<section class="cms-module cms-records" id="module-\d+">~', $res->getContent());
         $res->assertSee('Hello &lt;b&gt;world&lt;/b&gt;', false)->assertDontSee('Hello <b>world</b>', false);
-        $res->assertSee('<a href="/fa/about">', false);
+        $res->assertSee('<a href="https://example.org/about" target="_blank" rel="noopener noreferrer">', false);
         $res->assertSee('<h2 class="cms-module-title">Latest</h2>', false);
         $res->assertSee('<i></i>', false); // part without modules prints nothing
     }
@@ -112,7 +112,7 @@ class PublicPageTest extends TestCase
     {
         $this->site();
         $c = $this->news('One');
-        Record::create(['collection_id' => $c, 'title' => 'Two', 'status' => 'published', 'position' => 1]);
+        Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'Two', 'status' => 'published', 'position' => 1]);
         $view = ModuleView::create(['title' => 'Custom', 'name' => 'custom', 'module_type' => 'records', 'css' => '.x{color:red}', 'js' => 'console.log(1)', 'html' => '{{#records}}<i class="{{#is_first}}first{{/is_first}}{{#is_odd}} odd{{/is_odd}}">{{position}}:{{title}}{{#date}}|{{jalali}}{{/date}}</i>{{/records}}{{^has_records}}EMPTY{{/has_records}}<script type="application/json" id="d">{{{json}}}</script>']);
         $page = $this->published('home', ['template_id' => $this->template('[{PART_a}]')->id]);
         $this->place($page, $this->module('M', ['collection_id' => $c, 'view_id' => $view->id, 'show_date' => true]), 'a');
@@ -140,7 +140,7 @@ class PublicPageTest extends TestCase
     {
         $this->site();
         $c = $this->collection('about')->id;
-        Record::create(['collection_id' => $c, 'title' => 'About', 'status' => 'published', 'content' => '<p>Hi <strong>there</strong></p><script>alert(1)</script>']);
+        Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'About', 'status' => 'published', 'content' => '<p>Hi <strong>there</strong></p><script>alert(1)</script>']);
         $page = $this->published('home', ['template_id' => $this->template('[{PART_a}]')->id]);
         $this->place($page, Module::create(['type_key' => 'richtext', 'title' => 'T', 'collection_id' => $c]), 'a');
 

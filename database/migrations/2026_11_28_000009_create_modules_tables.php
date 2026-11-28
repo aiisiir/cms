@@ -46,7 +46,7 @@ return new class extends Migration
             $t->foreignId('module_id')->constrained()->cascadeOnDelete();
             $t->unsignedInteger('position')->default(0)->comment('Order inside the part, 0-based.');
 
-            $t->unique(['page_id', 'part_key', 'module_id']);
+            // No unique key on (page, part, module): the same module may appear several times in one part.
             $t->index(['page_id', 'part_key', 'position']);
         });
     }

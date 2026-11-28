@@ -33,8 +33,9 @@ return new class extends Migration
             $t->foreignId('collection_id')->constrained()->restrictOnDelete();
             $t->string('language', 8)->comment('A record shows only on pages of the same language.');
             $t->foreignId('translation_group_id')->nullable()->constrained()->nullOnDelete();
-            $t->string('title')->comment('Required; may be hidden by the view.');
-            $t->string('name', 160)->nullable()->comment('Internal identifier / future URL slug.');
+            $t->string('title')->nullable()->comment('Optional display title; a view may hide or replace it.');
+            $t->string('name', 160)->comment('Required identifier shown in the panel. NOT unique: two records may share a name.');
+            $t->string('slug', 160)->comment('Content-page URL part; unique per site and language, made from name on create (name, name-2, ...).');
             $t->text('summary')->nullable();
             $t->longText('content')->nullable()->comment('Sanitised editor HTML (optional); rendered with {{{content}}}.');
             $t->string('url', 2048)->nullable()->comment('External source (e.g. the original news article); optional.');
@@ -51,7 +52,7 @@ return new class extends Migration
             $t->timestamps();
 
             $t->foreign(['site_id', 'language'])->references(['site_id', 'code'])->on('locales')->restrictOnDelete();
-            $t->unique(['collection_id', 'language', 'name']);
+            $t->unique(['site_id', 'language', 'slug']);
             $t->unique(['translation_group_id', 'language']);
             // Serves the module query: one collection, one language, published, newest first.
             $t->index(['collection_id', 'language', 'status', 'record_date']);

@@ -16,7 +16,7 @@ class RecordsTest extends TestCase
     public function test_record_takes_site_and_default_language_and_sanitizes_content(): void
     {
         $site = $this->site();
-        $r = Record::create(['collection_id' => $this->collection()->id, 'title' => 'Hello', 'content' => '<p>ok</p><script>alert(1)</script>']);
+        $r = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n', 'title' => 'Hello', 'content' => '<p>ok</p><script>alert(1)</script>']);
 
         $this->assertSame($site->id, $r->site_id);
         $this->assertSame('fa', $r->language);
@@ -29,9 +29,9 @@ class RecordsTest extends TestCase
     {
         $this->site();
         $c = $this->collection()->id;
-        Record::create(['collection_id' => $c, 'title' => 'fa', 'status' => 'published']);
-        Record::create(['collection_id' => $c, 'title' => 'en', 'language' => 'en', 'status' => 'published']);
-        Record::create(['collection_id' => $c, 'title' => 'draft']);
+        Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'fa', 'status' => 'published']);
+        Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'en', 'language' => 'en', 'status' => 'published']);
+        Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'draft']);
 
         $this->assertSame(['fa'], Record::forLanguage('fa')->pluck('title')->all());
         $this->assertSame(['en'], Record::forLanguage('en')->pluck('title')->all());
@@ -41,7 +41,7 @@ class RecordsTest extends TestCase
     {
         $this->site();
         $this->expectException(QueryException::class);
-        Record::create(['collection_id' => $this->collection()->id, 'title' => 'x', 'language' => 'de']);
+        Record::create(['collection_id' => $this->collection()->id, 'name' => 'n', 'title' => 'x', 'language' => 'de']);
     }
 
     public function test_slug_is_unique_per_site_and_language_only(): void
@@ -57,7 +57,7 @@ class RecordsTest extends TestCase
     public function test_keywords_are_normalised_deduplicated_and_shared(): void
     {
         $this->site();
-        $r = Record::create(['collection_id' => $this->collection()->id, 'title' => 'k']);
+        $r = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n', 'title' => 'k']);
         $r->syncKeywords(['كتاب', 'کتاب ', 'Door', 'door']);
 
         $this->assertEqualsCanonicalizing(['کتاب', 'door'], $r->keywords()->pluck('word')->all());
@@ -67,7 +67,7 @@ class RecordsTest extends TestCase
     {
         $this->site();
         $cat = Category::create(['title' => 'News', 'name' => 'news']);
-        $r = Record::create(['collection_id' => $this->collection()->id, 'title' => 'r']);
+        $r = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n', 'title' => 'r']);
         $p = $this->page('p');
         $r->categories()->attach($cat);
         $p->categories()->attach($cat);

@@ -70,7 +70,7 @@ class IntegrityTest extends TestCase
     public function test_deleting_a_record_purges_its_history_categories_and_keywords(): void
     {
         $this->site();
-        $record = Record::create(['collection_id' => $this->collection()->id, 'title' => 'bye']);
+        $record = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n', 'title' => 'bye']);
         $record->syncKeywords(['door']);
         $record->categories()->attach(\App\Models\Category::create(['title' => 'c', 'name' => 'c']));
 
@@ -87,8 +87,8 @@ class IntegrityTest extends TestCase
     {
         $this->site();
         $c = $this->collection()->id;
-        $a = Record::create(['collection_id' => $c, 'title' => 'a']);
-        $b = Record::create(['collection_id' => $c, 'title' => 'b']);
+        $a = Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'a']);
+        $b = Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'b']);
         $a->syncKeywords(['Door', 'door']);
         $a->syncKeywords(['door']);
         $b->syncKeywords(['door', 'window']);

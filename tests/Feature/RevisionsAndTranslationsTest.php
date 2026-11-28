@@ -74,8 +74,8 @@ class RevisionsAndTranslationsTest extends TestCase
     {
         $this->site();
         $c = $this->collection()->id;
-        $fa = Record::create(['collection_id' => $c, 'title' => 'fa']);
-        $en = Record::create(['collection_id' => $c, 'title' => 'en', 'language' => 'en']);
+        $fa = Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'fa']);
+        $en = Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'en', 'language' => 'en']);
         $fa->linkTranslation($en);
         $this->assertSame(1, $fa->fresh()->alternates()->count());
     }

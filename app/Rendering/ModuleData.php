@@ -13,10 +13,10 @@ use Illuminate\Support\Arr;
  * Mustache prints it as {{...}}; the same array is also given as JSON ({{{json}}}) for scripts.
  *
  * module   id, title, show_title, icons (enabled ones only), settings
- * page     id, title, name, slug, url, language  (page.slug + record.name build a content-page link in a view)
- * records  list; each: id, title, name (= content slug), summary, content, url (external source), icon, language,
- *          link_mode (detail|external), link (the href the click should follow, per link_mode), link_is_external,
- *          detail_url (/{lang}/{page.slug}/{name}, null without a name), has_url, keywords[], categories[],
+ * page     id, title, name, slug, url, language  
+ * records  list; each: id, title (optional), summary, content, url (external source), has_url, icon, keywords[], categories[],
+ *          link_mode (detail|external), link_is_external (source opens off-site),
+ *          record_name, record_slug, record_lang, page_slug, page_lang  (separate on purpose: build any link yourself),
  *          attachments{images[],files[],videos[],audios[],has_*}, date{...} (only when the module shows dates),
  *          position (1-based), index (0-based), is_first, is_last, is_odd, is_even
  * flags    has_records, count
@@ -76,25 +76,23 @@ final class ModuleData
     private static function record(Record $r, int $i, int $count, bool $showDate, string $calendar, Page $page): array
     {
         $source = self::safeUrl($r->url);
-        // The content page lives under the page the module is shown on; needs the record's name as its slug.
-        $detail = $r->name ? '/'.$page->language.'/'.rawurlencode($page->slug).'/'.rawurlencode($r->name) : null;
-        $external = $r->link_mode === 'external';
 
         return [
             'id' => $r->id,
             'title' => $r->title,
-            'name' => $r->name,
             'summary' => $r->summary,
             'content' => $r->content,
             'url' => $source,
             'has_url' => $source !== null,
             'link_mode' => $r->link_mode,
-            'link' => $external ? $source : $detail,
             // Only real http(s) addresses leave the site; paths, mailto: and tel: stay in the same tab.
-            'link_is_external' => $external && $source !== null && preg_match('~^https?://~i', $source) === 1,
-            'detail_url' => $detail,
+            'link_is_external' => $r->link_mode === 'external' && $source !== null && preg_match('~^https?://~i', $source) === 1,
             'icon' => $r->icon,
-            'language' => $r->language,
+            'record_name' => $r->name,
+            'record_slug' => $r->slug,
+            'record_lang' => $r->language,
+            'page_slug' => $page->slug,
+            'page_lang' => $page->language,
             'keywords' => $r->keywords->pluck('word')->all(),
             'categories' => $r->categories->map(fn ($c) => ['id' => $c->id, 'title' => $c->title, 'name' => $c->name])->all(),
             // Filled from media_assets in M3; the shape is final so views written now keep working.
