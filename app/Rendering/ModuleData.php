@@ -90,7 +90,8 @@ final class ModuleData
             'has_url' => $source !== null,
             'link_mode' => $r->link_mode,
             'link' => $external ? $source : $detail,
-            'link_is_external' => $external && $source !== null,
+            // Only real http(s) addresses leave the site; paths, mailto: and tel: stay in the same tab.
+            'link_is_external' => $external && $source !== null && preg_match('~^https?://~i', $source) === 1,
             'detail_url' => $detail,
             'icon' => $r->icon,
             'language' => $r->language,
