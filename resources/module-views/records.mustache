@@ -1,7 +1,8 @@
 {{! Default view of the "records" module type.
     Printed by App\Rendering\ModuleRenderer with the data built by App\Rendering\ModuleData.
-    Mustache: {{x}} escapes HTML, {{{x}}} does not (use it only for `content`, which is sanitised on save).
-    Sections {{#x}}..{{/x}} loop over lists and show once for a present value; {{^x}}..{{/x}} is "else". }}
+    Mustache basics: two braces print a value HTML-escaped, three braces print it raw (use that only for
+    content, which is sanitised on save). A hash section loops over a list and shows once for a present value;
+    a caret section is the "else". NOTE: a comment ends at the first closing double brace, so never write one inside it. }}
 <section class="cms-module cms-records" id="module-{{module.id}}">
   {{#module.show_title}}<h2 class="cms-module-title">{{module.title}}</h2>{{/module.show_title}}
   {{#has_records}}
