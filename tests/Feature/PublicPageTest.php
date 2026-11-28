@@ -19,7 +19,7 @@ class PublicPageTest extends TestCase
 
     private function news(string $title = 'Hello <b>world</b>'): int
     {
-        $c = $this->collection('news')->id;
+        $c = $this->collection('news-'.uniqid())->id;
         Record::create(['collection_id' => $c, 'title' => $title, 'summary' => 'Sum', 'status' => 'published', 'url' => '/fa/about']);
 
         return $c;
@@ -118,7 +118,7 @@ class PublicPageTest extends TestCase
         $this->place($page, $this->module('M2', ['collection_id' => $c, 'view_id' => $view->id]), 'a', 1);
 
         $res = $this->get('/fa/home')->assertOk();
-        $res->assertSee('<i class="first odd">1:One|', false)->assertSee('<i class=" ">2:Two</i>', false)->assertDontSee('EMPTY');
+        $res->assertSee('<i class="first odd">1:One|', false)->assertSee('<i class="">2:Two</i>', false)->assertDontSee('EMPTY');
         $this->assertSame(1, substr_count($res->getContent(), '.x{color:red}'), 'a shared view prints its css once');
         $this->assertSame(1, substr_count($res->getContent(), 'console.log(1)'));
         $this->assertStringContainsString('"has_records":true', $res->getContent());

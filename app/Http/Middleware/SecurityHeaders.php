@@ -16,12 +16,13 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SecurityHeaders
 {
-    public function __construct(private readonly CspNonce $nonce) {}
-
     public function handle(Request $request, Closure $next): Response
     {
+        // A new nonce for every request, shared with the page renderer through the container (also correct on long-running servers).
+        app()->instance(CspNonce::class, $nonce = new CspNonce);
+
         $response = $next($request);
-        $n = $this->nonce->value;
+        $n = $nonce->value;
 
         $response->headers->set('Content-Security-Policy', implode('; ', [
             "default-src 'self'",

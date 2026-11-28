@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Auth\Permission;
-use App\Support\CspNonce;
 use App\Models\{Category, Collection, Module, ModuleView, Page, Record, Role, Template, User};
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
@@ -15,9 +14,6 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // One nonce per request: shared by the CSP header and the inline code of the page.
-        $this->app->scoped(CspNonce::class);
-
         // View engine. Views only ever receive plain arrays, so lambdas, dynamic names and template
         // inheritance are switched off (smaller attack surface); {{x}} escapes with ENT_QUOTES.
         // Compiled templates are cached by content hash, so editing a view in the panel takes effect at once.

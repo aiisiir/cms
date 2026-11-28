@@ -15,6 +15,9 @@ class Page extends Model
 
     protected $fillable = ['site_id', 'parent_id', 'position', 'language', 'template_id', 'title', 'name', 'slug', 'content', 'status', 'publish_at', 'created_by', 'updated_by'];
 
+    /** Same defaults as the table, so a model that was just created behaves like one loaded from the database. */
+    protected $attributes = ['status' => 'draft', 'position' => 0];
+
     protected function casts(): array
     {
         return ['status' => Status::class, 'publish_at' => 'datetime'];

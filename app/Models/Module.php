@@ -17,6 +17,9 @@ class Module extends Model
 
     protected $fillable = ['site_id', 'type_key', 'title', 'show_title', 'icons', 'is_enabled', 'show_date', 'record_limit', 'collection_id', 'category_id', 'view_id', 'settings', 'created_by', 'updated_by'];
 
+    /** Same defaults as the table, so a model that was just created behaves like one loaded from the database. */
+    protected $attributes = ['show_title' => true, 'is_enabled' => true, 'show_date' => false];
+
     protected function casts(): array
     {
         return ['show_title' => 'boolean', 'is_enabled' => 'boolean', 'show_date' => 'boolean', 'icons' => 'array', 'settings' => 'array'];

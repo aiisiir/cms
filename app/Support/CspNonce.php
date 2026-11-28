@@ -3,8 +3,8 @@
 namespace App\Support;
 
 /**
- * The per-request Content-Security-Policy nonce (bound with scoped() in AppServiceProvider, so there
- * is exactly one value per request). The same value goes into the CSP header (SecurityHeaders
+ * The per-request Content-Security-Policy nonce. SecurityHeaders creates one for every request and
+ * binds it in the container; whatever renders the page resolves that same instance. The same value goes into the CSP header (SecurityHeaders
  * middleware) and onto every inline <script>/<style> the template authors write, so those run while
  * injected inline code from other sources stays blocked.
  */

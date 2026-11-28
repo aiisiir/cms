@@ -15,6 +15,9 @@ class Record extends Model
 
     protected $fillable = ['site_id', 'collection_id', 'language', 'title', 'name', 'summary', 'content', 'url', 'icon', 'media_id', 'record_date', 'status', 'publish_at', 'position', 'extra', 'created_by', 'updated_by'];
 
+    /** Same defaults as the table, so a model that was just created behaves like one loaded from the database. */
+    protected $attributes = ['status' => 'draft', 'position' => 0];
+
     protected function casts(): array
     {
         return ['status' => Status::class, 'record_date' => 'datetime', 'publish_at' => 'datetime', 'extra' => 'array'];
