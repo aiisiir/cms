@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * The per-request Content-Security-Policy nonce (bound with scoped() in AppServiceProvider, so there
+ * is exactly one value per request). The same value goes into the CSP header (SecurityHeaders
+ * middleware) and onto every inline <script>/<style> the template authors write, so those run while
+ * injected inline code from other sources stays blocked.
+ */
+final class CspNonce
+{
+    public readonly string $value;
+
+    public function __construct()
+    {
+        $this->value = base64_encode(random_bytes(16));
+    }
+
+    /**
+     * Adds nonce="..." to every <script> and <style> opening tag that has none yet.
+     *
+     * shortcut: a regex, not an HTML parser; a "<script" inside an attribute value would be stamped too
+     * (harmless). Upgrade to a DOM pass if templates ever need to be validated, not just stamped.
+     */
+    public function stamp(string $html): string
+    {
+        return (string) preg_replace('/<(script|style)\b(?![^>]*\snonce=)/i', '<$1 nonce="'.$this->value.'"', $html);
+    }
+}

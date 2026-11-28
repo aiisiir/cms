@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Support\CspNonce;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Security response headers for every response (registered globally in bootstrap/app.php so even
+ * 404s carry them). The CSP allows inline code ONLY with the request's nonce; template authors'
+ * external scripts also carry the nonce (see Blade site.document). Styles, images and fonts may come
+ * from any https host so a designer can use a font/CDN stylesheet without touching code.
+ * M7 (Security Center) turns these values into managed settings.
+ */
+class SecurityHeaders
+{
+    public function __construct(private readonly CspNonce $nonce) {}
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $response = $next($request);
+        $n = $this->nonce->value;
+
+        $response->headers->set('Content-Security-Policy', implode('; ', [
+            "default-src 'self'",
+            "script-src 'self' 'nonce-{$n}'",
+            "style-src 'self' 'nonce-{$n}' https:",
+            "img-src 'self' data: https:",
+            "font-src 'self' data: https:",
+            "connect-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'self'",
+        ]));
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $request->isSecure() && $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
+
+        return $response;
+    }
+}

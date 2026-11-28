@@ -1,0 +1,157 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\{Module, ModuleView, Page, Record};
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\MakesSite;
+use Tests\TestCase;
+
+/** End to end: template + parts + modules + views -> the HTML a visitor gets, with CSP nonce and headers. */
+class PublicPageTest extends TestCase
+{
+    use MakesSite, RefreshDatabase;
+
+    private function published(string $slug, array $attrs = []): Page
+    {
+        return $this->page($slug, ['status' => 'published', ...$attrs]);
+    }
+
+    private function news(string $title = 'Hello <b>world</b>'): int
+    {
+        $c = $this->collection('news')->id;
+        Record::create(['collection_id' => $c, 'title' => $title, 'summary' => 'Sum', 'status' => 'published', 'url' => '/fa/about']);
+
+        return $c;
+    }
+
+    public function test_modules_render_into_their_part_and_titles_are_escaped(): void
+    {
+        $this->site();
+        $page = $this->published('home', ['template_id' => $this->template('<main>[{PART_hero}]</main><i>[{PART_side}]</i>')->id]);
+        $this->place($page, $this->module('Latest', ['collection_id' => $this->news()]), 'hero');
+
+        $res = $this->get('/fa/home');
+
+        $res->assertOk()->assertSee('<html lang="fa" dir="rtl">', false);
+        $res->assertSee('<main><section class="cms-module cms-records"', false);
+        $res->assertSee('Hello &lt;b&gt;world&lt;/b&gt;', false)->assertDontSee('Hello <b>world</b>', false);
+        $res->assertSee('<a href="/fa/about">', false);
+        $res->assertSee('<h2 class="cms-module-title">Latest</h2>', false);
+        $res->assertSee('<i></i>', false); // part without modules prints nothing
+    }
+
+    public function test_the_root_url_serves_the_home_page_and_slash_redirects_to_the_default_language(): void
+    {
+        $this->site();
+        $this->published('home', ['template_id' => $this->template('<p>HOME</p>')->id]);
+
+        $this->get('/fa')->assertOk()->assertSee('<p>HOME</p>', false);
+        $this->get('/')->assertRedirect('/fa')->assertStatus(301);
+    }
+
+    public function test_hidden_disabled_draft_templateless_and_foreign_language_pages_are_not_served(): void
+    {
+        $this->site();
+        $t = $this->template('[{PART_a}]')->id;
+        $page = $this->published('home', ['template_id' => $t]);
+        $this->place($page, $this->module('Gone part', ['collection_id' => $this->news('X1')]), 'removed');
+        $this->place($page, $this->module('Disabled', ['collection_id' => $this->news('X2'), 'is_enabled' => false]), 'a');
+
+        $this->get('/fa/home')->assertOk()->assertDontSee('Gone part')->assertDontSee('Disabled');
+
+        $this->page('draft', ['template_id' => $t]); // status draft
+        $this->get('/fa/draft')->assertNotFound();
+        $this->published('bare'); // no template
+        $this->get('/fa/bare')->assertNotFound();
+        $this->get('/en/home')->assertNotFound();
+        $this->get('/fa/nothing')->assertNotFound();
+    }
+
+    public function test_template_code_gets_the_request_nonce_and_the_csp_header_matches(): void
+    {
+        $this->site();
+        $t = $this->template('<script>var a=1</script><style>p{}</style>[{PART_a}]');
+        $t->update(['head' => '<script>var h=1</script>', 'css' => 'body{margin:0}', 'js' => 'var t=1', 'external_links' => [
+            ['type' => 'style', 'href' => 'https://fonts.test/a.css'],
+            ['type' => 'script', 'src' => 'https://cdn.test/a.js', 'defer' => true],
+            ['type' => 'script', 'src' => 'javascript:alert(1)'],
+        ]]);
+        $this->published('home', ['template_id' => $t->id]);
+
+        $res = $this->get('/fa/home')->assertOk();
+        preg_match("/script-src 'self' 'nonce-([^']+)'/", $res->headers->get('Content-Security-Policy'), $m);
+        $nonce = $m[1];
+
+        $html = $res->getContent();
+        $this->assertNotEmpty($nonce);
+        foreach (['<script nonce="'.$nonce.'">var a=1', '<style nonce="'.$nonce.'">p{}', '<script nonce="'.$nonce.'">var h=1', '<style nonce="'.$nonce.'">body{margin:0}', '<script nonce="'.$nonce.'">var t=1', '<script src="https://cdn.test/a.js" nonce="'.$nonce.'"', '<link rel="stylesheet" href="https://fonts.test/a.css">'] as $needle) {
+            $this->assertStringContainsString($needle, $html);
+        }
+        $this->assertStringNotContainsString('javascript:alert', $html);
+        $this->assertStringNotContainsString("script-src 'self' 'unsafe-inline'", $res->headers->get('Content-Security-Policy'));
+        $res->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_every_request_gets_a_new_nonce(): void
+    {
+        $this->site();
+        $this->published('home', ['template_id' => $this->template('<script>1</script>')->id]);
+
+        $nonces = array_map(function () {
+            preg_match('/nonce-([^\']+)/', $this->get('/fa/home')->headers->get('Content-Security-Policy'), $m);
+
+            return $m[1];
+        }, [1, 2]);
+
+        $this->assertNotSame($nonces[0], $nonces[1]);
+    }
+
+    public function test_a_custom_view_can_loop_test_conditions_use_flags_dates_and_json(): void
+    {
+        $this->site();
+        $c = $this->news('One');
+        Record::create(['collection_id' => $c, 'title' => 'Two', 'status' => 'published', 'position' => 1]);
+        $view = ModuleView::create(['title' => 'Custom', 'name' => 'custom', 'module_type' => 'records', 'css' => '.x{color:red}', 'js' => 'console.log(1)', 'html' => '{{#records}}<i class="{{#is_first}}first{{/is_first}}{{#is_odd}} odd{{/is_odd}}">{{position}}:{{title}}{{#date}}|{{jalali}}{{/date}}</i>{{/records}}{{^has_records}}EMPTY{{/has_records}}<script type="application/json" id="d">{{{json}}}</script>']);
+        $page = $this->published('home', ['template_id' => $this->template('[{PART_a}]')->id]);
+        $this->place($page, $this->module('M', ['collection_id' => $c, 'view_id' => $view->id, 'show_date' => true]), 'a');
+        $this->place($page, $this->module('M2', ['collection_id' => $c, 'view_id' => $view->id]), 'a', 1);
+
+        $res = $this->get('/fa/home')->assertOk();
+        $res->assertSee('<i class="first odd">1:One|', false)->assertSee('<i class=" ">2:Two</i>', false)->assertDontSee('EMPTY');
+        $this->assertSame(1, substr_count($res->getContent(), '.x{color:red}'), 'a shared view prints its css once');
+        $this->assertSame(1, substr_count($res->getContent(), 'console.log(1)'));
+        $this->assertStringContainsString('"has_records":true', $res->getContent());
+    }
+
+    public function test_a_broken_view_leaves_that_module_out_but_not_the_page(): void
+    {
+        $this->site();
+        $bad = ModuleView::create(['title' => 'Bad', 'name' => 'bad', 'html' => '{{#records}}unclosed {{> missing}}']);
+        $page = $this->published('home', ['template_id' => $this->template('<p>[{PART_a}]</p><p>[{PART_b}]</p>')->id]);
+        $this->place($page, $this->module('Broken', ['view_id' => $bad->id]), 'a');
+        $this->place($page, $this->module('Fine', ['collection_id' => $this->news('Still here')]), 'b');
+
+        $this->get('/fa/home')->assertOk()->assertSee('Still here')->assertDontSee('unclosed');
+    }
+
+    public function test_the_richtext_module_prints_sanitised_content_unescaped(): void
+    {
+        $this->site();
+        $c = $this->collection('about')->id;
+        Record::create(['collection_id' => $c, 'title' => 'About', 'status' => 'published', 'content' => '<p>Hi <strong>there</strong></p><script>alert(1)</script>']);
+        $page = $this->published('home', ['template_id' => $this->template('[{PART_a}]')->id]);
+        $this->place($page, Module::create(['type_key' => 'richtext', 'title' => 'T', 'collection_id' => $c]), 'a');
+
+        $this->get('/fa/home')->assertOk()->assertSee('<p>Hi <strong>there</strong></p>', false)->assertDontSee('alert(1)');
+    }
+
+    public function test_public_pages_start_no_session_and_set_no_cookie(): void
+    {
+        $this->site();
+        $this->published('home', ['template_id' => $this->template('x')->id]);
+
+        $this->get('/fa/home')->assertOk()->assertCookieMissing(config('session.cookie'));
+        $this->assertDatabaseCount('sessions', 0);
+    }
+}
