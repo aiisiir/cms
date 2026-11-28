@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\{DashboardController, LoginController, PageAdminController};
 use App\Http\Controllers\{MediaController, PageController};
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -13,4 +14,16 @@ Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, Pr
     Route::get('/', [PageController::class, 'root'])->name('root');
     Route::get('/media/{id}/{file?}', [MediaController::class, 'show'])->whereNumber('id')->name('media');
     Route::get('/{language}/{slug?}', [PageController::class, 'show'])->where(['language' => '[a-z]{2,3}', 'slug' => '[^/]+'])->name('page');
+});
+
+// The panel: normal web stack (session, CSRF). Every screen except the login needs a signed-in, active user.
+Route::prefix('admin')->name('admin.')->group(function (): void {
+    Route::get('login', [LoginController::class, 'form'])->middleware('guest')->name('login');
+    Route::post('login', [LoginController::class, 'store'])->middleware(['guest', 'throttle:admin-login']);
+
+    Route::middleware('auth')->group(function (): void {
+        Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+        Route::get('/', DashboardController::class)->name('dashboard');
+        Route::get('pages', [PageAdminController::class, 'index'])->middleware('can:pages.manage')->name('pages');
+    });
 });

@@ -1,0 +1,36 @@
+{{--
+    Panel shell: header, navigation, flash area, content slot.
+
+    Extended by : admin/dashboard, admin/pages/index (and every later panel screen) with @extends('admin.layout').
+    Calls       : no partials. Styles: public/admin/admin.css (design tokens only, no inline style).
+    Sections    : title (browser title), content.
+    The sign-out button is a POST form with @csrf: a link could be triggered from another site.
+--}}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>@yield('title') · پنل مدیریت</title>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body class="adm">
+<header class="adm-bar">
+  <strong class="adm-brand">پنل مدیریت</strong>
+  <nav class="adm-nav" aria-label="منوی اصلی">
+    <a href="{{ route('admin.dashboard') }}" @class(['is-current' => request()->routeIs('admin.dashboard')])>پیشخوان</a>
+    @can('pages.manage')<a href="{{ route('admin.pages') }}" @class(['is-current' => request()->routeIs('admin.pages')])>صفحه‌ها</a>@endcan
+  </nav>
+  <form method="post" action="{{ route('admin.logout') }}" class="adm-user">
+    @csrf
+    <span>{{ auth()->user()->name }}</span>
+    <button type="submit" class="adm-btn adm-btn-quiet">خروج</button>
+  </form>
+</header>
+<main class="adm-main">
+  <h1 class="adm-title">@yield('title')</h1>
+  @yield('content')
+</main>
+</body>
+</html>

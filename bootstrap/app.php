@@ -10,6 +10,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Global (not the "web" group) so that 404 pages carry the security headers too.
         $middleware->append(SecurityHeaders::class);
+        $middleware->redirectGuestsTo(fn () => route('admin.login'));
+        $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Every unhandled error gets a reference code and a row in error_logs (see App\Support\Diag).

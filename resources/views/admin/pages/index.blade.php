@@ -1,0 +1,26 @@
+{{--
+    Page tree.
+
+    Called by : App\Http\Controllers\Admin\PageAdminController::index()
+    Extends   : admin.layout.  Data: rows = list of [Page, depth].
+--}}
+@extends('admin.layout')
+@section('title', 'صفحه‌ها')
+@section('content')
+@php($status = ['draft' => 'پیش‌نویس', 'published' => 'منتشرشده', 'scheduled' => 'زمان‌بندی‌شده', 'archived' => 'بایگانی', 'trash' => 'زباله‌دان'])
+<table class="adm-table">
+  <thead><tr><th>عنوان</th><th>نشانی</th><th>زبان</th><th>وضعیت</th></tr></thead>
+  <tbody>
+  @forelse ($rows as [$page, $depth])
+    <tr>
+      <td><span class="adm-indent-{{ min($depth, 6) }}">{{ $page->title }}</span>@if ($page->is_home) <span class="adm-badge">صفحهٔ اصلی</span>@endif</td>
+      <td dir="ltr">/{{ $page->language }}/{{ $page->slug }}</td>
+      <td>{{ $page->language }}</td>
+      <td><span class="adm-badge adm-badge-{{ $page->status->value }}">{{ $status[$page->status->value] }}</span></td>
+    </tr>
+  @empty
+    <tr><td colspan="4">هنوز صفحه‌ای ساخته نشده است.</td></tr>
+  @endforelse
+  </tbody>
+</table>
+@endsection
