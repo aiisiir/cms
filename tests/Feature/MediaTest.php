@@ -24,6 +24,14 @@ class MediaTest extends TestCase
         $this->site();
     }
 
+    /** A real upload: its type is detected from the content (fake files take it from the name, which proves nothing). */
+    private function real(string $name, string $content): UploadedFile
+    {
+        file_put_contents($path = tempnam(sys_get_temp_dir(), 'up'), $content);
+
+        return new UploadedFile($path, $name, null, null, true);
+    }
+
     public function test_an_image_is_stored_under_a_random_name_with_its_real_type_and_size(): void
     {
         $asset = MediaStore::store(UploadedFile::fake()->image('../../evil name.png', 300, 200), ['alt' => 'x']);
@@ -37,9 +45,9 @@ class MediaTest extends TestCase
     public function test_content_decides_the_type_not_the_name(): void
     {
         foreach ([
-            UploadedFile::fake()->createWithContent('photo.jpg', '<?php echo 1;'),
-            UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
-            UploadedFile::fake()->createWithContent('page.png', '<html><script>alert(1)</script></html>'),
+            $this->real('photo.jpg', '<?php echo 1;'),
+            $this->real('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
+            $this->real('page.png', '<html><script>alert(1)</script></html>'),
         ] as $file) {
             try {
                 MediaStore::store($file);
@@ -150,14 +158,14 @@ class MediaTest extends TestCase
     public function test_office_files_are_accepted_by_extension_only_when_the_container_matches_and_dangerous_formats_stay_out(): void
     {
         $zip = "PK\x03\x04\x14\x00\x00\x00\x00\x00".str_repeat("\0", 64);
-        $docx = MediaStore::store(UploadedFile::fake()->createWithContent('Report.docx', $zip));
+        $docx = MediaStore::store($this->real('Report.docx', $zip));
         $this->assertSame(['file', 'docx', 'Report'], [$docx->kind, $docx->format(), $docx->name]);
 
         foreach ([
-            UploadedFile::fake()->createWithContent('x.docx', 'just text, not an Office file'),
-            UploadedFile::fake()->createWithContent('x.zip', $zip),
-            UploadedFile::fake()->createWithContent('x.xml', '<?xml version="1.0"?><a/>'),
-            UploadedFile::fake()->createWithContent('x.srt', "1\n00:00:01,000 --> 00:00:02,000\nhi\n"),
+            $this->real('x.docx', 'just text, not an Office file'),
+            $this->real('x.zip', $zip),
+            $this->real('x.xml', '<?xml version="1.0"?><a/>'),
+            $this->real('x.srt', "1\n00:00:01,000 --> 00:00:02,000\nhi\n"),
         ] as $file) {
             try {
                 MediaStore::store($file);
