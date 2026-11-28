@@ -115,8 +115,9 @@ class TemplatesAndModulesTest extends TestCase
         $orphan->moveToPart('b');
         $this->assertSame(5, $orphan->fresh()->position);
 
-        $this->expectException(InvalidArgumentException::class);
-        $this->place($page, $m2, 'a')->moveToPart('b'); // m2 already sits in b
+        // A module may repeat in one part, so moving a second copy next to the first is allowed.
+        $this->place($page, $m2, 'a')->moveToPart('b');
+        $this->assertSame(2, ModulePlacement::where(['part_key' => 'b', 'module_id' => $m2->id])->count());
     }
 
     public function test_one_module_can_sit_on_many_pages_and_deleting_it_removes_its_placements(): void
@@ -134,14 +135,14 @@ class TemplatesAndModulesTest extends TestCase
         $this->assertSame(0, ModulePlacement::count());
     }
 
-    public function test_the_same_module_cannot_be_placed_twice_in_one_part(): void
+    public function test_the_same_module_can_repeat_in_one_part(): void
     {
         $this->site();
         $page = $this->page('a', ['template_id' => $this->template()->id]);
         $m = $this->module();
         $this->place($page, $m, 'hero');
-
-        $this->expectException(QueryException::class);
         $this->place($page, $m, 'hero', 1);
+
+        $this->assertSame(2, ModulePlacement::where(['page_id' => $page->id, 'module_id' => $m->id])->count());
     }
 }
