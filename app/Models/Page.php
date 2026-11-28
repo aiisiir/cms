@@ -21,7 +21,13 @@ class Page extends Model
 
     protected function casts(): array
     {
-        return ['is_home' => 'boolean', 'status' => Status::class, 'publish_at' => 'datetime'];
+        return ['status' => Status::class, 'publish_at' => 'datetime'];
+    }
+
+    /** NULL in the database means "not home": always a real boolean here. */
+    protected function getIsHomeAttribute(?int $value): bool
+    {
+        return (bool) $value;
     }
 
     /** Stored as 1 or NULL (never 0), see the pages migration. */
