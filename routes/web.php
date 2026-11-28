@@ -24,6 +24,12 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware('auth')->group(function (): void {
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
         Route::get('/', DashboardController::class)->name('dashboard');
-        Route::get('pages', [PageAdminController::class, 'index'])->middleware('can:pages.manage')->name('pages');
+        Route::middleware('can:pages.manage')->group(function (): void {
+            Route::get('pages', [PageAdminController::class, 'index'])->name('pages');
+            Route::get('pages/create', [PageAdminController::class, 'create'])->name('pages.create');
+            Route::post('pages', [PageAdminController::class, 'store'])->name('pages.store');
+            Route::get('pages/{page}/edit', [PageAdminController::class, 'edit'])->whereNumber('page')->name('pages.edit');
+            Route::put('pages/{page}', [PageAdminController::class, 'update'])->whereNumber('page')->name('pages.update');
+        });
     });
 });

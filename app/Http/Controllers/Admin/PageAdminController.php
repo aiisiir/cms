@@ -3,12 +3,18 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Page;
+use App\Models\{Locale, Page, Site, Template};
+use App\Support\Slug;
+use Illuminate\Http\{RedirectResponse, Request};
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\{Auth, DB};
+use Illuminate\Validation\{Rule, ValidationException};
 use Illuminate\View\View;
 
 /**
- * Page list as the page tree (parent/position), one row per page, children indented.
- * Renders: resources/views/admin/pages/index.blade.php.  Needs the pages.manage permission (route middleware).
+ * Page list (tree) and the create/edit form.
+ * Renders: resources/views/admin/pages/index.blade.php and admin/pages/form.blade.php.
+ * Needs the pages.manage permission (route middleware). A page's modules are arranged on a separate screen (next step of M4).
  */
 class PageAdminController extends Controller
 {
@@ -17,6 +23,75 @@ class PageAdminController extends Controller
         $byParent = Page::query()->orderBy('position')->orderBy('id')->get()->groupBy(fn (Page $p) => $p->parent_id ?? 0);
 
         return view('admin.pages.index', ['rows' => $this->flatten($byParent, 0, 0)]);
+    }
+
+    public function create(): View
+    {
+        return $this->form(new Page(['language' => Site::query()->whereKey(Site::defaultId())->value('default_language')]));
+    }
+
+    public function edit(Page $page): View
+    {
+        return $this->form($page);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $page = $this->save($request, new Page);
+
+        return redirect()->route('admin.pages.edit', $page)->with('status', 'صفحه ساخته شد.');
+    }
+
+    public function update(Request $request, Page $page): RedirectResponse
+    {
+        $this->save($request, $page);
+
+        return redirect()->route('admin.pages.edit', $page)->with('status', 'ذخیره شد.');
+    }
+
+    private function form(Page $page): View
+    {
+        return view('admin.pages.form', [
+            'page' => $page,
+            'locales' => Locale::query()->where('site_id', Site::defaultId())->orderBy('code')->get(),
+            'templates' => Template::query()->orderBy('title')->get(['id', 'title']),
+            // The parent choices: every page except this one (a move into its own subtree is refused on save).
+            'parents' => collect($this->index()->getData()['rows'])->reject(fn ($row) => $row[0]->id === $page->id),
+        ]);
+    }
+
+    /** Validates and writes the page, its place in the tree and the home flag in ONE transaction. */
+    private function save(Request $request, Page $page): Page
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'name' => ['nullable', 'string', 'max:160'],
+            'language' => ['required', Rule::exists('locales', 'code')->where('site_id', Site::defaultId())],
+            'slug' => ['nullable', 'string', 'max:160', Rule::unique('pages', 'slug')->where(fn ($q) => $q->where('site_id', Site::defaultId())->where('language', $request->input('language')))->ignore($page->id)],
+            'template_id' => ['nullable', 'integer', 'exists:templates,id', Rule::requiredIf($request->input('status') === 'published')],
+            'status' => ['required', Rule::in(['draft', 'published', 'scheduled', 'archived', 'trash'])],
+            'parent_id' => ['nullable', 'integer', 'exists:pages,id'],
+            'content' => ['nullable', 'string'],
+            'is_home' => ['nullable', 'boolean'],
+        ]);
+        $data['slug'] = Slug::make($data['slug'] ?: $data['title']);
+        $isNew = ! $page->exists;
+
+        return DB::transaction(function () use ($data, $page, $isNew): Page {
+            $page->fill(Arr::except($data, ['parent_id', 'is_home']) + ['updated_by' => Auth::id()] + ($isNew ? ['created_by' => Auth::id()] : []))->save();
+
+            $parent = $data['parent_id'] ? Page::findOrFail($data['parent_id']) : null;
+            if ($isNew || $page->parent_id !== ($parent?->id)) {
+                try {
+                    $page->moveTo($parent, 'inside');
+                } catch (\InvalidArgumentException $e) {
+                    throw ValidationException::withMessages(['parent_id' => 'این صفحه را نمی‌توان زیر خودش یا زیرمجموعه‌اش گذاشت.']);
+                }
+            }
+            ! empty($data['is_home']) && $page->makeHome();
+
+            return $page;
+        });
     }
 
     /**

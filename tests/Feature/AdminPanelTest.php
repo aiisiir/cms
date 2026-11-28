@@ -75,4 +75,33 @@ class AdminPanelTest extends TestCase
         $super = \App\Models\User::where('email', 'ali@example.test')->first();
         $this->actingAs($super)->get('/admin/pages')->assertOk()->assertSeeInOrder(['Start', 'About us'])->assertSee('صفحهٔ اصلی');
     }
+
+    public function test_a_page_is_created_edited_nested_and_made_home_from_the_form(): void
+    {
+        $user = $this->admin();
+        $template = $this->template();
+        $this->actingAs($user);
+
+        $this->post('/admin/pages', ['title' => 'درباره ما', 'language' => 'fa', 'status' => 'published', 'template_id' => $template->id, 'is_home' => '1', 'content' => '<p>x</p><script>alert(1)</script>'])
+            ->assertRedirect();
+        $page = Page::firstOrFail();
+        $this->assertSame(['درباره-ما', true, $user->id], [$page->slug, $page->is_home, $page->created_by]);
+        $this->assertStringNotContainsString('<script', $page->content);
+
+        $this->post('/admin/pages', ['title' => 'Team', 'language' => 'fa', 'status' => 'draft', 'parent_id' => $page->id]);
+        $team = Page::where('slug', 'team')->firstOrFail();
+        $this->assertSame($page->id, $team->parent_id);
+
+        $this->put("/admin/pages/{$team->id}", ['title' => 'Team', 'language' => 'fa', 'status' => 'draft', 'parent_id' => $team->id])->assertSessionHasErrors('parent_id');
+        $this->get("/admin/pages/{$team->id}/edit")->assertOk()->assertSee('Team');
+    }
+
+    public function test_the_form_rejects_a_taken_slug_and_publishing_without_a_template(): void
+    {
+        $user = $this->admin();
+        $this->page('about');
+        $this->actingAs($user)->post('/admin/pages', ['title' => 'x', 'slug' => 'about', 'language' => 'fa', 'status' => 'draft'])->assertSessionHasErrors('slug');
+        $this->post('/admin/pages', ['title' => 'y', 'language' => 'fa', 'status' => 'published'])->assertSessionHasErrors('template_id');
+        $this->assertSame(1, Page::count());
+    }
 }
