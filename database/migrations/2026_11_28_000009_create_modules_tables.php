@@ -1,0 +1,59 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Modules and their placements on pages (design §4, decision D2).
+ *
+ * A module is an independent object; `module_placements` puts it into a part of a page, so one module
+ * (a footer, a menu) can appear on many pages. A placement points at a part KEY, not at a template row:
+ * changing or restoring a template never deletes anything. A placement whose key is missing from the
+ * page's current template is simply not rendered ("hidden") and is listed for the admin to move or delete.
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('modules', function (Blueprint $t) {
+            $t->comment('Content blocks: a Module Registry type + a record source + a view + settings.');
+            $t->id();
+            $t->foreignId('site_id')->constrained()->cascadeOnDelete();
+            $t->string('type_key', 60)->comment('Module Registry key (defined in code).');
+            $t->string('title')->comment('Heading of the block; printed only when show_title is on.');
+            $t->boolean('show_title')->default(true);
+            $t->json('icons')->nullable()->comment('[{"icon":"name-or-url","enabled":true}]');
+            $t->boolean('is_enabled')->default(true);
+            $t->boolean('show_date')->default(false)->comment('Off: records get no date object, so {{#date}} prints nothing.');
+            $t->unsignedInteger('record_limit')->nullable()->comment('Null = all matching records.');
+            // The source of the records. RESTRICT: a collection used by a module cannot vanish under it.
+            $t->foreignId('collection_id')->nullable()->constrained()->restrictOnDelete();
+            $t->foreignId('category_id')->nullable()->constrained()->nullOnDelete()->comment('Optional filter inside the collection.');
+            // A deleted view makes the module fall back to its type's default view.
+            $t->foreignId('view_id')->nullable()->constrained('views')->nullOnDelete();
+            $t->json('settings')->nullable();
+            $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->timestamps();
+        });
+
+        Schema::create('module_placements', function (Blueprint $t) {
+            $t->comment('Which module sits in which part of which page, and in what order.');
+            $t->id();
+            $t->foreignId('page_id')->constrained()->cascadeOnDelete();
+            $t->string('part_key', 60)->comment('Name after PART_ in the template, e.g. hero for [{PART_hero}].');
+            $t->foreignId('module_id')->constrained()->cascadeOnDelete();
+            $t->unsignedInteger('position')->default(0)->comment('Order inside the part, 0-based.');
+
+            $t->unique(['page_id', 'part_key', 'module_id']);
+            $t->index(['page_id', 'part_key', 'position']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('module_placements');
+        Schema::dropIfExists('modules');
+    }
+};

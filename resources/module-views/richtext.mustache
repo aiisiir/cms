@@ -1,0 +1,6 @@
+{{! Default view of the "richtext" module type: the sanitised editor content of the first record.
+    Printed by App\Rendering\ModuleRenderer; data from App\Rendering\ModuleData. }}
+<section class="cms-module cms-richtext" id="module-{{module.id}}">
+  {{#module.show_title}}<h2 class="cms-module-title">{{module.title}}</h2>{{/module.show_title}}
+  {{#records}}{{{content}}}{{/records}}
+</section>

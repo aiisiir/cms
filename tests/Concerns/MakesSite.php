@@ -2,7 +2,7 @@
 
 namespace Tests\Concerns;
 
-use App\Models\{Collection, Locale, Page, Role, Site, User};
+use App\Models\{Collection, Locale, Module, ModulePlacement, Page, Role, Site, Template, User};
 
 trait MakesSite
 {
@@ -30,5 +30,20 @@ trait MakesSite
         $role = Role::firstOrCreate(['key' => $roleKey], ['name' => $roleKey]);
 
         return User::create(['name' => $roleKey, 'email' => $roleKey.'@example.test', 'password' => 'secret-pass-123', 'role_id' => $role->id, 'is_active' => $active]);
+    }
+
+    protected function template(string $html = '<main>[{PART_hero}]</main><footer>[{PART_footer}]</footer>', string $name = 'main'): Template
+    {
+        return Template::create(['title' => $name, 'name' => $name, 'html' => $html]);
+    }
+
+    protected function module(string $title = 'Block', array $attrs = []): Module
+    {
+        return Module::create(['type_key' => 'records', 'title' => $title, ...$attrs]);
+    }
+
+    protected function place(Page $page, Module $module, string $part, int $position = 0): ModulePlacement
+    {
+        return ModulePlacement::create(['page_id' => $page->id, 'part_key' => $part, 'module_id' => $module->id, 'position' => $position]);
     }
 }

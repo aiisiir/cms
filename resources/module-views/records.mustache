@@ -1,0 +1,18 @@
+{{! Default view of the "records" module type.
+    Printed by App\Rendering\ModuleRenderer with the data built by App\Rendering\ModuleData.
+    Mustache: {{x}} escapes HTML, {{{x}}} does not (use it only for `content`, which is sanitised on save).
+    Sections {{#x}}..{{/x}} loop over lists and show once for a present value; {{^x}}..{{/x}} is "else". }}
+<section class="cms-module cms-records" id="module-{{module.id}}">
+  {{#module.show_title}}<h2 class="cms-module-title">{{module.title}}</h2>{{/module.show_title}}
+  {{#has_records}}
+  <ul class="cms-record-list">
+    {{#records}}
+    <li class="cms-record">
+      {{#url}}<a href="{{url}}">{{/url}}{{title}}{{#url}}</a>{{/url}}
+      {{#date}}<time datetime="{{iso}}">{{display}}</time>{{/date}}
+      {{#summary}}<p>{{summary}}</p>{{/summary}}
+    </li>
+    {{/records}}
+  </ul>
+  {{/has_records}}
+</section>

@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\{Audited, BelongsToSite};
+use App\Modules\{ModuleRegistry, ModuleType};
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
+
+/**
+ * A content block: a registry type + a record source (collection, optional category) + a view +
+ * settings. It lives independently of pages; ModulePlacement puts it into a part of a page.
+ */
+class Module extends Model
+{
+    use Audited, BelongsToSite;
+
+    protected $fillable = ['site_id', 'type_key', 'title', 'show_title', 'icons', 'is_enabled', 'show_date', 'record_limit', 'collection_id', 'category_id', 'view_id', 'settings', 'created_by', 'updated_by'];
+
+    protected function casts(): array
+    {
+        return ['show_title' => 'boolean', 'is_enabled' => 'boolean', 'show_date' => 'boolean', 'icons' => 'array', 'settings' => 'array'];
+    }
+
+    public function type(): ModuleType
+    {
+        return ModuleRegistry::get($this->type_key);
+    }
+
+    public function collection(): BelongsTo
+    {
+        return $this->belongsTo(Collection::class);
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    /** Null = the module prints with its type's default view. */
+    public function view(): BelongsTo
+    {
+        return $this->belongsTo(ModuleView::class, 'view_id');
+    }
+
+    public function placements(): HasMany
+    {
+        return $this->hasMany(ModulePlacement::class);
+    }
+}

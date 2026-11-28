@@ -28,7 +28,8 @@ return new class extends Migration
             $t->unsignedBigInteger('parent_id')->nullable()->comment('Panel tree only; never part of a URL.');
             $t->unsignedInteger('position')->default(0)->comment('Order among siblings, 0-based and contiguous.');
             $t->string('language', 8);
-            $t->unsignedBigInteger('template_id')->nullable()->comment('FK is added with the templates table (M2).');
+            // RESTRICT: a template in use cannot be deleted, or its pages would silently lose their layout.
+            $t->foreignId('template_id')->nullable()->constrained()->restrictOnDelete();
             $t->foreignId('translation_group_id')->nullable()->constrained()->nullOnDelete();
             $t->string('title');
             $t->string('name', 160)->nullable()->comment('Internal identifier; may differ from the displayed title.');

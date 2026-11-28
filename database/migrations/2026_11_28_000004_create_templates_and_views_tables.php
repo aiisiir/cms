@@ -1,0 +1,62 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Templates (page layouts) and views (how a module prints its data) (design §3, decision D4).
+ *
+ * Both hold code written by the super admin only. Their history lives in `revisions`
+ * (subject_type 'template' / 'view'), so these tables always hold just the CURRENT version.
+ * Created before `pages` because pages.template_id references templates.
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('templates', function (Blueprint $t) {
+            $t->comment('Page layouts: free markup with [{PART_name}] placeholders, plus head/css/js/links.');
+            $t->id();
+            $t->foreignId('site_id')->constrained()->cascadeOnDelete();
+            $t->string('title');
+            $t->string('name', 100);
+            $t->longText('html')->comment('Body markup; [{PART_name}] marks where a part\'s modules render.');
+            $t->longText('head')->nullable()->comment('Raw markup placed inside <head>.');
+            $t->longText('css')->nullable()->comment('Internal stylesheet, printed in <head> with the CSP nonce.');
+            $t->longText('js')->nullable()->comment('Internal script, printed before </body> with the CSP nonce.');
+            $t->json('external_links')->nullable()->comment('[{"type":"style","href":".."},{"type":"script","src":"..","defer":true}]');
+            $t->json('parts')->comment('PART names found in html; derived on every save (Template::booted).');
+            $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->timestamps();
+
+            $t->unique(['site_id', 'name']);
+        });
+
+        Schema::create('views', function (Blueprint $t) {
+            $t->comment('Module views: Mustache html + css + js. Presets ship with the CMS and can be duplicated.');
+            $t->id();
+            $t->foreignId('site_id')->constrained()->cascadeOnDelete();
+            $t->string('title');
+            $t->string('name', 100);
+            $t->string('module_type', 60)->nullable()->comment('Module Registry key this view is made for; null = any module.');
+            $t->boolean('is_preset')->default(false);
+            $t->longText('html')->comment('Mustache markup; see the data convention in cms-next-requirements.md.');
+            $t->longText('css')->nullable();
+            $t->longText('js')->nullable();
+            $t->json('settings_schema')->nullable()->comment('Module settings this view understands (drives the settings form).');
+            $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->timestamps();
+
+            $t->unique(['site_id', 'name']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('views');
+        Schema::dropIfExists('templates');
+    }
+};

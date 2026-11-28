@@ -5,7 +5,8 @@ namespace App\Models;
 use App\Enums\Status;
 use App\Models\Concerns\{Audited, BelongsToSite, IsTree, Revisable, SanitizesContent, Taxonomy, Translatable};
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 
 /** A page: panel tree node (parent/position), one language, one template, translation group member, revisable. */
 class Page extends Model
@@ -27,5 +28,30 @@ class Page extends Model
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id')->orderBy('position')->orderBy('id');
+    }
+
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(Template::class);
+    }
+
+    /** Modules placed on this page, in render order (part by part, then position). */
+    public function placements(): HasMany
+    {
+        return $this->hasMany(ModulePlacement::class)->orderBy('part_key')->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * Placements whose part no longer exists in the page's template (or all of them when the page has
+     * no template). They are NOT rendered, but nothing is deleted: the panel lists them as hidden
+     * parts/modules so the admin can move them into the template, keep them, or delete them.
+     *
+     * @return EloquentCollection<int, ModulePlacement>
+     */
+    public function hiddenPlacements(): EloquentCollection
+    {
+        $parts = $this->template?->parts ?? [];
+
+        return $this->placements()->with('module')->get()->reject(fn (ModulePlacement $p) => in_array($p->part_key, $parts, true))->values();
     }
 }
