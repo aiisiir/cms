@@ -1,0 +1,25 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\{Locale, ModuleView, Role, Site, User};
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SeederTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_seeding_builds_a_usable_installation_and_is_repeatable(): void
+    {
+        $this->seed();
+        $this->seed();
+
+        $this->assertSame(1, Site::count());
+        $this->assertEqualsCanonicalizing(['fa', 'en'], Locale::pluck('code')->all());
+        $this->assertSame(1, User::count());
+        $this->assertTrue(User::first()->isSuperAdmin());
+        $this->assertSame(1, Role::where('key', Role::SUPER_ADMIN)->count());
+        $this->assertEqualsCanonicalizing(['preset-records', 'preset-richtext'], ModuleView::where('is_preset', true)->pluck('name')->all());
+    }
+}
