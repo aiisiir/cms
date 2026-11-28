@@ -71,7 +71,7 @@ final class ModuleData
         return Record::query()->forLanguage($page->language)->where('collection_id', $module->collection_id)
             // Chosen categories are leaves; a record in ANY of them is shown. No choice = every record.
             ->when($categoryIds !== [], fn ($q) => $q->whereHas('categories', fn ($c) => $c->whereIn('categories.id', $categoryIds)))
-            ->with(['keywords', 'categories'])
+            ->with(['keywords', 'categories', 'attachments'])
             ->orderBy($column, $direction)->orderBy('id')
             ->when($module->record_limit, fn ($q, $limit) => $q->limit($limit))
             ->get();
@@ -101,8 +101,7 @@ final class ModuleData
             'icon' => $r->icon,
             'keywords' => $r->keywords->pluck('word')->all(),
             'categories' => $r->categories->map(fn ($c) => self::category($c, $tree))->all(),
-            // Filled from media_assets in M3; the shape is final so views written now keep working.
-            'attachments' => ['images' => [], 'files' => [], 'videos' => [], 'audios' => [], 'has_images' => false, 'has_files' => false, 'has_videos' => false, 'has_audios' => false],
+            'attachments' => self::attachments($r),
             'position' => $i + 1,
             'index' => $i,
             'is_first' => $i === 0,
@@ -110,6 +109,20 @@ final class ModuleData
             'is_odd' => ($i + 1) % 2 === 1,
             'is_even' => ($i + 1) % 2 === 0,
         ] + ($showDate ? ['date' => self::date($r->record_date, $calendar, $page->language)] : []);
+    }
+
+    /** @return array<string, mixed> files grouped by kind, in the owner's order; add ?w=300&h=200 to a url for a resized image */
+    private static function attachments(Record $r): array
+    {
+        $groups = ['images' => [], 'files' => [], 'videos' => [], 'audios' => []];
+        foreach ($r->attachments as $m) {
+            $groups[['image' => 'images', 'file' => 'files', 'video' => 'videos', 'audio' => 'audios'][$m->kind]][] = [
+                'id' => $m->id, 'url' => $m->url(), 'title' => $m->title, 'name' => $m->name, 'alt' => $m->alt, 'summary' => $m->summary,
+                'mime' => $m->mime, 'size' => $m->size, 'width' => $m->width, 'height' => $m->height, 'original_name' => $m->original_name,
+            ];
+        }
+
+        return $groups + ['has_images' => $groups['images'] !== [], 'has_files' => $groups['files'] !== [], 'has_videos' => $groups['videos'] !== [], 'has_audios' => $groups['audios'] !== []];
     }
 
     /** @return array<string, mixed> a category with its whole chain: root, branches in between, leaf, and one merged path */

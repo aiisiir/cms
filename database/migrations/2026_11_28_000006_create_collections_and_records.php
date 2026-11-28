@@ -41,7 +41,6 @@ return new class extends Migration
             $t->string('url', 2048)->nullable()->comment('External source (e.g. the original news article); optional.');
             $t->enum('link_mode', ['detail', 'external'])->default('detail')->comment('Where a click on the record leads: its own content page, or the external source in url.');
             $t->string('icon', 120)->nullable();
-            $t->unsignedBigInteger('media_id')->nullable()->comment('Main image; FK is added with media_assets (M3).');
             $t->dateTime('record_date')->useCurrent()->comment('Gregorian/UTC; shown only when the module enables dates.');
             $t->enum('status', ['draft', 'published', 'scheduled', 'archived', 'trash'])->default('draft');
             $t->timestamp('publish_at')->nullable();
