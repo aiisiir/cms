@@ -18,6 +18,9 @@ final class ModuleRegistry
         return [
             // A list of records from a collection (news, links, FAQ, ...): title, summary, link, date.
             'records' => new ModuleType('records', 'Record list', 'records'),
+            // Contact channels (phone, fax, address, Telegram, ...): one record per channel; add a record to add a channel.
+            // name = channel key, title = label, summary = the value, icon = its icon, url (link_mode external) = tel:/mailto:/https link.
+            'contact' => new ModuleType('contact', 'Contact info', 'contact'),
             // One rich-text block: prints the `content` of the first record.
             'richtext' => new ModuleType('richtext', 'Rich text', 'richtext', defaultLimit: 1),
         ];

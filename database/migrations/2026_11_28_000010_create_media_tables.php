@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Media library (M3). One row per uploaded file; files themselves live on the private media disk.
  * Attachments link a file to any content item (record, page, ...) in a chosen order; the same file may
- * be attached to many items. Deleting a file removes its attachments (CASCADE); deleting an item removes
+ * be attached to many items. A file that is still attached cannot be deleted (RESTRICT); deleting an item removes
  * its attachments through the HasMedia trait (polymorphic rows have no foreign key).
  */
 return new class extends Migration
@@ -26,8 +26,9 @@ return new class extends Migration
             $t->unsignedBigInteger('size')->comment('Bytes.');
             $t->unsignedInteger('width')->nullable();
             $t->unsignedInteger('height')->nullable();
+            $t->unsignedInteger('duration')->nullable()->comment('Seconds, for audio/video; filled by the panel (no media probe on the server).');
             $t->string('title')->nullable();
-            $t->string('name', 160)->nullable()->comment('Internal identifier.');
+            $t->string('name', 160)->comment('Required internal name (the stored file name is random). Title is optional.');
             $t->string('alt')->nullable()->comment('Alternative text of images (accessibility, SEO).');
             $t->text('summary')->nullable()->comment('Description.');
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
@@ -41,10 +42,12 @@ return new class extends Migration
         Schema::create('media_attachments', function (Blueprint $t) {
             $t->comment('Which files are attached to which content item, and in what order.');
             $t->id();
-            $t->foreignId('media_id')->constrained('media_assets')->cascadeOnDelete();
+            // RESTRICT: a file that is still attached cannot vanish under its content (MediaAsset::deleteEverywhere detaches first, on purpose).
+            $t->foreignId('media_id')->constrained('media_assets')->restrictOnDelete();
             $t->string('subject_type', 30)->comment('Morph alias, e.g. record or page.');
             $t->unsignedBigInteger('subject_id');
             $t->unsignedInteger('position')->default(0);
+            $t->boolean('is_featured')->default(false)->comment('The featured image of the item; at most one per item (kept by HasMedia).');
 
             $t->unique(['subject_type', 'subject_id', 'media_id']);
             $t->index(['subject_type', 'subject_id', 'position']);

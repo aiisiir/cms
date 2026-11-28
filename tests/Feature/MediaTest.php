@@ -73,14 +73,14 @@ class MediaTest extends TestCase
         $this->assertSame([400, 100], [$w, $h]); // capped at the original width, cover-cropped
     }
 
-    public function test_deleting_an_asset_removes_file_copies_and_attachments(): void
+    public function test_deleting_everywhere_removes_file_copies_and_attachments(): void
     {
         $asset = MediaStore::store(UploadedFile::fake()->image('a.png', 400, 300));
         $record = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n']);
         $record->syncAttachments([$asset->id]);
         $this->get($asset->url().'?w=100');
 
-        $asset->delete();
+        $asset->deleteEverywhere();
 
         Storage::disk(config('cms.media.disk'))->assertMissing($asset->path);
         $this->assertSame([], Storage::disk(config('cms.media.disk'))->files('media-cache/'.$asset->id));
@@ -101,5 +101,69 @@ class MediaTest extends TestCase
         $this->assertSame('alt a', $att['images'][1]['alt']);
         $this->assertSame([true, true, false, false], [$att['has_images'], $att['has_files'], $att['has_videos'], $att['has_audios']]);
         $this->assertSame($a->url(), $att['images'][1]['url']);
+    }
+
+    public function test_a_used_file_cannot_be_deleted_by_accident_but_a_free_one_can(): void
+    {
+        $used = MediaStore::store(UploadedFile::fake()->image('a.png', 10, 10));
+        $free = MediaStore::store(UploadedFile::fake()->image('b.png', 10, 10));
+        Record::create(['collection_id' => $this->collection()->id, 'name' => 'n'])->syncAttachments([$used->id]);
+
+        $free->delete();
+        $this->assertSame(1, MediaAsset::count());
+
+        try {
+            $used->delete();
+            $this->fail('a used file was deleted');
+        } catch (\DomainException) {
+        }
+        Storage::disk(config('cms.media.disk'))->assertExists($used->path);
+        $this->assertSame(1, $used->usageCount());
+    }
+
+    public function test_the_featured_image_is_chosen_explicitly_and_must_be_an_attached_image(): void
+    {
+        $a = MediaStore::store(UploadedFile::fake()->image('a.png', 10, 10));
+        $b = MediaStore::store(UploadedFile::fake()->image('b.png', 10, 10));
+        $pdf = MediaStore::store(UploadedFile::fake()->createWithContent('d.pdf', "%PDF-1.4\n%%EOF\n"));
+        $record = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n', 'status' => 'published']);
+
+        $record->syncAttachments([$a->id, $b->id], featuredId: $b->id);
+        $att = ModuleData::build($this->module(attrs: ['collection_id' => $record->collection_id]), $this->page('p'), 'jalali')['records'][0]['attachments'];
+        $this->assertSame($b->id, $att['featured']['id']);
+        $this->assertTrue($att['has_featured']);
+        $this->assertSame('10x10', $att['featured']['dimension']);
+        $this->assertSame(['png', 'image'], [$att['featured']['format'], $att['featured']['type']]);
+
+        $record->syncAttachments([$a->id]); // no featured: the first image is NOT promoted
+        $this->assertFalse(ModuleData::build($this->module(attrs: ['collection_id' => $record->collection_id]), $this->page('q'), 'jalali')['records'][0]['attachments']['has_featured']);
+
+        foreach ([[[$a->id], $b->id], [[$pdf->id], $pdf->id]] as [$ids, $featured]) {
+            try {
+                $record->syncAttachments($ids, $featured);
+                $this->fail('invalid featured file accepted');
+            } catch (InvalidArgumentException) {
+            }
+        }
+    }
+
+    public function test_office_files_are_accepted_by_extension_only_when_the_container_matches_and_dangerous_formats_stay_out(): void
+    {
+        $zip = "PK\x03\x04\x14\x00\x00\x00\x00\x00".str_repeat("\0", 64);
+        $docx = MediaStore::store(UploadedFile::fake()->createWithContent('Report.docx', $zip));
+        $this->assertSame(['file', 'docx', 'Report'], [$docx->kind, $docx->format(), $docx->name]);
+
+        foreach ([
+            UploadedFile::fake()->createWithContent('x.docx', 'just text, not an Office file'),
+            UploadedFile::fake()->createWithContent('x.zip', $zip),
+            UploadedFile::fake()->createWithContent('x.xml', '<?xml version="1.0"?><a/>'),
+            UploadedFile::fake()->createWithContent('x.srt', "1\n00:00:01,000 --> 00:00:02,000\nhi\n"),
+        ] as $file) {
+            try {
+                MediaStore::store($file);
+                $this->fail($file->getClientOriginalName().' was accepted');
+            } catch (InvalidArgumentException) {
+            }
+        }
     }
 }

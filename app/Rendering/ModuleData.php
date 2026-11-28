@@ -19,7 +19,7 @@ use Illuminate\Support\Arr;
  *          link_is_external, external_url (the source; empty unless the owner chose "external")
  *          record_slug, record_lang, page_slug, page_lang  (separate on purpose: build any link yourself)
  *          categories[] each: id, title, name (the leaf), root{id,title,name}, branches[{...}], leaf{...}, path ("A / B / C")
- *          attachments{images[],files[],videos[],audios[],has_*}, date{...} (only when the module shows dates),
+ *          attachments{images[],files[],videos[],audios[],featured,has_*} (fields of a file: see attachments()), date{...} (only when the module shows dates),
  *          position (1-based), index (0-based), is_first, is_last, is_odd, is_even
  * flags    has_records, count
  * date     iso, gregorian, jalali, display (in the locale's calendar), year, month, day, month_name,
@@ -111,18 +111,29 @@ final class ModuleData
         ] + ($showDate ? ['date' => self::date($r->record_date, $calendar, $page->language)] : []);
     }
 
-    /** @return array<string, mixed> files grouped by kind, in the owner's order; add ?w=300&h=200 to a url for a resized image */
+    /**
+     * @return array<string, mixed> files grouped by kind in the owner's order, plus the featured image.
+     *   Each file: id, type (image|file|video|audio), url, controller_url, file_url, title, name, alt, summary, mime, format,
+     *   size, width, height, dimension ("400x300"), duration (seconds), original_name, is_featured.
+     *   url follows the site's delivery setting; add ?w=300&h=200 to controller_url for a resized image.
+     */
     private static function attachments(Record $r): array
     {
         $groups = ['images' => [], 'files' => [], 'videos' => [], 'audios' => []];
+        $featured = null;
         foreach ($r->attachments as $m) {
-            $groups[['image' => 'images', 'file' => 'files', 'video' => 'videos', 'audio' => 'audios'][$m->kind]][] = [
-                'id' => $m->id, 'url' => $m->url(), 'title' => $m->title, 'name' => $m->name, 'alt' => $m->alt, 'summary' => $m->summary,
-                'mime' => $m->mime, 'size' => $m->size, 'width' => $m->width, 'height' => $m->height, 'original_name' => $m->original_name,
+            $item = [
+                'id' => $m->id, 'type' => $m->kind, 'url' => $m->url(), 'controller_url' => $m->controllerUrl(), 'file_url' => $m->fileUrl(),
+                'title' => $m->title, 'name' => $m->name, 'alt' => $m->alt, 'summary' => $m->summary,
+                'mime' => $m->mime, 'format' => $m->format(), 'size' => $m->size, 'width' => $m->width, 'height' => $m->height,
+                'dimension' => $m->width ? $m->width.'x'.$m->height : null, 'duration' => $m->duration,
+                'original_name' => $m->original_name, 'is_featured' => (bool) $m->pivot->is_featured,
             ];
+            $groups[['image' => 'images', 'file' => 'files', 'video' => 'videos', 'audio' => 'audios'][$m->kind]][] = $item;
+            $item['is_featured'] && $featured = $item;
         }
 
-        return $groups + ['has_images' => $groups['images'] !== [], 'has_files' => $groups['files'] !== [], 'has_videos' => $groups['videos'] !== [], 'has_audios' => $groups['audios'] !== []];
+        return $groups + ['featured' => $featured, 'has_featured' => $featured !== null, 'has_images' => $groups['images'] !== [], 'has_files' => $groups['files'] !== [], 'has_videos' => $groups['videos'] !== [], 'has_audios' => $groups['audios'] !== []];
     }
 
     /** @return array<string, mixed> a category with its whole chain: root, branches in between, leaf, and one merged path */

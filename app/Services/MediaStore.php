@@ -21,7 +21,21 @@ final class MediaStore
     /** real mime => [kind, extension] */
     public const TYPES = [
         'image/jpeg' => ['image', 'jpg'], 'image/png' => ['image', 'png'], 'image/webp' => ['image', 'webp'], 'image/gif' => ['image', 'gif'],
-        'application/pdf' => ['file', 'pdf'], 'video/mp4' => ['video', 'mp4'], 'audio/mpeg' => ['audio', 'mp3'],
+        'application/pdf' => ['file', 'pdf'], 'video/mp4' => ['video', 'mp4'], 'video/webm' => ['video', 'webm'],
+        'audio/mpeg' => ['audio', 'mp3'], 'audio/ogg' => ['audio', 'ogg'], 'application/ogg' => ['audio', 'ogg'],
+    ];
+
+    /**
+     * Office documents: finfo often reports them as a plain zip / OLE container, so for THESE extensions only,
+     * a generic container type is accepted and the stored type becomes the proper one. Macro formats
+     * (docm, xlsm, pptm) are not listed on purpose. Never accepted: svg, html, xml, srt, php, scripts.
+     * shortcut: the container is not opened to check its parts; add that when untrusted users may upload.
+     */
+    private const OFFICE = [
+        'doc' => 'application/msword', 'xls' => 'application/vnd.ms-excel', 'ppt' => 'application/vnd.ms-powerpoint',
+        'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     ];
 
     /** @param  array<string, mixed>  $meta  title, name, alt, summary, language, created_by */
@@ -34,7 +48,9 @@ final class MediaStore
             throw new InvalidArgumentException('The file is larger than the allowed size.');
         }
         $mime = (string) $file->getMimeType(); // from content, not from the client
-        [$kind, $ext] = self::TYPES[$mime] ?? throw new InvalidArgumentException("File type not allowed: {$mime}");
+        $mime = self::officeMime($mime, strtolower($file->getClientOriginalExtension())) ?? $mime;
+        [$kind, $ext] = self::TYPES[$mime] ?? self::officeType($mime) ?? throw new InvalidArgumentException("File type not allowed: {$mime}");
+        $meta['name'] ??= mb_substr(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME), 0, 160) ?: 'file';
 
         $width = $height = null;
         if ($kind === 'image') {
@@ -56,6 +72,22 @@ final class MediaStore
             $disk->delete($path); // no orphan file when the row could not be written
             throw $e;
         }
+    }
+
+    /** The Office type for a generic container (zip / OLE) uploaded with an Office extension; null otherwise. */
+    private static function officeMime(string $detected, string $extension): ?string
+    {
+        $generic = $detected === 'application/zip' || $detected === 'application/octet-stream' || str_starts_with($detected, 'application/CDFV2') || in_array($detected, ['application/x-ole-storage', 'application/x-cfb', 'application/vnd.ms-office'], true);
+
+        return $generic && isset(self::OFFICE[$extension]) ? self::OFFICE[$extension] : null;
+    }
+
+    /** @return array{0: string, 1: string}|null */
+    private static function officeType(string $mime): ?array
+    {
+        $ext = array_search($mime, self::OFFICE, true);
+
+        return $ext === false ? null : ['file', $ext];
     }
 
     /**

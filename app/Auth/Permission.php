@@ -16,10 +16,11 @@ enum Permission: string
     case Roles = 'roles.manage';
     case Templates = 'templates.manage';
     case Views = 'views.manage';
+    case Diagnostics = 'diagnostics.view'; // error log with reference codes
 
     public function superAdminOnly(): bool
     {
-        return in_array($this, [self::Roles, self::Templates, self::Views], true);
+        return in_array($this, [self::Roles, self::Templates, self::Views, self::Diagnostics], true);
     }
 
     /** @return list<string> keys a role may be granted */

@@ -1,0 +1,19 @@
+{{! Default view of the "contact" module type: one record per channel (phone, fax, address, Telegram, Instagram, ...).
+    Printed by App\Rendering\ModuleRenderer with the data of App\Rendering\ModuleData.
+    Per channel: icon (the icon name/class chosen in the panel), record_title (label), record_name (channel key),
+    summary (the value, e.g. the number), external_url (tel:, mailto: or https link, empty when the channel is plain text).
+    A comment ends at the first closing double brace, so never write one inside it. }}
+<section class="cms-module cms-contact" id="module-{{module.id}}">
+  {{#module.show_title}}<h2 class="cms-module-title">{{module.title}}</h2>{{/module.show_title}}
+  {{#has_records}}
+  <ul class="cms-contact-list">
+    {{#records}}
+    <li class="cms-contact-item cms-contact-{{record_name}}">
+      {{#icon}}<span class="cms-icon {{icon}}" aria-hidden="true"></span>{{/icon}}
+      <span class="cms-contact-label">{{#record_title}}{{record_title}}{{/record_title}}{{^record_title}}{{record_name}}{{/record_title}}</span>
+      {{#external_url}}<a href="{{external_url}}"{{#link_is_external}} target="_blank" rel="noopener noreferrer"{{/link_is_external}}>{{summary}}</a>{{/external_url}}{{^external_url}}<span class="cms-contact-value">{{summary}}</span>{{/external_url}}
+    </li>
+    {{/records}}
+  </ul>
+  {{/has_records}}
+</section>
