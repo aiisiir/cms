@@ -28,7 +28,10 @@ class Template extends Model
 
     protected static function booted(): void
     {
-        static::saving(fn (self $t) => $t->parts = TemplateParts::extract((string) $t->html));
+        // No return value: a non-null one would stop the model's other saving listeners.
+        static::saving(function (self $t): void {
+            $t->parts = TemplateParts::extract((string) $t->html);
+        });
     }
 
     public function pages(): HasMany

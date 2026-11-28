@@ -12,6 +12,9 @@ trait SanitizesContent
 {
     public static function bootSanitizesContent(): void
     {
-        static::saving(fn ($m) => $m->content = HtmlSanitizer::clean($m->content));
+        // Returns nothing on purpose: a non-null return value would stop the model's other saving listeners.
+        static::saving(function ($m): void {
+            $m->content = HtmlSanitizer::clean($m->content);
+        });
     }
 }
