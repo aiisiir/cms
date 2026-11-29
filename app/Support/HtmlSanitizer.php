@@ -56,6 +56,8 @@ final class HtmlSanitizer
         // Absolute URLs of this very site (pasted from the editor's source view) are not "external", otherwise their <img> is stripped on save.
         $config->set('URI.Host', parse_url((string) config('app.url'), PHP_URL_HOST) ?: null);
         $config->set('AutoFormat.RemoveEmpty', true);
+        // An empty <video>/<audio> with a src is the point of the tag; the rest keep HTMLPurifier's defaults.
+        $config->set('AutoFormat.RemoveEmpty.Predicate', ['colgroup' => ['span'], 'th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan'], 'video' => ['src'], 'audio' => ['src']]);
 
         // video/audio are not in HTMLPurifier's HTML 4 set; src/poster are checked like <img src> (no external hosts).
         $config->set('HTML.DefinitionID', 'cms-media');
