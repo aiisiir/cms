@@ -63,6 +63,7 @@ class MediaAdminController extends Controller
             'locales' => Locale::query()->where('site_id', Site::defaultId())->orderBy('code')->get(),
             'usage' => $asset->usageCount(),
             'users' => $asset->usages(),
+            'embedded' => $asset->embeddedIn(),
         ]);
     }
 
@@ -81,23 +82,36 @@ class MediaAdminController extends Controller
     }
 
     /** Refused while the file is attached to anything. */
+    /** Trash a file nothing uses. If records have it attached or content links it, say exactly which and refuse. */
     public function destroy(MediaAsset $asset): RedirectResponse
     {
         try {
             $asset->delete();
-        } catch (\DomainException $e) {
-            return back()->withErrors(['delete' => 'حذف نشد: این فایل به این موردها پیوست است — '.$asset->usages()->map(fn ($r) => $r->title ?: $r->name)->implode('، ').'.']);
+        } catch (\DomainException) {
+            return back()->withErrors(['delete' => $this->usedMessage($asset)]);
         }
 
-        return redirect()->route('admin.media')->with('status', 'فایل حذف شد.');
+        return redirect()->route('admin.media')->with('status', 'فایل به زباله‌دان رفت (قابل بازگردانی).');
     }
 
-    /** Explicit: takes the file off every item that uses it, then deletes it. */
+    /** Explicit: detaches the file from every record that has it (trashed ones too), then trashes it. Links inside written content still block. */
     public function destroyEverywhere(Request $request, MediaAsset $asset): RedirectResponse
     {
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'برای حذف از همه‌جا باید تأیید را بزنید.']);
-        $asset->deleteEverywhere();
+        try {
+            $asset->deleteEverywhere();
+        } catch (\DomainException) {
+            return back()->withErrors(['delete' => $this->usedMessage($asset)]);
+        }
 
-        return redirect()->route('admin.media')->with('status', 'فایل از همه‌جا برداشته و حذف شد.');
+        return redirect()->route('admin.media')->with('status', 'فایل از همهٔ رکوردها جدا شد و به زباله‌دان رفت.');
+    }
+
+    private function usedMessage(MediaAsset $asset): string
+    {
+        $names = fn ($items) => $items->map(fn ($r) => $r->title ?: $r->name)->implode('، ');
+        $embedded = $asset->embeddedIn();
+
+        return 'حذف نشد. '.($asset->usages()->isNotEmpty() ? 'پیوست این رکوردهاست: '.$names($asset->usages()).'. ' : '').($embedded->isNotEmpty() ? 'داخل متن این موردها لینک شده و باید خودتان از متن برش دارید: '.$names($embedded).'.' : '');
     }
 }

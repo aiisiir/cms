@@ -33,6 +33,7 @@ return new class extends Migration
             $t->text('summary')->nullable()->comment('Description.');
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->softDeletes()->comment('In the trash since; purged for good (file included) after cms.trash_days. Only unattached files can be trashed.');
             $t->timestamps();
 
             $t->foreign(['site_id', 'language'])->references(['site_id', 'code'])->on('locales')->restrictOnDelete();

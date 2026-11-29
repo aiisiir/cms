@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\{Module, Page, Record};
+use App\Models\{MediaAsset, Module, Page, Record};
 use App\Support\Diag;
 use Illuminate\Console\Command;
 
@@ -25,7 +25,7 @@ class PurgeTrash extends Command
         $purged = 0;
 
         // Newest-first for pages so children go before their parents.
-        foreach ([Record::class, Module::class, Page::class] as $model) {
+        foreach ([Record::class, MediaAsset::class, Module::class, Page::class] as $model) {
             $model::onlyTrashed()->where('deleted_at', '<', $cutoff)->orderByDesc('id')->each(function ($item) use (&$purged): void {
                 try {
                     $item->forceDelete();

@@ -81,7 +81,7 @@ class MediaTest extends TestCase
         $this->assertSame([400, 100], [$w, $h]); // capped at the original width, cover-cropped
     }
 
-    public function test_deleting_everywhere_removes_file_copies_and_attachments(): void
+    public function test_deleting_everywhere_trashes_the_file_and_the_purge_removes_file_and_copies(): void
     {
         $asset = MediaStore::store(UploadedFile::fake()->image('a.png', 400, 300));
         $record = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n']);
@@ -90,9 +90,14 @@ class MediaTest extends TestCase
 
         $asset->deleteEverywhere();
 
+        $this->assertSame(0, $record->attachments()->count());
+        $this->assertNotNull(MediaAsset::onlyTrashed()->find($asset->id));
+        Storage::disk(config('cms.media.disk'))->assertExists($asset->path); // restorable until purged
+
+        $asset->forceDelete();
+
         Storage::disk(config('cms.media.disk'))->assertMissing($asset->path);
         $this->assertSame([], Storage::disk(config('cms.media.disk'))->files('media-cache/'.$asset->id));
-        $this->assertSame(0, $record->attachments()->count());
     }
 
     public function test_attachments_reach_the_view_grouped_by_kind_in_the_chosen_order(): void
@@ -127,6 +132,28 @@ class MediaTest extends TestCase
         }
         Storage::disk(config('cms.media.disk'))->assertExists($used->path);
         $this->assertSame(1, $used->usageCount());
+    }
+
+    public function test_purging_a_record_purges_its_files_unless_another_record_or_text_still_uses_them(): void
+    {
+        $own = MediaStore::store(UploadedFile::fake()->image('own.png', 10, 10));
+        $shared = MediaStore::store(UploadedFile::fake()->image('shared.png', 10, 10));
+        $linked = MediaStore::store(UploadedFile::fake()->image('linked.png', 10, 10));
+        $c = $this->collection()->id;
+        $a = Record::create(['collection_id' => $c, 'name' => 'a']);
+        $a->syncAttachments([$own->id, $shared->id, $linked->id]);
+        Record::create(['collection_id' => $c, 'name' => 'b'])->syncAttachments([$shared->id]);
+        $this->page('p')->update(['content' => '<p><img src="/media/'.$linked->id.'/x.png"></p>']);
+
+        $a->delete();
+        $this->assertNotNull(MediaAsset::find($own->id), 'the trashed record still holds its files, so it can be restored whole');
+
+        $a->forceDelete();
+
+        $this->assertNull(MediaAsset::withTrashed()->find($own->id));
+        Storage::disk(config('cms.media.disk'))->assertMissing($own->path);
+        $this->assertNotNull(MediaAsset::find($shared->id));
+        $this->assertNotNull(MediaAsset::find($linked->id));
     }
 
     public function test_the_featured_image_is_chosen_explicitly_and_must_be_an_attached_image(): void

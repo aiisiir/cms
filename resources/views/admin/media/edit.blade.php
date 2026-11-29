@@ -2,7 +2,7 @@
     One file: preview, technical facts, texts, delete.
 
     Called by : App\Http\Controllers\Admin\MediaAdminController::edit()
-    Extends   : admin.layout.  Data: asset, locales, usage (how many items use it), users (those records).
+    Extends   : admin.layout.  Data: asset, locales, usage (how many records attach it), users (those records), embedded (items whose text links it).
     Posts to  : admin.media.update / .destroy / .everywhere.
 --}}
 @extends('admin.layout')
@@ -49,17 +49,25 @@
   <div class="adm-actions"><button type="submit" class="adm-btn">ذخیره</button> <a href="{{ route('admin.media') }}">بازگشت</a></div>
 </form>
 
-<details class="adm-card">
+<details class="adm-card" @open($errors->has('delete') || $errors->has('confirm'))>
   <summary>حذف فایل</summary>
-  @if ($usage === 0)
-    <form method="post" action="{{ route('admin.media.destroy', $asset) }}">@csrf @method('DELETE')<button type="submit" class="adm-btn adm-btn-danger">حذف فایل</button></form>
+  @error('delete')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
+  @if ($usage === 0 && $embedded->isEmpty())
+    <form method="post" action="{{ route('admin.media.destroy', $asset) }}">@csrf @method('DELETE')<p>فایل به زباله‌دان می‌رود و تا {{ config('cms.trash_days') }} روز قابل بازگردانی است.</p><button type="submit" class="adm-btn adm-btn-danger">حذف فایل</button></form>
   @else
-    <p>این فایل به {{ $usage }} مورد پیوست است و حذف عادی انجام نمی‌شود تا لینک شکسته نماند:</p>
-    <ul>@foreach ($users as $r)<li>@if ($r->trashed()){{ $r->title ?: $r->name }} (در زباله‌دان)@else<a href="{{ route('admin.records.edit', $r) }}">{{ $r->title ?: $r->name }}</a>@endif</li>@endforeach</ul>
-    @error('confirm')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
-    <form method="post" action="{{ route('admin.media.everywhere', $asset) }}">@csrf @method('DELETE')
-      <label><input type="checkbox" name="confirm" value="1"> می‌دانم که فایل از همهٔ موردهای بالا برداشته و برای همیشه حذف می‌شود.</label>
-      <button type="submit" class="adm-btn adm-btn-danger">برداشتن از همه و حذف</button></form>
+    @if ($usage > 0)
+      <p>این فایل به این رکوردها پیوست است:</p>
+      <ul>@foreach ($users as $r)<li>@if ($r->trashed()){{ $r->title ?: $r->name }} (در زباله‌دان)@else<a href="{{ route('admin.records.edit', $r) }}">{{ $r->title ?: $r->name }}</a>@endif</li>@endforeach</ul>
+    @endif
+    @if ($embedded->isNotEmpty())
+      <p>داخل متن این موردها لینک شده است؛ ابتدا خودتان آن را از متن بردارید، بعد حذف ممکن می‌شود:</p>
+      <ul>@foreach ($embedded as $e)<li>{{ $e->title ?: $e->name }}</li>@endforeach</ul>
+    @elseif ($usage > 0)
+      @error('confirm')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
+      <form method="post" action="{{ route('admin.media.everywhere', $asset) }}">@csrf @method('DELETE')
+        <label><input type="checkbox" name="confirm" value="1"> می‌دانم که فایل از همهٔ رکوردهای بالا جدا می‌شود (در رکوردهای بازگردانی‌شده هم نمی‌ماند) و به زباله‌دان می‌رود.</label>
+        <button type="submit" class="adm-btn adm-btn-danger">جدا کردن از همه و حذف</button></form>
+    @endif
   @endif
 </details>
 @endsection

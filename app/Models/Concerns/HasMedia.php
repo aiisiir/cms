@@ -14,8 +14,12 @@ trait HasMedia
 
     public static function bootHasMedia(): void
     {
-        // Polymorphic rows have no foreign key to cascade.
-        static::onGone(fn ($m) => $m->attachments()->detach());
+        // Polymorphic rows have no foreign key to cascade. The item's files go with it unless another item still uses them.
+        static::onGone(function ($m): void {
+            $ids = DB::table('media_attachments')->where(['subject_type' => $m->getMorphClass(), 'subject_id' => $m->getKey()])->pluck('media_id');
+            $m->attachments()->detach();
+            MediaAsset::withTrashed()->whereKey($ids)->get()->each->purgeIfUnused();
+        });
     }
 
     public function attachments(): MorphToMany

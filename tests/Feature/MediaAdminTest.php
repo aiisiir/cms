@@ -65,7 +65,23 @@ class MediaAdminTest extends TestCase
 
         $this->delete("/admin/media/{$a->id}/everywhere", ['confirm' => 1])->assertRedirect('/admin/media');
         $this->assertNull(MediaAsset::find($a->id));
+        $this->assertNotNull(MediaAsset::onlyTrashed()->find($a->id));
         $this->assertSame(0, $r->attachments()->count());
+
+        $this->post("/admin/trash/media/{$a->id}/restore")->assertRedirect();
+        $this->assertNotNull(MediaAsset::find($a->id));
+    }
+
+    public function test_a_file_linked_inside_written_text_cannot_be_deleted_even_everywhere(): void
+    {
+        $a = MediaStore::store(UploadedFile::fake()->image('a.png', 10, 10));
+        $r = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n', 'title' => 'Has text', 'content' => '<p><img src="/media/'.$a->id.'/a.png" alt=""></p>']);
+        $r->syncAttachments([$a->id]);
+
+        $this->get("/admin/media/{$a->id}/edit")->assertSee('Has text');
+        $this->delete("/admin/media/{$a->id}/everywhere", ['confirm' => 1])->assertSessionHasErrors('delete');
+        $this->assertNotNull(MediaAsset::find($a->id));
+        $this->assertSame(1, $r->attachments()->count(), 'the failed attempt detached nothing');
     }
 
     public function test_a_record_form_saves_attachments_and_an_explicit_featured_image(): void

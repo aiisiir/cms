@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Auth\Permission;
 use App\Http\Controllers\Controller;
-use App\Models\{Module, Page, Record};
+use App\Models\{MediaAsset, Module, Page, Record};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -20,6 +20,7 @@ class TrashController extends Controller
     private const TYPES = [
         'page' => [Page::class, Permission::Pages, 'صفحه‌ها'],
         'record' => [Record::class, Permission::Records, 'رکوردها'],
+        'media' => [MediaAsset::class, Permission::Media, 'رسانه‌ها'],
         'module' => [Module::class, Permission::Modules, 'ماژول‌ها'],
     ];
 
