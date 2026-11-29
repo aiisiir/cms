@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Admin\{ListFilter, RevisionList};
+use App\Http\Controllers\Controller;
+use App\Models\{Locale, Module, ModuleView, Page, Site};
+use App\Modules\ModuleRegistry;
+use App\Rendering\{ModuleRenderer, RenderContext};
+use App\Support\CspNonce;
+use Illuminate\Http\{RedirectResponse, Request, Response};
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * Module views («نما»: Mustache + css + js). Super admin only (views.manage): this is code.
+ * Presets ship with the CMS: they can be duplicated but not edited or deleted.
+ * List/search (also over the markup), create, edit with history, duplicate, delete, preview with a chosen module.
+ * Renders: resources/views/admin/views/{index,form}.blade.php.
+ */
+class ViewAdminController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $query = ListFilter::apply(ModuleView::query(), $request, ['title', 'name', 'html', 'css', 'js'], ['module_type' => array_keys(ModuleRegistry::all())], ['id', 'title', 'name']);
+
+        return view('admin.views.index', ['views' => $query->paginate(30)->withQueryString(), 'types' => array_keys(ModuleRegistry::all())]);
+    }
+
+    public function create(): View
+    {
+        return $this->form(new ModuleView);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        return redirect()->route('admin.views.edit', $this->save($request, new ModuleView))->with('status', 'نما ساخته شد.');
+    }
+
+    public function edit(ModuleView $view): View
+    {
+        return $this->form($view);
+    }
+
+    public function update(Request $request, ModuleView $view): RedirectResponse
+    {
+        if ($view->is_preset) {
+            return back()->withErrors(['preset' => 'نمای آماده ویرایش نمی‌شود؛ از آن کپی بگیرید.']);
+        }
+        $this->save($request, $view);
+
+        return back()->with('status', 'ذخیره شد.');
+    }
+
+    public function duplicate(ModuleView $view): RedirectResponse
+    {
+        return redirect()->route('admin.views.edit', $view->duplicate())->with('status', 'کپی ساخته شد.');
+    }
+
+    public function destroy(ModuleView $view): RedirectResponse
+    {
+        if ($view->is_preset) {
+            return back()->withErrors(['delete' => 'نمای آماده حذف نمی‌شود.']);
+        }
+        $modules = Module::withTrashed()->where('view_id', $view->id)->get();
+        if ($modules->isNotEmpty()) {
+            return back()->withErrors(['delete' => 'حذف نمی‌شود، چون این ماژول‌ها از آن استفاده می‌کنند: '.$modules->map(fn ($m) => ($m->title ?: '#'.$m->id).($m->trashed() ? ' (در زباله‌دان)' : ''))->implode('، ').'.']);
+        }
+        $view->delete();
+
+        return redirect()->route('admin.views')->with('status', 'نما حذف شد.');
+    }
+
+    public function restore(ModuleView $view, int $version): RedirectResponse
+    {
+        $view->restoreRevision($version);
+
+        return back()->with('status', "نسخهٔ {$version} بازگردانده شد.");
+    }
+
+    /** The saved view printing a chosen module's data (?module=id), inside a bare document; saves nothing. */
+    public function preview(Request $request, ModuleView $view, ModuleRenderer $renderer, CspNonce $nonce): Response
+    {
+        $module = Module::query()->findOrFail($request->query('module'));
+        $module->setRelation('view', $view);
+        $language = Site::query()->whereKey(Site::defaultId())->value('default_language');
+        $page = new Page(['site_id' => Site::defaultId(), 'language' => $language, 'name' => 'preview', 'slug' => 'preview']);
+        $context = new RenderContext;
+        $body = $renderer->render($module, $page, Locale::query()->where(['site_id' => Site::defaultId(), 'code' => $language])->value('calendar') ?? 'gregorian', $context);
+
+        return response()->view('site.document', [
+            'lang' => $language, 'dir' => 'ltr', 'title' => $view->title, 'head' => '', 'links' => [],
+            'css' => implode("\n", $context->css), 'js' => implode("\n", $context->js),
+            'body' => $body ?? '<p>نما خطا داد؛ کد خطا در «خطاها» ثبت شد: '.e(collect($context->errors)->pluck('code')->implode(', ')).'</p>',
+            'nonce' => $nonce->value, 'errors' => $context->errors,
+        ]);
+    }
+
+    private function form(ModuleView $view): View
+    {
+        return view('admin.views.form', [
+            'view' => $view,
+            'revisions' => $view->exists ? RevisionList::for($view) : [],
+            'types' => array_keys(ModuleRegistry::all()),
+            'modules' => Module::query()->orderBy('id')->get(['id', 'title', 'type_key']),
+        ]);
+    }
+
+    private function save(Request $request, ModuleView $view): ModuleView
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9][a-z0-9_-]*$/', Rule::unique('views', 'name')->where('site_id', Site::defaultId())->ignore($view->id)],
+            'module_type' => ['nullable', Rule::in(array_keys(ModuleRegistry::all()))],
+            'html' => ['required', 'string'],
+            'css' => ['nullable', 'string'],
+            'js' => ['nullable', 'string'],
+        ]);
+
+        return tap($view->fill($data + ['updated_by' => Auth::id()] + ($view->exists ? [] : ['created_by' => Auth::id()])))->save();
+    }
+}

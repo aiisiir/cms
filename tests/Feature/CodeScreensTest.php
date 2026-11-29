@@ -1,0 +1,71 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\{ErrorLog, ModuleView, Template};
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\MakesSite;
+use Tests\TestCase;
+
+/** Super-admin screens: templates, views, error log. */
+class CodeScreensTest extends TestCase
+{
+    use MakesSite, RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->site();
+    }
+
+    public function test_only_the_super_admin_reaches_the_code_screens(): void
+    {
+        $this->actingAs($this->user('editor'));
+
+        foreach (['templates', 'views', 'errors'] as $screen) {
+            $this->get("/admin/{$screen}")->assertForbidden();
+        }
+    }
+
+    public function test_a_template_is_created_searched_by_its_markup_and_refused_deletion_while_used(): void
+    {
+        $this->actingAs($this->user('superadmin'));
+        $this->post('/admin/templates', ['title' => 'Main', 'name' => 'main', 'html' => '<b id="needle">[{PART_hero}]</b>', 'external_links' => "style https://x.test/a.css\nscript /a.js defer"])->assertRedirect();
+        $t = Template::firstOrFail();
+
+        $this->assertSame(['hero'], $t->parts);
+        $this->assertSame([['type' => 'style', 'href' => 'https://x.test/a.css'], ['type' => 'script', 'src' => '/a.js', 'defer' => true]], $t->external_links);
+        $this->get('/admin/templates?q=needle')->assertSee('Main');
+        $this->get('/admin/templates?q=zzz')->assertDontSee('Main');
+
+        $this->put("/admin/templates/{$t->id}", ['title' => 'Main', 'name' => 'main', 'html' => 'x', 'external_links' => 'script javascript:alert(1)'])->assertSessionHasErrors('external_links');
+
+        $this->page('home', ['template_id' => $t->id]);
+        $this->delete("/admin/templates/{$t->id}")->assertSessionHasErrors('delete');
+        $this->assertNotNull($t->fresh());
+    }
+
+    public function test_a_preset_view_cannot_be_edited_but_can_be_duplicated(): void
+    {
+        $this->actingAs($this->user('superadmin'));
+        $v = ModuleView::create(['title' => 'Preset', 'name' => 'preset', 'html' => '<p>x</p>', 'is_preset' => true]);
+
+        $this->put("/admin/views/{$v->id}", ['title' => 'Changed', 'name' => 'preset', 'html' => 'y'])->assertSessionHasErrors('preset');
+        $this->delete("/admin/views/{$v->id}")->assertSessionHasErrors('delete');
+        $this->post("/admin/views/{$v->id}/duplicate")->assertRedirect();
+        $this->assertSame(2, ModuleView::count());
+        $this->assertFalse(ModuleView::where('name', 'preset-copy')->firstOrFail()->is_preset);
+    }
+
+    public function test_a_view_previews_with_a_module_and_the_error_log_finds_by_code(): void
+    {
+        $this->actingAs($this->user('superadmin'));
+        $v = ModuleView::create(['title' => 'V', 'name' => 'v', 'html' => '<p class="hello">{{module_title}}</p>']);
+        $m = $this->module('My block', ['view_id' => $v->id]);
+        $this->get("/admin/views/{$v->id}/preview?module={$m->id}")->assertOk()->assertSee('hello');
+
+        ErrorLog::create(['code' => 'E-ABCD1234', 'class' => 'RuntimeException', 'message' => 'boom', 'path' => '/fa/x']);
+        $this->get('/admin/errors?q=ABCD1234')->assertSee('E-ABCD1234');
+        $this->get('/admin/errors/'.ErrorLog::first()->id)->assertSee('boom');
+    }
+}

@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, TrashController};
+use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, ErrorLogController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, TrashController};
 use App\Http\Controllers\{MediaController, PageController};
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -50,6 +50,35 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::put('records/{record}', [RecordAdminController::class, 'update'])->whereNumber('record')->name('records.update');
             Route::delete('records/{record}', [RecordAdminController::class, 'destroy'])->whereNumber('record')->name('records.destroy');
             Route::post('records/{record}/revisions/{version}/restore', [RecordAdminController::class, 'restore'])->whereNumber(['record', 'version'])->name('records.restore');
+        });
+
+        Route::middleware('can:diagnostics.view')->group(function (): void {
+            Route::get('errors', [ErrorLogController::class, 'index'])->name('errors');
+            Route::get('errors/{error}', [ErrorLogController::class, 'show'])->whereNumber('error')->name('errors.show');
+        });
+
+        Route::middleware('can:templates.manage')->prefix('templates')->whereNumber('template')->name('templates')->group(function (): void {
+            Route::get('/', [TemplateAdminController::class, 'index']);
+            Route::get('create', [TemplateAdminController::class, 'create'])->name('.create');
+            Route::post('/', [TemplateAdminController::class, 'store'])->name('.store');
+            Route::get('{template}/edit', [TemplateAdminController::class, 'edit'])->name('.edit');
+            Route::put('{template}', [TemplateAdminController::class, 'update'])->name('.update');
+            Route::delete('{template}', [TemplateAdminController::class, 'destroy'])->name('.destroy');
+            Route::post('{template}/duplicate', [TemplateAdminController::class, 'duplicate'])->name('.duplicate');
+            Route::get('{template}/preview', [TemplateAdminController::class, 'preview'])->name('.preview');
+            Route::post('{template}/revisions/{version}/restore', [TemplateAdminController::class, 'restore'])->whereNumber('version')->name('.restore');
+        });
+
+        Route::middleware('can:views.manage')->prefix('views')->whereNumber('view')->name('views')->group(function (): void {
+            Route::get('/', [ViewAdminController::class, 'index']);
+            Route::get('create', [ViewAdminController::class, 'create'])->name('.create');
+            Route::post('/', [ViewAdminController::class, 'store'])->name('.store');
+            Route::get('{view}/edit', [ViewAdminController::class, 'edit'])->name('.edit');
+            Route::put('{view}', [ViewAdminController::class, 'update'])->name('.update');
+            Route::delete('{view}', [ViewAdminController::class, 'destroy'])->name('.destroy');
+            Route::post('{view}/duplicate', [ViewAdminController::class, 'duplicate'])->name('.duplicate');
+            Route::get('{view}/preview', [ViewAdminController::class, 'preview'])->name('.preview');
+            Route::post('{view}/revisions/{version}/restore', [ViewAdminController::class, 'restore'])->whereNumber('version')->name('.restore');
         });
 
         Route::middleware('can:pages.manage')->group(function (): void {

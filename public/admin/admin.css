@@ -118,3 +118,7 @@
 
 /* Search / filter / sort bar above lists (admin/partials/list-filter) */
 .adm-filter { display: flex; flex-wrap: wrap; align-items: end; gap: var(--adm-gap); margin-block-end: var(--adm-gap); }
+
+/* Code fields (templates, views) and stack traces */
+.adm-code { font-family: monospace; direction: ltr; text-align: left; min-height: 12rem; }
+.adm-trace { overflow-x: auto; white-space: pre-wrap; }
