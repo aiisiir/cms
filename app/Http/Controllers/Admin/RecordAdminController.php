@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Admin\{CategoryOptions, RevisionList};
+use App\Admin\{CategoryOptions, ListFilter, RevisionList};
 use Illuminate\Database\UniqueConstraintViolationException;
 use App\Http\Controllers\Controller;
 use App\Models\{Collection, Locale, MediaAsset, Record, Site};
@@ -23,9 +23,11 @@ class RecordAdminController extends Controller
 {
     private const FIELD_FORMAT = 'Y-m-d\TH:i';
 
-    public function index(Collection $collection): View
+    public function index(Request $request, Collection $collection): View
     {
-        return view('admin.records.index', ['collection' => $collection, 'records' => $collection->records()->orderByDesc('record_date')->orderByDesc('id')->paginate(30)]);
+        $query = ListFilter::apply(Record::where('collection_id', $collection->id), $request, ['name', 'title', 'slug'], ['status' => ['draft', 'published', 'scheduled', 'archived'], 'language' => Locale::where('site_id', Site::defaultId())->pluck('code')->all()], ['record_date', 'id', 'name', 'title']);
+
+        return view('admin.records.index', ['collection' => $collection, 'records' => $query->paginate(30)->withQueryString(), 'locales' => Locale::where('site_id', Site::defaultId())->orderBy('code')->pluck('name', 'code')]);
     }
 
     public function create(Collection $collection): View

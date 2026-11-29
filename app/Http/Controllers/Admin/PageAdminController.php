@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\{Locale, Page, Site, Template};
-use App\Admin\CategoryOptions;
+use App\Admin\{CategoryOptions, ListFilter};
 use App\Support\Slug;
 use Illuminate\Http\{RedirectResponse, Request};
 use App\Admin\RevisionList;
@@ -21,11 +21,19 @@ use Illuminate\View\View;
  */
 class PageAdminController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $locales = Locale::where('site_id', Site::defaultId())->orderBy('code')->pluck('name', 'code');
+        $filters = ['status' => ['draft', 'published', 'scheduled', 'archived'], 'language' => $locales->keys()->all()];
+        // Searching or filtering shows a flat result list; otherwise the tree.
+        if (ListFilter::active($request, $filters)) {
+            $rows = ListFilter::apply(Page::query(), $request, ['name', 'title', 'slug'], $filters, ['id', 'name', 'title'])->limit(200)->get()->map(fn ($p) => [$p, 0])->all();
+
+            return view('admin.pages.index', ['rows' => $rows, 'locales' => $locales]);
+        }
         $byParent = Page::query()->orderBy('position')->orderBy('id')->get()->groupBy(fn (Page $p) => $p->parent_id ?? 0);
 
-        return view('admin.pages.index', ['rows' => $this->flatten($byParent, 0, 0)]);
+        return view('admin.pages.index', ['rows' => $this->flatten($byParent, 0, 0), 'locales' => $locales]);
     }
 
     public function create(): View

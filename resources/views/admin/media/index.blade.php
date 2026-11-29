@@ -2,7 +2,7 @@
     Media library: upload area (drag & drop) and the grid of files.
 
     Called by : App\Http\Controllers\Admin\MediaAdminController::index()
-    Extends   : admin.layout.  Data: assets (paginator), kind (filter or null), maxKb.
+    Extends   : admin.layout.  Data: assets (paginator), maxKb.  Includes: admin.partials.list-filter.
     Posts to  : admin.media.store.  Links to: admin.media.edit.
     JS        : public/admin/admin.js [data-dropzone] uploads dropped files with fetch (JSON) and reloads;
                 without JS the file input + button below work as a normal form.
@@ -24,12 +24,7 @@
   <p class="adm-dropzone-status" data-dropzone-status role="status"></p>
 </form>
 
-<p class="adm-actions">
-  <a href="{{ route('admin.media') }}">همه</a>
-  @foreach (['image' => 'تصویر', 'file' => 'سند', 'video' => 'ویدیو', 'audio' => 'صوت'] as $k => $label)
-    <a href="{{ route('admin.media', ['kind' => $k]) }}" @class(['is-current' => $kind === $k])>{{ $label }}</a>
-  @endforeach
-</p>
+@include('admin.partials.list-filter', ['action' => route('admin.media'), 'filters' => ['kind' => ['label' => 'نوع', 'options' => ['image' => 'تصویر', 'file' => 'سند', 'video' => 'ویدیو', 'audio' => 'صوت']]], 'sorts' => ['id' => 'تاریخ بارگذاری', 'name' => 'نام', 'size' => 'حجم', 'kind' => 'نوع']])
 
 <ul class="adm-grid">
   @forelse ($assets as $asset)

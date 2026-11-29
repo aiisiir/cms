@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Admin\ListFilter;
 use App\Http\Controllers\Controller;
 use App\Models\{Locale, MediaAsset, Site};
 use App\Services\MediaStore;
@@ -21,13 +22,9 @@ class MediaAdminController extends Controller
 {
     public function index(Request $request): View
     {
-        $kind = in_array($request->query('kind'), ['image', 'file', 'video', 'audio'], true) ? $request->query('kind') : null;
+        $query = ListFilter::apply(MediaAsset::query(), $request, ['name', 'title', 'alt', 'original_name'], ['kind' => ['image', 'file', 'video', 'audio']], ['id', 'name', 'size', 'kind']);
 
-        return view('admin.media.index', [
-            'assets' => MediaAsset::query()->when($kind, fn ($q) => $q->where('kind', $kind))->orderByDesc('id')->paginate(40)->withQueryString(),
-            'kind' => $kind,
-            'maxKb' => config('cms.media.max_kb'),
-        ]);
+        return view('admin.media.index', ['assets' => $query->paginate(40)->withQueryString(), 'maxKb' => config('cms.media.max_kb')]);
     }
 
     /** One or many files. Answers JSON for the drag & drop script, a redirect for a plain form post. */

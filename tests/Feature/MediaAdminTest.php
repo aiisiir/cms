@@ -119,6 +119,25 @@ class MediaAdminTest extends TestCase
         $this->assertSame('New title', $r->fresh()->title);
     }
 
+    public function test_lists_are_searched_filtered_and_sorted_with_wildcards_treated_as_text(): void
+    {
+        $c = $this->collection()->id;
+        Record::create(['collection_id' => $c, 'name' => 'alpha', 'title' => '100% door']);
+        Record::create(['collection_id' => $c, 'name' => 'beta', 'title' => 'window', 'status' => 'published']);
+
+        $url = "/admin/collections/{$c}/records";
+        $this->get($url.'?q=100%25')->assertSee('100% door')->assertDontSee('window');
+        $this->get($url.'?q=%25')->assertSee('100% door')->assertDontSee('window');
+        $this->get($url.'?status=published')->assertSee('window')->assertDontSee('100% door');
+        $this->get($url.'?sort=name&dir=asc')->assertSeeInOrder(['alpha', 'beta']);
+        $this->get($url.'?sort=password')->assertOk();
+
+        MediaStore::store(UploadedFile::fake()->image('cat.png', 10, 10));
+        MediaStore::store(UploadedFile::fake()->create('doc.pdf', 5, 'application/pdf'));
+        $this->get('/admin/media?q=cat')->assertSee('cat')->assertDontSee('.pdf');
+        $this->get('/admin/media?kind=image')->assertDontSee('.pdf');
+    }
+
     public function test_collections_are_renamed_freely_but_deleted_only_when_nothing_uses_them(): void
     {
         $c = $this->collection('news');
