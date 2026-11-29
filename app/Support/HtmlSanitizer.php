@@ -62,8 +62,8 @@ final class HtmlSanitizer
         $config->set('HTML.DefinitionRev', 1);
         if ($def = $config->maybeGetRawHTMLDefinition()) {
             $embedded = new \HTMLPurifier_AttrDef_URI(true);
-            $def->addElement('video', 'Inline', 'Empty', 'Common', ['src' => $embedded, 'poster' => $embedded, 'controls' => 'Bool#controls', 'width' => 'Length', 'height' => 'Length', 'preload' => 'Enum#none,metadata,auto']);
-            $def->addElement('audio', 'Inline', 'Empty', 'Common', ['src' => $embedded, 'controls' => 'Bool#controls', 'preload' => 'Enum#none,metadata,auto']);
+            $def->addElement('video', 'Inline', 'Flow', 'Common', ['src' => $embedded, 'poster' => $embedded, 'controls' => 'Bool#controls', 'width' => 'Length', 'height' => 'Length', 'preload' => 'Enum#none,metadata,auto']);
+            $def->addElement('audio', 'Inline', 'Flow', 'Common', ['src' => $embedded, 'controls' => 'Bool#controls', 'preload' => 'Enum#none,metadata,auto']);
             $def->addAttribute('a', 'download', 'Text');
         }
 

@@ -48,8 +48,8 @@ class HtmlSanitizerTest extends TestCase
         $clean = HtmlSanitizer::clean('<video src="/media/5/a.mp4" controls width="320" onplay="x()"></video><audio src="/media/6/b.mp3" controls></audio>'
             .'<a href="/media/7/c.pdf" download>دانلود</a><video src="https://evil.test/v.mp4" controls></video>');
 
-        $this->assertStringContainsString('<video src="/media/5/a.mp4" controls="controls" width="320">', $clean);
-        $this->assertStringContainsString('<audio src="/media/6/b.mp3" controls="controls">', $clean);
+        $this->assertStringContainsString('<video src="/media/5/a.mp4" controls="controls" width="320"></video>', $clean); // a real closing tag: <video/> would swallow what follows in HTML5
+        $this->assertStringContainsString('<audio src="/media/6/b.mp3" controls="controls"></audio>', $clean);
         $this->assertStringContainsString('href="/media/7/c.pdf" download="', $clean);
         $this->assertStringNotContainsString('onplay', $clean);
         $this->assertStringNotContainsString('evil.test', $clean);
