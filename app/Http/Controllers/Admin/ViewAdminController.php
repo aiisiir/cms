@@ -10,7 +10,7 @@ use App\Rendering\{ModuleRenderer, RenderContext};
 use App\Support\CspNonce;
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\{Rule, ValidationException};
 use Illuminate\View\View;
 
 /**
@@ -116,8 +116,31 @@ class ViewAdminController extends Controller
             'html' => ['required', 'string'],
             'css' => ['nullable', 'string'],
             'js' => ['nullable', 'string'],
+            'settings_schema' => ['nullable', 'string', 'max:5000'],
         ]);
+        $data['settings_schema'] = $this->parseSchema((string) ($data['settings_schema'] ?? ''));
 
         return tap($view->fill($data + ['updated_by' => Auth::id()] + ($view->exists ? [] : ['created_by' => Auth::id()])))->save();
+    }
+
+    /**
+     * The settings a view offers its modules, as JSON: [{"key":"columns","label":"ستون‌ها","type":"number","default":3}].
+     * types: text, number, bool, select (with "options": [...]). Printed in the module form, available to Mustache as {{settings.key}}.
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function parseSchema(string $json): ?array
+    {
+        if (trim($json) === '') {
+            return null;
+        }
+        $fields = json_decode($json, true);
+        $valid = is_array($fields) && array_is_list($fields) && collect($fields)->every(fn ($f) => is_array($f)
+            && preg_match('/^[a-z][a-z0-9_]{0,30}$/', (string) ($f['key'] ?? '')) === 1 && ($f['key'] ?? '') !== 'order'
+            && is_string($f['label'] ?? null) && in_array($f['type'] ?? null, ['text', 'number', 'bool', 'select'], true)
+            && (($f['type'] ?? null) !== 'select' || (is_array($f['options'] ?? null) && $f['options'] !== [])));
+        $valid || throw ValidationException::withMessages(['settings_schema' => 'JSON نامعتبر: فهرستی از {"key":"a_b","label":"...","type":"text|number|bool|select","options":[..] برای select,"default":..}؛ کلید «order» رزرو است.']);
+
+        return $fields;
     }
 }

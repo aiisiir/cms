@@ -19,6 +19,7 @@
     <label class="adm-field">نوع ماژول
       <select name="module_type"><option value="">همه</option>@foreach ($types as $t)<option value="{{ $t }}" @selected(old('module_type', $view->module_type) === $t)>{{ $t }}</option>@endforeach</select></label>
     <label class="adm-field">Mustache<textarea name="html" class="adm-code" required>{{ old('html', $view->html) }}</textarea>@error('html')<span class="adm-error">{{ $message }}</span>@enderror</label>
+    <label class="adm-field">تنظیمات نما (JSON؛ در فرم ماژول نمایش داده می‌شود و در Mustache به‌شکل <bdi dir="ltr">{{ '{{settings.key}}' }}</bdi> است)<textarea name="settings_schema" class="adm-code" rows="4" placeholder='[{"key":"columns","label":"ستون‌ها","type":"number","default":3}]'>{{ old('settings_schema', $view->settings_schema ? json_encode($view->settings_schema, JSON_UNESCAPED_UNICODE) : '') }}</textarea>@error('settings_schema')<span class="adm-error">{{ $message }}</span>@enderror</label>
     <label class="adm-field">CSS<textarea name="css" class="adm-code">{{ old('css', $view->css) }}</textarea></label>
     <label class="adm-field">JS<textarea name="js" class="adm-code">{{ old('js', $view->js) }}</textarea></label>
   </fieldset>

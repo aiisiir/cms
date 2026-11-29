@@ -31,7 +31,7 @@ use Illuminate\Support\Arr;
 final class ModuleData
 {
     /** modules.settings.order => [column, direction] */
-    private const ORDERS = ['position' => ['position', 'asc'], 'date_desc' => ['record_date', 'desc'], 'date_asc' => ['record_date', 'asc']];
+    public const ORDERS = ['position' => ['position', 'asc'], 'date_desc' => ['record_date', 'desc'], 'date_asc' => ['record_date', 'asc']];
 
     /** @return array<string, mixed> */
     public static function build(Module $module, Page $page, string $calendar, ?\Closure $expand = null): array

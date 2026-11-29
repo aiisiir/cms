@@ -158,3 +158,10 @@ document.querySelectorAll('textarea[data-richtext]').forEach((area) => {
   wrap.append(bar, edit, area);
   area.form.addEventListener('submit', () => { if (!source) area.value = edit.innerHTML; });
 });
+
+/* - [data-view-select] (module form): shows only the settings group of the chosen view ([data-view-fields="id"]). */
+const viewSelect = document.querySelector('[data-view-select]');
+if (viewSelect) {
+  const showGroup = () => document.querySelectorAll('[data-view-fields]').forEach((group) => { group.hidden = group.dataset.viewFields !== viewSelect.value; });
+  viewSelect.addEventListener('change', showGroup);
+}

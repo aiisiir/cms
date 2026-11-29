@@ -2,8 +2,8 @@
     Create / edit a module.
 
     Called by : App\Http\Controllers\Admin\ModuleAdminController::create()/edit()
-    Extends   : admin.layout.  Data: module, types, collections, views, categoryOptions, categoryIds, pages (where it is placed).
-    Posts to  : admin.modules.store / .update / .destroy.  Calls: components/admin/picker (categories); copy button in public/admin/admin.js.
+    Extends   : admin.layout.  Data: module, types, collections, views, schemas (views' settings_schema), orders, iconsText, categoryOptions, categoryIds, pages (where it is placed).
+    Posts to  : admin.modules.store / .update / .destroy.  Calls: components/admin/picker (categories); copy button and [data-view-select] in public/admin/admin.js.
 --}}
 @extends('admin.layout')
 @section('title', $module->exists ? 'ویرایش ماژول #'.$module->id : 'ماژول جدید')
@@ -30,7 +30,28 @@
   @error('categories')<span class="adm-error">{{ $message }}</span>@enderror
   <label class="adm-field">حداکثر تعداد رکورد (خالی = همه)<input type="number" name="record_limit" min="1" max="1000" value="{{ old('record_limit', $module->record_limit) }}" dir="ltr">@error('record_limit')<span class="adm-error">{{ $message }}</span>@enderror</label>
   <label class="adm-field">نما
-    <select name="view_id"><option value="">پیش‌فرض نوع ماژول</option>@foreach ($views as $v)<option value="{{ $v->id }}" @selected((int) old('view_id', $module->view_id) === $v->id)>{{ $v->title }}@if ($v->module_type) ({{ $v->module_type }})@endif</option>@endforeach</select></label>
+    <select name="view_id" data-view-select><option value="">پیش‌فرض نوع ماژول</option>@foreach ($views as $v)<option value="{{ $v->id }}" @selected((int) old('view_id', $module->view_id) === $v->id)>{{ $v->title }}@if ($v->module_type) ({{ $v->module_type }})@endif</option>@endforeach</select></label>
+  <label class="adm-field">ترتیب رکوردها
+    <select name="order"><option value="">پیش‌فرض (ترتیب دستی)</option>@foreach ($orders as $o)<option value="{{ $o }}" @selected(old('order', $module->settings['order'] ?? '') === $o)>{{ ['position' => 'ترتیب دستی', 'date_desc' => 'تاریخ: جدیدترین اول', 'date_asc' => 'تاریخ: قدیمی‌ترین اول'][$o] }}</option>@endforeach</select></label>
+  {{-- Extra settings the CHOSEN view asks for; the matching group is shown by JS when the view changes (all groups are in the page). --}}
+  @foreach ($schemas as $s)
+    <fieldset class="adm-form" data-view-fields="{{ $s->id }}" @if ((int) old('view_id', $module->view_id) !== $s->id) hidden @endif>
+      <legend>تنظیمات این نما</legend>
+      @foreach ($s->settings_schema as $f)
+        @php($name = 'settings['.$f['key'].']')
+        @php($value = old('settings.'.$f['key'], $module->settings[$f['key']] ?? ($f['default'] ?? '')))
+        @if ($f['type'] === 'bool')
+          <label><input type="checkbox" name="{{ $name }}" value="1" @checked($value)> {{ $f['label'] }}</label>
+        @elseif ($f['type'] === 'select')
+          <label class="adm-field">{{ $f['label'] }}<select name="{{ $name }}">@foreach ($f['options'] ?? [] as $opt)<option value="{{ $opt }}" @selected((string) $value === (string) $opt)>{{ $opt }}</option>@endforeach</select></label>
+        @else
+          <label class="adm-field">{{ $f['label'] }}<input name="{{ $name }}" type="{{ $f['type'] === 'number' ? 'number' : 'text' }}" step="any" value="{{ $value }}" maxlength="500"></label>
+        @endif
+        @error('settings.'.$f['key'])<span class="adm-error">{{ $message }}</span>@enderror
+      @endforeach
+    </fieldset>
+  @endforeach
+  <label class="adm-field">آیکن‌ها (هر خط یک آیکن: نام یا نشانی؛ <bdi dir="ltr">|off</bdi> یعنی پنهان)<textarea name="icons" class="adm-code" rows="3">{{ old('icons', $iconsText) }}</textarea>@error('icons')<span class="adm-error">{{ $message }}</span>@enderror</label>
   <div class="adm-actions"><button type="submit" class="adm-btn">ذخیره</button> <a href="{{ route('admin.modules') }}">بازگشت</a></div>
 </form>
 @if ($module->exists)
