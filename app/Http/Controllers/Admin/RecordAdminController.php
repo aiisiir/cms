@@ -69,7 +69,7 @@ class RecordAdminController extends Controller
         $collection = $record->collection_id;
         $record->delete();
 
-        return redirect()->route('admin.records', $collection)->with('status', 'رکورد حذف شد.');
+        return redirect()->route('admin.records', $collection)->with('status', 'رکورد به زباله‌دان رفت (قابل بازگردانی).');
     }
 
     private function form(Collection $collection, Record $record): View
@@ -108,7 +108,7 @@ class RecordAdminController extends Controller
             'link_mode' => ['required', Rule::in(['detail', 'external'])],
             'icon' => ['nullable', 'string', 'max:100'],
             'record_date' => ['nullable', 'date_format:'.self::FIELD_FORMAT],
-            'status' => ['required', Rule::in(['draft', 'published', 'scheduled', 'archived', 'trash'])],
+            'status' => ['required', Rule::in(['draft', 'published', 'scheduled', 'archived'])],
             'publish_at' => ['nullable', 'date_format:'.self::FIELD_FORMAT],
             'categories' => ['nullable', 'array'],
             'categories.*' => ['integer', 'exists:categories,id'],

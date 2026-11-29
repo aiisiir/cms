@@ -25,6 +25,7 @@
     @can('records.manage')<a href="{{ route('admin.collections') }}" @class(['is-current' => request()->routeIs('admin.collections', 'admin.records*')])>رکوردها</a>@endcan
     @can('media.manage')<a href="{{ route('admin.media') }}" @class(['is-current' => request()->routeIs('admin.media*')])>رسانه</a>@endcan
     @can('pages.manage')<a href="{{ route('admin.pages') }}" @class(['is-current' => request()->routeIs('admin.pages')])>صفحه‌ها</a>@endcan
+    <a href="{{ route('admin.trash') }}" @class(['is-current' => request()->routeIs('admin.trash')])>زباله‌دان</a>
   </nav>
   <form method="post" action="{{ route('admin.logout') }}" class="adm-user">
     @csrf

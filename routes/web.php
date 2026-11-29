@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController};
+use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, TrashController};
 use App\Http\Controllers\{MediaController, PageController};
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -24,6 +24,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware('auth')->group(function (): void {
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
         Route::get('/', DashboardController::class)->name('dashboard');
+        Route::get('trash', [TrashController::class, 'index'])->name('trash');
+        Route::post('trash/{type}/{id}/restore', [TrashController::class, 'restore'])->whereNumber('id')->name('trash.restore');
+        Route::delete('trash/{type}/{id}', [TrashController::class, 'purge'])->whereNumber('id')->name('trash.purge');
         Route::middleware('can:media.manage')->prefix('media')->whereNumber('asset')->name('media')->group(function (): void {
             Route::get('/', [MediaAdminController::class, 'index']);
             Route::post('/', [MediaAdminController::class, 'store'])->name('.store');
@@ -54,6 +57,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('pages', [PageAdminController::class, 'store'])->name('pages.store');
             Route::get('pages/{page}/edit', [PageAdminController::class, 'edit'])->whereNumber('page')->name('pages.edit');
             Route::put('pages/{page}', [PageAdminController::class, 'update'])->whereNumber('page')->name('pages.update');
+            Route::delete('pages/{page}', [PageAdminController::class, 'destroy'])->whereNumber('page')->name('pages.destroy');
             Route::post('pages/{page}/revisions/{version}/restore', [PageAdminController::class, 'restore'])->whereNumber(['page', 'version'])->name('pages.restore');
 
             Route::prefix('pages/{page}/layout')->whereNumber(['page', 'placement'])->name('pages.layout')->group(function (): void {

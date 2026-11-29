@@ -8,13 +8,14 @@ use Carbon\CarbonImmutable;
 use App\Models\Concerns\{Audited, BelongsToSite, HasMedia, Revisable, SanitizesContent, Taxonomy, Translatable};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A content item of a collection. Shown only on pages of the same language and only when published. */
 class Record extends Model
 {
-    use Audited, BelongsToSite, HasMedia, Revisable, SanitizesContent, Taxonomy, Translatable;
+    use SoftDeletes, Audited, BelongsToSite, HasMedia, Revisable, SanitizesContent, Taxonomy, Translatable;
 
     protected $fillable = ['site_id', 'collection_id', 'language', 'title', 'name', 'slug', 'summary', 'content', 'url', 'link_mode', 'icon', 'record_date', 'status', 'publish_at', 'position', 'extra', 'created_by', 'updated_by'];
 
@@ -60,7 +61,7 @@ class Record extends Model
                 return;
             }
             $base = mb_substr(Slug::make((string) ($r->title ?: $r->name)), 0, 140);
-            $taken = static::query()->where(['site_id' => $r->site_id, 'language' => $r->language, 'slug' => $base])->exists();
+            $taken = static::withTrashed()->where(['site_id' => $r->site_id, 'language' => $r->language, 'slug' => $base])->exists();
             // The id does not exist yet: park a random slug and swap it for base-id right after the insert.
             $r->slug = $taken ? $base.'-'.Str::lower(Str::random(12)) : $base;
             $r->wantedSlug = $taken ? $base : null;

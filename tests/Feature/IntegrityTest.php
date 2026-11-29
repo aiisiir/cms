@@ -58,8 +58,8 @@ class IntegrityTest extends TestCase
         try {
             $parent->delete();
             $this->fail('delete must be refused while children exist');
-        } catch (QueryException) {
-            // expected: ON DELETE RESTRICT
+        } catch (\DomainException) {
+            // expected: the guard in Page::booted()
         }
 
         $this->assertSame(2, Page::count());
@@ -75,6 +75,9 @@ class IntegrityTest extends TestCase
         $record->categories()->attach(\App\Models\Category::create(['title' => 'c', 'name' => 'c']));
 
         $record->delete();
+        $this->assertDatabaseCount('revisions', 1, 'the trash keeps the history');
+
+        $record->forceDelete();
 
         $this->assertDatabaseCount('revisions', 0);
         $this->assertDatabaseCount('categorizables', 0);

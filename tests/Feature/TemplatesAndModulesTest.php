@@ -120,7 +120,7 @@ class TemplatesAndModulesTest extends TestCase
         $this->assertSame(2, ModulePlacement::where(['part_key' => 'b', 'module_id' => $m2->id])->count());
     }
 
-    public function test_one_module_can_sit_on_many_pages_and_deleting_it_removes_its_placements(): void
+    public function test_one_module_can_sit_on_many_pages_and_its_placements_go_only_when_it_is_purged(): void
     {
         $this->site();
         $t = $this->template()->id;
@@ -131,7 +131,9 @@ class TemplatesAndModulesTest extends TestCase
         $this->place($b, $footer, 'footer');
 
         $footer->delete();
+        $this->assertSame(2, ModulePlacement::count(), 'trashed module: placements stay (hidden), so a restore brings it back');
 
+        $footer->forceDelete();
         $this->assertSame(0, ModulePlacement::count());
     }
 

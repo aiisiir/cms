@@ -15,6 +15,7 @@ enum Permission: string
     // Code-writing and role-defining power: super admin only, never assignable to a role.
     case Roles = 'roles.manage';
     case Templates = 'templates.manage';
+    case Modules = 'modules.manage';
     case Views = 'views.manage';
     case Diagnostics = 'diagnostics.view'; // error log with reference codes
 

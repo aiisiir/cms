@@ -34,6 +34,7 @@ return new class extends Migration
             $t->json('settings')->nullable();
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->softDeletes()->comment('Moved to the trash at this time; purged for good after cms.trash_days. Its placements stay, hidden, so a restore puts it back in place.');
             $t->timestamps();
         });
 

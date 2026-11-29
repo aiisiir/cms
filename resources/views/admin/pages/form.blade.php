@@ -43,7 +43,7 @@
   </label>
   <label class="adm-field">وضعیت
     <select name="status" required>
-      @foreach (['draft' => 'پیش‌نویس', 'published' => 'منتشرشده', 'scheduled' => 'زمان‌بندی‌شده', 'archived' => 'بایگانی', 'trash' => 'زباله‌دان'] as $value => $label)
+      @foreach (['draft' => 'پیش‌نویس', 'published' => 'منتشرشده', 'scheduled' => 'زمان‌بندی‌شده', 'archived' => 'بایگانی'] as $value => $label)
         <option value="{{ $value }}" @selected(old('status', $page->status->value) === $value)>{{ $label }}</option>
       @endforeach
     </select>
@@ -76,5 +76,12 @@
   </div>
 </form>
 
-@if ($page->exists)@include('admin.partials.revisions', ['revisions' => $revisions, 'restoreRoute' => 'admin.pages.restore', 'item' => $page])@endif
+@if ($page->exists)
+<details class="adm-card">
+  <summary>حذف صفحه</summary>
+  @error('delete')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
+  <form method="post" action="{{ route('admin.pages.destroy', $page) }}">@csrf @method('DELETE')<p>صفحه به زباله‌دان می‌رود و تا {{ config('cms.trash_days') }} روز قابل بازگردانی است.</p><button type="submit" class="adm-btn adm-btn-danger">حذف</button></form>
+</details>
+@include('admin.partials.revisions', ['revisions' => $revisions, 'restoreRoute' => 'admin.pages.restore', 'item' => $page])
+@endif
 @endsection

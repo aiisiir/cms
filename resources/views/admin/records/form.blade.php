@@ -56,7 +56,7 @@
   </label>
   <label class="adm-field">وضعیت
     <select name="status" required>
-      @foreach (['draft' => 'پیش‌نویس', 'published' => 'منتشرشده', 'scheduled' => 'زمان‌بندی‌شده', 'archived' => 'بایگانی', 'trash' => 'زباله‌دان'] as $value => $label)
+      @foreach (['draft' => 'پیش‌نویس', 'published' => 'منتشرشده', 'scheduled' => 'زمان‌بندی‌شده', 'archived' => 'بایگانی'] as $value => $label)
         <option value="{{ $value }}" @selected(old('status', $record->status->value) === $value)>{{ $label }}</option>
       @endforeach
     </select>
@@ -91,7 +91,7 @@
   <summary>حذف رکورد</summary>
   <form method="post" action="{{ route('admin.records.destroy', $record) }}">
     @csrf @method('DELETE')
-    <p>این رکورد برای همیشه حذف می‌شود (نسخه‌های قبلی‌اش هم).</p>
+    <p>رکورد به زباله‌دان می‌رود و تا {{ config('cms.trash_days') }} روز قابل بازگردانی است؛ بعد از آن با تاریخچه‌اش برای همیشه پاک می‌شود.</p>
     <button type="submit" class="adm-btn adm-btn-danger">بله، حذف شود</button>
   </form>
 </details>

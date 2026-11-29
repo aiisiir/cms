@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\Auth;
  */
 trait Revisable
 {
+    use Cleanup;
+
     /** Columns that are not content: excluded from snapshots and from the "did content change" test. */
     private const REVISION_EXCLUDED = ['id', 'site_id', 'created_at', 'updated_at', 'created_by', 'updated_by', 'position', 'parent_id', 'translation_group_id', 'is_home'];
 
@@ -35,7 +37,7 @@ trait Revisable
         });
 
         // Hard delete purges the history too (polymorphic rows have no foreign key to cascade).
-        static::deleted(fn ($m) => $m->revisions()->reorder()->delete());
+        static::onGone(fn ($m) => $m->revisions()->reorder()->delete());
     }
 
     public function revisions(): MorphMany

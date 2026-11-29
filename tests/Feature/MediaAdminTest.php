@@ -109,11 +109,11 @@ class MediaAdminTest extends TestCase
 
         $this->delete("/admin/collections/{$c->id}")->assertSessionHasErrors('delete');
 
-        Record::query()->delete();
+        Record::withTrashed()->get()->each->forceDelete();
         Module::create(['type_key' => 'records', 'title' => 'm', 'collection_id' => $c->id]);
         $this->delete("/admin/collections/{$c->id}")->assertSessionHasErrors('delete');
 
-        Module::query()->delete();
+        Module::withTrashed()->get()->each->forceDelete();
         $this->delete("/admin/collections/{$c->id}")->assertRedirect('/admin/collections');
         $this->assertNull(Collection::find($c->id));
     }

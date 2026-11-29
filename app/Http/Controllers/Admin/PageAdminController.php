@@ -52,6 +52,21 @@ class PageAdminController extends Controller
         return redirect()->route('admin.pages.edit', $page)->with('status', 'ذخیره شد.');
     }
 
+    /** Moves the page to the trash (restorable). Refused, with the reason, for the home page and for a page that has sub-pages. */
+    public function destroy(Page $page): RedirectResponse
+    {
+        $children = Page::where('parent_id', $page->id)->orderBy('position')->get();
+        if ($page->is_home) {
+            return back()->withErrors(['delete' => 'صفحهٔ اصلی حذف نمی‌شود؛ ابتدا صفحهٔ اصلی دیگری انتخاب کنید.']);
+        }
+        if ($children->isNotEmpty()) {
+            return back()->withErrors(['delete' => 'این صفحه زیرصفحه دارد و حذف نمی‌شود: '.$children->map(fn ($c) => $c->title ?: $c->name)->implode('، ').'. ابتدا آن‌ها را جابه‌جا یا حذف کنید.']);
+        }
+        $page->delete();
+
+        return redirect()->route('admin.pages')->with('status', 'صفحه به زباله‌دان رفت.');
+    }
+
     /** Writes an old version back; that creates a NEW version. Refused when the old slug now belongs to another page. */
     public function restore(Page $page, int $version): RedirectResponse
     {
@@ -88,7 +103,7 @@ class PageAdminController extends Controller
             'language' => ['required', Rule::exists('locales', 'code')->where('site_id', Site::defaultId())],
             'slug' => ['nullable', 'string', 'max:160', Rule::unique('pages', 'slug')->where(fn ($q) => $q->where('site_id', Site::defaultId())->where('language', $request->input('language')))->ignore($page->id)],
             'template_id' => ['nullable', 'integer', 'exists:templates,id'], // none = the raw layout
-            'status' => ['required', Rule::in(['draft', 'published', 'scheduled', 'archived', 'trash'])],
+            'status' => ['required', Rule::in(['draft', 'published', 'scheduled', 'archived'])],
             'parent_id' => ['nullable', 'integer', 'exists:pages,id'],
             'content' => ['nullable', 'string'],
             'is_home' => ['nullable', 'boolean'],

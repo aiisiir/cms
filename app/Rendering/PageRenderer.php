@@ -35,7 +35,7 @@ final class PageRenderer
         $page->template === null && $parts['content'] = (string) $this->modules->expand($page->content, $page, $calendar, $context);
         foreach ($page->placements()->with('module.view')->get() as $placement) {
             $module = $placement->module;
-            if (! $module->is_enabled || ! in_array($placement->part_key, $template->parts, true)) {
+            if ($module === null || ! $module->is_enabled || ! in_array($placement->part_key, $template->parts, true)) {
                 continue;
             }
             $html = $this->modules->render($module, $page, $calendar, $context);

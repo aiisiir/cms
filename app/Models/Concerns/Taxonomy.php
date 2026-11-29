@@ -12,9 +12,11 @@ use Illuminate\Support\Facades\DB;
  */
 trait Taxonomy
 {
+    use Cleanup;
+
     public static function bootTaxonomy(): void
     {
-        static::deleted(function ($m): void {
+        static::onGone(function ($m): void {
             $m->categories()->detach();
             $m->keywords()->detach();
         });

@@ -52,10 +52,22 @@ class CollectionAdminController extends Controller
 
     public function destroy(Collection $collection): RedirectResponse
     {
-        $records = $collection->records()->count();
-        $modules = Module::where('collection_id', $collection->id)->count();
-        if ($records + $modules > 0) {
-            return back()->withErrors(['delete' => "حذف نمی‌شود: {$records} رکورد در آن است و {$modules} ماژول از آن می‌خواند. ابتدا آن‌ها را جابه‌جا یا حذف کنید."]);
+        // Trashed rows count too: the foreign key still holds them until they are purged.
+        $records = $collection->records()->withTrashed()->orderBy('id')->limit(10)->get();
+        $modules = Module::withTrashed()->where('collection_id', $collection->id)->orderBy('id')->get();
+        if ($records->isNotEmpty() || $modules->isNotEmpty()) {
+            $label = fn ($m) => ($m->title ?: $m->name).($m->trashed() ? ' (در زباله‌دان)' : '');
+            $parts = [];
+            foreach ($modules as $m) {
+                $pages = \App\Models\ModulePlacement::where('module_id', $m->id)->with('page')->get()->map(fn ($p) => $p->page?->title ?: $p->page?->name)->filter()->unique()->implode('، ');
+                $parts[] = 'ماژول «'.$label($m).'»'.($pages !== '' ? " (در صفحه‌های: {$pages})" : '');
+            }
+            if ($records->isNotEmpty()) {
+                $total = $collection->records()->withTrashed()->count();
+                $parts[] = 'رکوردها: '.$records->map($label)->implode('، ').($total > $records->count() ? " و ".($total - $records->count()).' مورد دیگر' : '');
+            }
+
+            return back()->withErrors(['delete' => 'حذف نمی‌شود، چون هنوز این‌ها به آن وابسته‌اند — '.implode(' ؛ ', $parts).'. ابتدا آن‌ها را جابه‌جا یا حذف کنید (موردهای زباله‌دان را هم باید حذف نهایی کرد).']);
         }
         $collection->delete();
 

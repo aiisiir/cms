@@ -9,7 +9,7 @@
 @section('content')
 @if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
 <p class="adm-actions"><a class="adm-btn" href="{{ route('admin.records.create', $collection) }}">رکورد جدید</a> <a href="{{ route('admin.collections') }}">همهٔ مجموعه‌ها</a></p>
-@php($status = ['draft' => 'پیش‌نویس', 'published' => 'منتشرشده', 'scheduled' => 'زمان‌بندی‌شده', 'archived' => 'بایگانی', 'trash' => 'زباله‌دان'])
+@php($status = ['draft' => 'پیش‌نویس', 'published' => 'منتشرشده', 'scheduled' => 'زمان‌بندی‌شده', 'archived' => 'بایگانی'])
 <table class="adm-table">
   <thead><tr><th>نام</th><th>عنوان</th><th>زبان</th><th>تاریخ</th><th>وضعیت</th></tr></thead>
   <tbody>

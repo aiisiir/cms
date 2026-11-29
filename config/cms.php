@@ -7,6 +7,9 @@ return [
      */
     'display_timezone' => env('CMS_DISPLAY_TIMEZONE', 'Asia/Tehran'),
 
+    // Days a deleted page / record / module stays in the trash (restorable) before it and its history are purged.
+    'trash_days' => (int) env('CMS_TRASH_DAYS', 30),
+
     /*
      | Media library. Files live on a PRIVATE disk by default and are served through /media/{id} (never executed, never
      | listed). max_kb: upload size limit. max_pixels: refuses decompression bombs.

@@ -23,6 +23,9 @@ final class PageLayout
         $hidden = [];
 
         foreach ($page->placements()->with('module')->get() as $placement) {
+            if ($placement->module === null) {
+                continue; // the module is in the trash; its placement stays and comes back with it
+            }
             $item = self::item($placement);
             in_array($placement->part_key, $partKeys, true) ? $parts[$placement->part_key][] = $item : $hidden[] = $item;
         }

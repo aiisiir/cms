@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Status;
 use App\Models\Concerns\{Audited, BelongsToSite, IsTree, Revisable, SanitizesContent, Taxonomy, Translatable};
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 /** A page: panel tree node (parent/position), one language, one template, translation group member, revisable. */
 class Page extends Model
 {
-    use Audited, BelongsToSite, IsTree, Revisable, SanitizesContent, Taxonomy, Translatable;
+    use SoftDeletes, Audited, BelongsToSite, IsTree, Revisable, SanitizesContent, Taxonomy, Translatable;
 
     protected $fillable = ['site_id', 'parent_id', 'position', 'language', 'template_id', 'title', 'name', 'slug', 'is_home', 'content', 'status', 'publish_at', 'created_by', 'updated_by'];
 
@@ -22,6 +23,16 @@ class Page extends Model
     protected function casts(): array
     {
         return ['status' => Status::class, 'publish_at' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        // Moving to the trash must not strand sub-pages or leave the language without its home page.
+        static::deleting(function (self $p): void {
+            if (! $p->isForceDeleting() && ($p->is_home || static::query()->where('parent_id', $p->id)->exists())) {
+                throw new \DomainException('A home page or a page with sub-pages cannot be deleted.');
+            }
+        });
     }
 
     /** NULL in the database means "not home": always a real boolean here. */

@@ -10,10 +10,12 @@ use InvalidArgumentException;
 /** Files attached to a content item, in the owner's order, one of them optionally featured (table media_attachments). */
 trait HasMedia
 {
+    use Cleanup;
+
     public static function bootHasMedia(): void
     {
         // Polymorphic rows have no foreign key to cascade.
-        static::deleted(fn ($m) => $m->attachments()->detach());
+        static::onGone(fn ($m) => $m->attachments()->detach());
     }
 
     public function attachments(): MorphToMany

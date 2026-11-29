@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\{Audited, BelongsToSite};
 use App\Modules\{ModuleRegistry, ModuleType};
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany, HasMany};
 
 /**
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany, HasMany};
  */
 class Module extends Model
 {
-    use Audited, BelongsToSite;
+    use SoftDeletes, Audited, BelongsToSite;
 
     protected $fillable = ['site_id', 'type_key', 'title', 'show_title', 'icons', 'is_enabled', 'show_date', 'record_limit', 'collection_id', 'view_id', 'settings', 'created_by', 'updated_by'];
 

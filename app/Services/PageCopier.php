@@ -36,7 +36,7 @@ final class PageCopier
             $copy->keywords()->sync($source->keywords()->pluck('keywords.id')->all());
 
             $clones = []; // source module id => its clone: a module repeated on the page is cloned ONCE and stays repeated
-            foreach ($source->placements()->with('module')->get() as $placement) {
+            foreach ($source->placements()->with('module')->get()->filter(fn ($p) => $p->module !== null) as $placement) { // a module in the trash is not copied
                 ModulePlacement::create([
                     'page_id' => $copy->id,
                     'part_key' => $placement->part_key,

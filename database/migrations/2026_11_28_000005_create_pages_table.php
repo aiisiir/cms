@@ -36,10 +36,11 @@ return new class extends Migration
             $t->string('slug', 160);
             $t->boolean('is_home')->nullable()->comment('1 = the home page of its language (served at /{lang}); NULL otherwise. Never 0: NULLs may repeat under the unique key, so a language has at most one home page.');
             $t->longText('content')->nullable()->comment('Sanitised HTML from the editor (optional).');
-            $t->enum('status', ['draft', 'published', 'scheduled', 'archived', 'trash'])->default('draft');
+            $t->enum('status', ['draft', 'published', 'scheduled', 'archived'])->default('draft');
             $t->timestamp('publish_at')->nullable()->comment('Used by status=scheduled; cron publishing arrives in 0.0.3.');
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->softDeletes()->comment('Moved to the trash at this time; purged for good (with history) after cms.trash_days.');
             $t->timestamps();
 
             $t->foreign('parent_id')->references('id')->on('pages')->restrictOnDelete();
