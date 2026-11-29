@@ -75,7 +75,7 @@ class IntegrityTest extends TestCase
         $record->categories()->attach(\App\Models\Category::create(['title' => 'c', 'name' => 'c']));
 
         $record->delete();
-        $this->assertDatabaseCount('revisions', 1, 'the trash keeps the history');
+        $this->assertDatabaseCount('revisions', 1); // the trash keeps the history
 
         $record->forceDelete();
 
