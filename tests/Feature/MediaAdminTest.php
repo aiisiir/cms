@@ -85,14 +85,12 @@ class MediaAdminTest extends TestCase
         $r = Record::create(['collection_id' => $c->id, 'name' => 'v1', 'title' => 'One', 'status' => 'published']);
         $r->update(['title' => 'Two']);
 
-        $this->expectExceptionObject(new \LogicException('Revisions cannot be edited.'));
-        try {
-            $this->post("/admin/records/{$r->id}/revisions/1/restore")->assertRedirect();
-            $this->assertSame(['One', 3, 'restored from version 1'], [$r->fresh()->title, $r->revisions()->count(), $r->revisions()->first()->note]);
-            $this->get("/admin/records/{$r->id}/edit")->assertOk()->assertSee('بازگردانی');
-        } finally {
-            $r->revisions()->first()->update(['note' => 'tampered']);
-        }
+        $this->post("/admin/records/{$r->id}/revisions/1/restore")->assertRedirect();
+        $this->assertSame(['One', 3, 'restored from version 1'], [$r->fresh()->title, $r->revisions()->count(), $r->revisions()->first()->note]);
+        $this->get("/admin/records/{$r->id}/edit")->assertOk()->assertSee('بازگردانی');
+
+        $this->expectException(\LogicException::class);
+        $r->revisions()->first()->update(['note' => 'tampered']);
     }
 
     public function test_a_revision_cannot_be_deleted_one_by_one(): void
