@@ -29,6 +29,7 @@ class SecurityHeaders
             "script-src 'self' 'nonce-{$n}'",
             "style-src 'self' 'nonce-{$n}' https:",
             "img-src 'self' data: https:",
+            "media-src 'self'",
             "font-src 'self' data: https:",
             "connect-src 'self'",
             "object-src 'none'",

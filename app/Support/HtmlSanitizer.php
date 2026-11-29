@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Cache;
 final class HtmlSanitizer
 {
     private const ALLOWED = 'p[dir|style],br,strong,b,em,i,u,s,sub,sup,span[dir],ul,ol,li,h2,h3,h4,blockquote,hr,'
-        .'a[href|title|target],img[src|alt|title|width|height],'
+        .'a[href|title|target|download],img[src|alt|title|width|height],'
+        .'video[src|controls|width|height|poster|preload],audio[src|controls|preload],'
         .'table,thead,tbody,tr,th[colspan|rowspan|scope],td[colspan|rowspan]';
 
     private static ?HTMLPurifier $purifier = null;
@@ -55,6 +56,16 @@ final class HtmlSanitizer
         // Absolute URLs of this very site (pasted from the editor's source view) are not "external", otherwise their <img> is stripped on save.
         $config->set('URI.Host', parse_url((string) config('app.url'), PHP_URL_HOST) ?: null);
         $config->set('AutoFormat.RemoveEmpty', true);
+
+        // video/audio are not in HTMLPurifier's HTML 4 set; src/poster are checked like <img src> (no external hosts).
+        $config->set('HTML.DefinitionID', 'cms-media');
+        $config->set('HTML.DefinitionRev', 1);
+        if ($def = $config->maybeGetRawHTMLDefinition()) {
+            $embedded = new \HTMLPurifier_AttrDef_URI(true);
+            $def->addElement('video', 'Inline', 'Empty', 'Common', ['src' => $embedded, 'poster' => $embedded, 'controls' => 'Bool#controls', 'width' => 'Length', 'height' => 'Length', 'preload' => 'Enum#none,metadata,auto']);
+            $def->addElement('audio', 'Inline', 'Empty', 'Common', ['src' => $embedded, 'controls' => 'Bool#controls', 'preload' => 'Enum#none,metadata,auto']);
+            $def->addAttribute('a', 'download', 'Text');
+        }
 
         return self::$purifier = new HTMLPurifier($config);
     }
