@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, ErrorLogController, ModuleAdminController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, TrashController};
+use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, CategoryAdminController, ErrorLogController, ModuleAdminController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, TrashController};
 use App\Http\Controllers\{MediaController, PageController};
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -88,6 +88,15 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{module}/edit', [ModuleAdminController::class, 'edit'])->name('.edit');
             Route::put('{module}', [ModuleAdminController::class, 'update'])->name('.update');
             Route::delete('{module}', [ModuleAdminController::class, 'destroy'])->name('.destroy');
+        });
+
+        Route::middleware('can:categories.manage')->prefix('categories')->whereNumber('category')->name('categories')->group(function (): void {
+            Route::get('/', [CategoryAdminController::class, 'index']);
+            Route::get('create', [CategoryAdminController::class, 'create'])->name('.create');
+            Route::post('/', [CategoryAdminController::class, 'store'])->name('.store');
+            Route::get('{category}/edit', [CategoryAdminController::class, 'edit'])->name('.edit');
+            Route::put('{category}', [CategoryAdminController::class, 'update'])->name('.update');
+            Route::delete('{category}', [CategoryAdminController::class, 'destroy'])->name('.destroy');
         });
 
         Route::middleware('can:pages.manage')->group(function (): void {
