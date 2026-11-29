@@ -138,6 +138,15 @@ class MediaAdminTest extends TestCase
         $this->get('/admin/media?kind=image')->assertDontSee('.pdf');
     }
 
+    public function test_the_editor_picker_lists_files_as_json_with_the_same_filters(): void
+    {
+        $img = MediaStore::store(UploadedFile::fake()->image('cat.png', 10, 10));
+        MediaStore::store(UploadedFile::fake()->create('doc.pdf', 5, 'application/pdf'));
+
+        $this->getJson('/admin/media/picker?kind=image')->assertOk()->assertJsonCount(1)->assertJsonPath('0.url', $img->controllerUrl())->assertJsonPath('0.kind', 'image');
+        $this->getJson('/admin/media/picker')->assertJsonCount(2);
+    }
+
     public function test_collections_are_renamed_freely_but_deleted_only_when_nothing_uses_them(): void
     {
         $c = $this->collection('news');

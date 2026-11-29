@@ -27,6 +27,14 @@ class MediaAdminController extends Controller
         return view('admin.media.index', ['assets' => $query->paginate(40)->withQueryString(), 'maxKb' => config('cms.media.max_kb')]);
     }
 
+    /** JSON for the rich-text editor's "insert from library" dialog: ?kind= & ?q= (same filters as the list), newest first, 40 at most. */
+    public function picker(Request $request): JsonResponse
+    {
+        $query = ListFilter::apply(MediaAsset::query(), $request, ['name', 'title', 'alt', 'original_name'], ['kind' => ['image', 'file', 'video', 'audio']], ['id']);
+
+        return response()->json($query->limit(40)->get()->map(fn (MediaAsset $a) => ['id' => $a->id, 'kind' => $a->kind, 'name' => $a->title ?: $a->name, 'alt' => $a->alt, 'format' => $a->format(), 'url' => $a->controllerUrl(), 'thumb' => $a->kind === 'image' ? $a->controllerUrl().'?w=200&h=200' : null]));
+    }
+
     /** One or many files. Answers JSON for the drag & drop script, a redirect for a plain form post. */
     public function store(Request $request): JsonResponse|RedirectResponse
     {

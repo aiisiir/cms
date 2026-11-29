@@ -30,6 +30,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::middleware('can:media.manage')->prefix('media')->whereNumber('asset')->name('media')->group(function (): void {
             Route::get('/', [MediaAdminController::class, 'index']);
             Route::post('/', [MediaAdminController::class, 'store'])->name('.store');
+            Route::get('picker', [MediaAdminController::class, 'picker'])->name('.picker');
             Route::get('{asset}/edit', [MediaAdminController::class, 'edit'])->name('.edit');
             Route::put('{asset}', [MediaAdminController::class, 'update'])->name('.update');
             Route::delete('{asset}', [MediaAdminController::class, 'destroy'])->name('.destroy');
