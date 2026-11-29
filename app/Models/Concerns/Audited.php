@@ -42,10 +42,4 @@ trait Audited
     {
         return DB::transaction(fn () => parent::delete());
     }
-
-    /** Soft-deleting models: the final purge is also one transaction. */
-    public function forceDelete()
-    {
-        return DB::transaction(fn () => parent::forceDelete());
-    }
 }

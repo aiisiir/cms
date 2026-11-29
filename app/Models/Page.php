@@ -3,9 +3,8 @@
 namespace App\Models;
 
 use App\Enums\Status;
-use App\Models\Concerns\{Audited, BelongsToSite, IsTree, Revisable, SanitizesContent, Taxonomy, Translatable};
+use App\Models\Concerns\{Audited, TrashesAtomically, BelongsToSite, IsTree, Revisable, SanitizesContent, Taxonomy, Translatable};
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
@@ -13,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 /** A page: panel tree node (parent/position), one language, one template, translation group member, revisable. */
 class Page extends Model
 {
-    use SoftDeletes, Audited, BelongsToSite, IsTree, Revisable, SanitizesContent, Taxonomy, Translatable;
+    use TrashesAtomically, Audited, BelongsToSite, IsTree, Revisable, SanitizesContent, Taxonomy, Translatable;
 
     protected $fillable = ['site_id', 'parent_id', 'position', 'language', 'template_id', 'title', 'name', 'slug', 'is_home', 'content', 'status', 'publish_at', 'created_by', 'updated_by'];
 

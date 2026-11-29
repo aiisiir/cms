@@ -5,17 +5,16 @@ namespace App\Models;
 use App\Enums\Status;
 use App\Support\{Jalali, Slug};
 use Carbon\CarbonImmutable;
-use App\Models\Concerns\{Audited, BelongsToSite, HasMedia, Revisable, SanitizesContent, Taxonomy, Translatable};
+use App\Models\Concerns\{Audited, TrashesAtomically, BelongsToSite, HasMedia, Revisable, SanitizesContent, Taxonomy, Translatable};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A content item of a collection. Shown only on pages of the same language and only when published. */
 class Record extends Model
 {
-    use SoftDeletes, Audited, BelongsToSite, HasMedia, Revisable, SanitizesContent, Taxonomy, Translatable;
+    use TrashesAtomically, Audited, BelongsToSite, HasMedia, Revisable, SanitizesContent, Taxonomy, Translatable;
 
     protected $fillable = ['site_id', 'collection_id', 'language', 'title', 'name', 'slug', 'summary', 'content', 'url', 'link_mode', 'icon', 'record_date', 'status', 'publish_at', 'position', 'extra', 'created_by', 'updated_by'];
 
