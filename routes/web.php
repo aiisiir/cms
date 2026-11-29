@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, CategoryAdminController, ErrorLogController, ModuleAdminController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, TrashController};
+use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, CategoryAdminController, ErrorLogController, RoleAdminController, UserAdminController, ModuleAdminController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, TrashController};
 use App\Http\Controllers\{MediaController, PageController};
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -97,6 +97,23 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{category}/edit', [CategoryAdminController::class, 'edit'])->name('.edit');
             Route::put('{category}', [CategoryAdminController::class, 'update'])->name('.update');
             Route::delete('{category}', [CategoryAdminController::class, 'destroy'])->name('.destroy');
+        });
+
+        Route::middleware('can:users.manage')->prefix('users')->whereNumber('user')->name('users')->group(function (): void {
+            Route::get('/', [UserAdminController::class, 'index']);
+            Route::get('create', [UserAdminController::class, 'create'])->name('.create');
+            Route::post('/', [UserAdminController::class, 'store'])->name('.store');
+            Route::get('{user}/edit', [UserAdminController::class, 'edit'])->name('.edit');
+            Route::put('{user}', [UserAdminController::class, 'update'])->name('.update');
+        });
+
+        Route::middleware('can:roles.manage')->prefix('roles')->whereNumber('role')->name('roles')->group(function (): void {
+            Route::get('/', [RoleAdminController::class, 'index']);
+            Route::get('create', [RoleAdminController::class, 'create'])->name('.create');
+            Route::post('/', [RoleAdminController::class, 'store'])->name('.store');
+            Route::get('{role}/edit', [RoleAdminController::class, 'edit'])->name('.edit');
+            Route::put('{role}', [RoleAdminController::class, 'update'])->name('.update');
+            Route::delete('{role}', [RoleAdminController::class, 'destroy'])->name('.destroy');
         });
 
         Route::middleware('can:pages.manage')->group(function (): void {

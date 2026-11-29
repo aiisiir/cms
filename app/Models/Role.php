@@ -28,6 +28,11 @@ class Role extends Model
         return $this->hasMany(RolePermission::class);
     }
 
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->key === self::SUPER_ADMIN;

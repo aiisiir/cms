@@ -26,6 +26,8 @@
     @can('media.manage')<a href="{{ route('admin.media') }}" @class(['is-current' => request()->routeIs('admin.media*')])>رسانه</a>@endcan
     @can('pages.manage')<a href="{{ route('admin.pages') }}" @class(['is-current' => request()->routeIs('admin.pages')])>صفحه‌ها</a>@endcan
     @can('categories.manage')<a href="{{ route('admin.categories') }}" @class(['is-current' => request()->routeIs('admin.categories*')])>دسته‌ها</a>@endcan
+    @can('users.manage')<a href="{{ route('admin.users') }}" @class(['is-current' => request()->routeIs('admin.users*')])>کاربران</a>@endcan
+    @can('roles.manage')<a href="{{ route('admin.roles') }}" @class(['is-current' => request()->routeIs('admin.roles*')])>نقش‌ها</a>@endcan
     @can('modules.manage')<a href="{{ route('admin.modules') }}" @class(['is-current' => request()->routeIs('admin.modules*')])>ماژول‌ها</a>@endcan
     @can('templates.manage')<a href="{{ route('admin.templates') }}" @class(['is-current' => request()->routeIs('admin.templates*')])>قالب‌ها</a>@endcan
     @can('views.manage')<a href="{{ route('admin.views') }}" @class(['is-current' => request()->routeIs('admin.views*')])>نماها</a>@endcan
