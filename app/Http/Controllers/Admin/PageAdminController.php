@@ -31,9 +31,14 @@ class PageAdminController extends Controller
 
             return view('admin.pages.index', ['rows' => $rows, 'locales' => $locales]);
         }
-        $byParent = Page::query()->orderBy('position')->orderBy('id')->get()->groupBy(fn (Page $p) => $p->parent_id ?? 0);
 
-        return view('admin.pages.index', ['rows' => $this->flatten($byParent, 0, 0), 'locales' => $locales]);
+        return view('admin.pages.index', ['rows' => $this->tree(), 'locales' => $locales]);
+    }
+
+    /** All pages as [Page, depth] rows in tree order. */
+    private function tree(): array
+    {
+        return $this->flatten(Page::query()->orderBy('position')->orderBy('id')->get()->groupBy(fn (Page $p) => $p->parent_id ?? 0), 0, 0);
     }
 
     public function create(): View
@@ -98,7 +103,7 @@ class PageAdminController extends Controller
             'categoryOptions' => CategoryOptions::leaves(),
             'categoryIds' => $page->exists ? $page->categories()->pluck('categories.id')->all() : [],
             'keywords' => $page->exists ? $page->keywords()->pluck('word')->implode(', ') : '',
-            'parents' => collect($this->index()->getData()['rows'])->reject(fn ($row) => $row[0]->id === $page->id),
+            'parents' => collect($this->tree())->reject(fn ($row) => $row[0]->id === $page->id),
         ]);
     }
 
