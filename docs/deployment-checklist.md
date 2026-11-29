@@ -17,3 +17,11 @@
 - [ ] صفحه‌ی اصلی هر زبان = صفحه‌ای با slug برابر `home` در همان زبان و وضعیت Published؛ بدون آن `/fa` خطای 404 می‌دهد.
 - [ ] هدر CSP فقط inline با nonce را اجازه می‌دهد؛ اسکریپت خارجی قالب باید از طریق «لینک خارجی قالب» بیاید (nonce می‌گیرد)، نه دستی داخل head بدون `<script>` استاندارد.
 - [ ] بعد از seed: نماهای آماده (`preset-*`) ساخته شده‌اند.
+
+## Trash (زباله‌دان) and scheduler
+- `CMS_TRASH_DAYS` (default 30): how long deleted pages/records/modules stay restorable.
+- The host must run `php artisan schedule:run` every minute (cron); it runs `cms:purge-trash` daily at 03:30 (deletes expired items with their history).
+
+## PHP ini (uploads)
+- `upload_max_filesize` and `post_max_size` must be at least `CMS_MEDIA_MAX_KB` (post_max_size a bit larger); `max_file_uploads` ≥ files per drag-and-drop batch; `memory_limit` must fit the largest image (`max_pixels` × ~5 bytes) while resizing.
+- `CMS_MEDIA_DISK`, `CMS_MEDIA_DELIVERY` (`controller|file`; `file` needs `php artisan storage:link`).
