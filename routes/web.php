@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{DashboardController, LoginController, PageAdminController};
+use App\Http\Controllers\Admin\{DashboardController, LoginController, PageAdminController, PageLayoutController};
 use App\Http\Controllers\{MediaController, PageController};
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -30,6 +30,14 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('pages', [PageAdminController::class, 'store'])->name('pages.store');
             Route::get('pages/{page}/edit', [PageAdminController::class, 'edit'])->whereNumber('page')->name('pages.edit');
             Route::put('pages/{page}', [PageAdminController::class, 'update'])->whereNumber('page')->name('pages.update');
+
+            Route::prefix('pages/{page}/layout')->whereNumber(['page', 'placement'])->name('pages.layout')->group(function (): void {
+                Route::get('/', [PageLayoutController::class, 'show']);
+                Route::post('/', [PageLayoutController::class, 'store'])->name('.store');
+                Route::put('/', [PageLayoutController::class, 'reorder'])->name('.reorder');
+                Route::delete('{placement}', [PageLayoutController::class, 'destroy'])->name('.destroy');
+                Route::post('{placement}/move', [PageLayoutController::class, 'move'])->name('.move');
+            });
         });
     });
 });

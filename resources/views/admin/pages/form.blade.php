@@ -71,6 +71,7 @@
 
   <div class="adm-actions">
     <button type="submit" class="adm-btn">ذخیره</button>
+    @if ($page->exists)<a href="{{ route('admin.pages.layout', $page) }}">چیدمان ماژول‌ها</a>@endif
     <a href="{{ route('admin.pages') }}">بازگشت به فهرست</a>
   </div>
 </form>

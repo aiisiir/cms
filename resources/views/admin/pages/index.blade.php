@@ -10,7 +10,7 @@
 <p><a class="adm-btn" href="{{ route('admin.pages.create') }}">صفحهٔ جدید</a></p>
 @php($status = ['draft' => 'پیش‌نویس', 'published' => 'منتشرشده', 'scheduled' => 'زمان‌بندی‌شده', 'archived' => 'بایگانی', 'trash' => 'زباله‌دان'])
 <table class="adm-table">
-  <thead><tr><th>عنوان</th><th>نشانی</th><th>زبان</th><th>وضعیت</th></tr></thead>
+  <thead><tr><th>عنوان</th><th>نشانی</th><th>زبان</th><th>وضعیت</th><th></th></tr></thead>
   <tbody>
   @forelse ($rows as [$page, $depth])
     <tr>
@@ -18,9 +18,10 @@
       <td dir="ltr">/{{ $page->language }}/{{ $page->slug }}</td>
       <td>{{ $page->language }}</td>
       <td><span class="adm-badge adm-badge-{{ $page->status->value }}">{{ $status[$page->status->value] }}</span></td>
+      <td><a href="{{ route('admin.pages.layout', $page) }}">چیدمان</a></td>
     </tr>
   @empty
-    <tr><td colspan="4">هنوز صفحه‌ای ساخته نشده است.</td></tr>
+    <tr><td colspan="5">هنوز صفحه‌ای ساخته نشده است.</td></tr>
   @endforelse
   </tbody>
 </table>
