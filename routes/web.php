@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, ErrorLogController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, TrashController};
+use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, ErrorLogController, ModuleAdminController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, TrashController};
 use App\Http\Controllers\{MediaController, PageController};
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -79,6 +79,15 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('{view}/duplicate', [ViewAdminController::class, 'duplicate'])->name('.duplicate');
             Route::get('{view}/preview', [ViewAdminController::class, 'preview'])->name('.preview');
             Route::post('{view}/revisions/{version}/restore', [ViewAdminController::class, 'restore'])->whereNumber('version')->name('.restore');
+        });
+
+        Route::middleware('can:modules.manage')->prefix('modules')->whereNumber('module')->name('modules')->group(function (): void {
+            Route::get('/', [ModuleAdminController::class, 'index']);
+            Route::get('create', [ModuleAdminController::class, 'create'])->name('.create');
+            Route::post('/', [ModuleAdminController::class, 'store'])->name('.store');
+            Route::get('{module}/edit', [ModuleAdminController::class, 'edit'])->name('.edit');
+            Route::put('{module}', [ModuleAdminController::class, 'update'])->name('.update');
+            Route::delete('{module}', [ModuleAdminController::class, 'destroy'])->name('.destroy');
         });
 
         Route::middleware('can:pages.manage')->group(function (): void {

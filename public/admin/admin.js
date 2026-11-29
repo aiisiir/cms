@@ -24,11 +24,20 @@ document.querySelectorAll('[data-picker]').forEach((box) => {
   drawChips();
 });
 
-/* - [data-copy]: copies the given text (e.g. a module shortcode) to the clipboard. */
+/* - [data-copy]: copies the given text (e.g. a module shortcode). navigator.clipboard needs https/localhost, so
+     where it is missing or refuses, the old execCommand('copy') on a temporary textarea is tried. */
+const copyText = async (text) => {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through to execCommand */ }
+  const box = document.createElement('textarea');
+  box.value = text;
+  document.body.appendChild(box);
+  box.select();
+  try { return document.execCommand('copy'); } catch { return false; } finally { box.remove(); }
+};
 document.querySelectorAll('[data-copy]').forEach((button) => {
   button.addEventListener('click', async () => {
     const label = button.textContent;
-    try { await navigator.clipboard.writeText(button.dataset.copy); button.textContent = 'کپی شد ✓'; } catch { button.textContent = 'کپی نشد'; }
+    button.textContent = (await copyText(button.dataset.copy)) ? 'کپی شد ✓' : 'کپی نشد';
     setTimeout(() => { button.textContent = label; }, 1500);
   });
 });
