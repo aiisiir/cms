@@ -24,4 +24,17 @@ final class RevisionList
             'changed' => isset($revisions[$i + 1]) ? array_keys($r->diff($revisions[$i + 1])) : [],
         ])->all();
     }
+
+    /** An old version as form input (what the edit form shows via old()), dates in the display timezone. Used when a restore hits a taken slug. */
+    public static function formInput(Model $subject, int $version): array
+    {
+        $data = $subject->revisions()->reorder()->where('version_no', $version)->firstOrFail()->data;
+        foreach (['record_date', 'publish_at'] as $field) {
+            if (! empty($data[$field])) {
+                $data[$field] = \Illuminate\Support\Carbon::parse($data[$field])->setTimezone(config('cms.display_timezone'))->format('Y-m-d\TH:i');
+            }
+        }
+
+        return $data;
+    }
 }

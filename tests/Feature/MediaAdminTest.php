@@ -53,13 +53,17 @@ class MediaAdminTest extends TestCase
     public function test_a_used_file_is_refused_unless_deleted_everywhere_on_purpose(): void
     {
         $a = MediaStore::store(UploadedFile::fake()->image('a.png', 10, 10));
-        $r = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n']);
+        $r = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n', 'title' => 'Uses it']);
         $r->syncAttachments([$a->id]);
 
         $this->delete("/admin/media/{$a->id}")->assertSessionHasErrors('delete');
+        $this->get("/admin/media/{$a->id}/edit")->assertSee('Uses it');
         $this->assertNotNull(MediaAsset::find($a->id));
 
-        $this->delete("/admin/media/{$a->id}/everywhere")->assertRedirect('/admin/media');
+        $this->delete("/admin/media/{$a->id}/everywhere")->assertSessionHasErrors('confirm');
+        $this->assertNotNull(MediaAsset::find($a->id));
+
+        $this->delete("/admin/media/{$a->id}/everywhere", ['confirm' => 1])->assertRedirect('/admin/media');
         $this->assertNull(MediaAsset::find($a->id));
         $this->assertSame(0, $r->attachments()->count());
     }
@@ -99,6 +103,20 @@ class MediaAdminTest extends TestCase
 
         $this->expectException(\LogicException::class);
         $r->revisions()->first()->delete();
+    }
+
+    public function test_restoring_a_version_whose_slug_is_taken_opens_the_form_filled_with_it_and_asks_for_a_new_slug(): void
+    {
+        $c = $this->collection()->id;
+        $r = Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'Old title', 'slug' => 'old-slug']);
+        $r->update(['title' => 'New title', 'slug' => 'new-slug']);
+        Record::create(['collection_id' => $c, 'name' => 'other', 'slug' => 'old-slug']);
+
+        $this->post("/admin/records/{$r->id}/revisions/1/restore")
+            ->assertRedirect("/admin/records/{$r->id}/edit")
+            ->assertSessionHasErrors('slug')
+            ->assertSessionHasInput('title', 'Old title');
+        $this->assertSame('New title', $r->fresh()->title);
     }
 
     public function test_collections_are_renamed_freely_but_deleted_only_when_nothing_uses_them(): void

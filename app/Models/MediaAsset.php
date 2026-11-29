@@ -18,7 +18,7 @@ class MediaAsset extends Model
         // A file that content still uses is never deleted by accident; see deleteEverywhere().
         static::deleting(function (self $m): void {
             if (($used = $m->usageCount()) > 0) {
-                throw new \DomainException("This file is attached to {$used} item(s); detach it first or use deleteEverywhere().");
+                throw new \DomainException("This file is attached to {$used} item(s): ".$m->usages()->map(fn ($r) => $r->title ?: $r->name)->implode(', ').'. Detach it first or use deleteEverywhere().');
             }
         });
 
@@ -33,6 +33,14 @@ class MediaAsset extends Model
     public function usageCount(): int
     {
         return DB::table('media_attachments')->where('media_id', $this->id)->count();
+    }
+
+    /** The records this file is attached to (trashed ones included: they still hold it). Max 50 shown. */
+    public function usages(): \Illuminate\Support\Collection
+    {
+        $ids = DB::table('media_attachments')->where('media_id', $this->id)->where('subject_type', 'record')->limit(50)->pluck('subject_id');
+
+        return Record::withTrashed()->whereKey($ids)->get();
     }
 
     /** The deliberate way to delete a used file: its attachments are removed in the same transaction. */

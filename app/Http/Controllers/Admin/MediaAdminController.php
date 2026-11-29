@@ -57,6 +57,7 @@ class MediaAdminController extends Controller
             'asset' => $asset,
             'locales' => Locale::query()->where('site_id', Site::defaultId())->orderBy('code')->get(),
             'usage' => $asset->usageCount(),
+            'users' => $asset->usages(),
         ]);
     }
 
@@ -80,15 +81,16 @@ class MediaAdminController extends Controller
         try {
             $asset->delete();
         } catch (\DomainException $e) {
-            return back()->withErrors(['delete' => $e->getMessage()]);
+            return back()->withErrors(['delete' => 'حذف نشد: این فایل به این موردها پیوست است — '.$asset->usages()->map(fn ($r) => $r->title ?: $r->name)->implode('، ').'.']);
         }
 
         return redirect()->route('admin.media')->with('status', 'فایل حذف شد.');
     }
 
     /** Explicit: takes the file off every item that uses it, then deletes it. */
-    public function destroyEverywhere(MediaAsset $asset): RedirectResponse
+    public function destroyEverywhere(Request $request, MediaAsset $asset): RedirectResponse
     {
+        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'برای حذف از همه‌جا باید تأیید را بزنید.']);
         $asset->deleteEverywhere();
 
         return redirect()->route('admin.media')->with('status', 'فایل از همه‌جا برداشته و حذف شد.');

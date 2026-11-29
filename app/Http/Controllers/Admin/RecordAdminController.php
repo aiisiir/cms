@@ -58,7 +58,7 @@ class RecordAdminController extends Controller
         try {
             $record->restoreRevision($version);
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['revision' => 'این نسخه بازگردانده نشد: نشانی (slug) آن اکنون برای رکورد دیگری است.']);
+            return redirect()->route('admin.records.edit', $record)->withInput(\App\Admin\RevisionList::formInput($record, $version))->withErrors(['slug' => "برای بازگرداندن نسخهٔ {$version}، نشانی (slug) را تغییر دهید: نشانی قدیمی اکنون برای رکورد دیگری است. فرم با اطلاعات آن نسخه پر شده؛ اصلاح و ذخیره کنید."]);
         }
 
         return redirect()->route('admin.records.edit', $record)->with('status', "نسخهٔ {$version} بازگردانده شد (یک نسخهٔ جدید ساخته شد).");

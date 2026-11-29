@@ -73,7 +73,7 @@ class PageAdminController extends Controller
         try {
             $page->restoreRevision($version);
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['revision' => 'این نسخه بازگردانده نشد: نشانی (slug) آن اکنون برای صفحهٔ دیگری است.']);
+            return redirect()->route('admin.pages.edit', $page)->withInput(\App\Admin\RevisionList::formInput($page, $version))->withErrors(['slug' => "برای بازگرداندن نسخهٔ {$version}، نشانی (slug) را تغییر دهید: نشانی قدیمی اکنون برای صفحه دیگری است. فرم با اطلاعات آن نسخه پر شده؛ اصلاح و ذخیره کنید."]);
         }
 
         return redirect()->route('admin.pages.edit', $page)->with('status', "نسخهٔ {$version} بازگردانده شد (یک نسخهٔ جدید ساخته شد).");

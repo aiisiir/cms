@@ -2,7 +2,7 @@
     One file: preview, technical facts, texts, delete.
 
     Called by : App\Http\Controllers\Admin\MediaAdminController::edit()
-    Extends   : admin.layout.  Data: asset, locales, usage (how many items use it).
+    Extends   : admin.layout.  Data: asset, locales, usage (how many items use it), users (those records).
     Posts to  : admin.media.update / .destroy / .everywhere.
 --}}
 @extends('admin.layout')
@@ -54,8 +54,12 @@
   @if ($usage === 0)
     <form method="post" action="{{ route('admin.media.destroy', $asset) }}">@csrf @method('DELETE')<button type="submit" class="adm-btn adm-btn-danger">حذف فایل</button></form>
   @else
-    <p>این فایل به {{ $usage }} مورد پیوست است. حذف عادی انجام نمی‌شود تا لینک شکسته نماند.</p>
-    <form method="post" action="{{ route('admin.media.everywhere', $asset) }}">@csrf @method('DELETE')<button type="submit" class="adm-btn adm-btn-danger">برداشتن از همه و حذف</button></form>
+    <p>این فایل به {{ $usage }} مورد پیوست است و حذف عادی انجام نمی‌شود تا لینک شکسته نماند:</p>
+    <ul>@foreach ($users as $r)<li>@if ($r->trashed()){{ $r->title ?: $r->name }} (در زباله‌دان)@else<a href="{{ route('admin.records.edit', $r) }}">{{ $r->title ?: $r->name }}</a>@endif</li>@endforeach</ul>
+    @error('confirm')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
+    <form method="post" action="{{ route('admin.media.everywhere', $asset) }}">@csrf @method('DELETE')
+      <label><input type="checkbox" name="confirm" value="1"> می‌دانم که فایل از همهٔ موردهای بالا برداشته و برای همیشه حذف می‌شود.</label>
+      <button type="submit" class="adm-btn adm-btn-danger">برداشتن از همه و حذف</button></form>
   @endif
 </details>
 @endsection
