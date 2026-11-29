@@ -25,3 +25,6 @@
 ## PHP ini (uploads)
 - `upload_max_filesize` and `post_max_size` must be at least `CMS_MEDIA_MAX_KB` (post_max_size a bit larger); `max_file_uploads` ≥ files per drag-and-drop batch; `memory_limit` must fit the largest image (`max_pixels` × ~5 bytes) while resizing.
 - `CMS_MEDIA_DISK`, `CMS_MEDIA_DELIVERY` (`controller|file`; `file` needs `php artisan storage:link`).
+
+## Rich-text editor (Jodit)
+- Not vendored yet: put `jodit.min.js` and `jodit.min.css` (Jodit 4.x, MIT) in `public/admin/vendor/jodit/` (e.g. `npm i jodit`, copy from `node_modules/jodit/es2021/`). The CSP needs no change (same-origin files).
