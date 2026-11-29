@@ -1,0 +1,61 @@
+{{--
+    One file: preview, technical facts, texts, delete.
+
+    Called by : App\Http\Controllers\Admin\MediaAdminController::edit()
+    Extends   : admin.layout.  Data: asset, locales, usage (how many items use it).
+    Posts to  : admin.media.update / .destroy / .everywhere.
+--}}
+@extends('admin.layout')
+@section('title', $asset->title ?: $asset->name)
+@section('content')
+@if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
+@error('delete')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
+
+<div class="adm-card">
+  @if ($asset->kind === 'image')<img src="{{ $asset->controllerUrl() }}?w=600" alt="{{ $asset->alt }}" class="adm-preview">@endif
+  <dl class="adm-facts" dir="ltr">
+    <dt>url</dt><dd>{{ $asset->url() }}</dd>
+    <dt>type / mime / format</dt><dd>{{ $asset->kind }} / {{ $asset->mime }} / {{ $asset->format() }}</dd>
+    <dt>size</dt><dd>{{ number_format($asset->size) }} bytes</dd>
+    @if ($asset->width)<dt>dimension</dt><dd>{{ $asset->width }} x {{ $asset->height }}</dd>@endif
+    <dt>original name</dt><dd>{{ $asset->original_name }}</dd>
+    <dt>used by</dt><dd>{{ $usage }}</dd>
+  </dl>
+</div>
+
+<form method="post" action="{{ route('admin.media.update', $asset) }}" class="adm-card adm-form">
+  @csrf @method('PUT')
+  <label class="adm-field">نام (اجباری)
+    <input name="name" value="{{ old('name', $asset->name) }}" required maxlength="160">
+    @error('name')<span class="adm-error">{{ $message }}</span>@enderror
+  </label>
+  <label class="adm-field">عنوان (اختیاری)
+    <input name="title" value="{{ old('title', $asset->title) }}" maxlength="255">
+  </label>
+  <label class="adm-field">متن جایگزین (alt، برای تصویر)
+    <input name="alt" value="{{ old('alt', $asset->alt) }}" maxlength="255">
+  </label>
+  <label class="adm-field">توضیح
+    <textarea name="summary" rows="3">{{ old('summary', $asset->summary) }}</textarea>
+  </label>
+  @if (in_array($asset->kind, ['video', 'audio'], true))
+  <label class="adm-field">مدت (ثانیه)
+    <input type="number" name="duration" min="0" value="{{ old('duration', $asset->duration) }}" dir="ltr">
+  </label>
+  @endif
+  <label class="adm-field">زبان
+    <select name="language" required>@foreach ($locales as $locale)<option value="{{ $locale->code }}" @selected(old('language', $asset->language) === $locale->code)>{{ $locale->name }}</option>@endforeach</select>
+  </label>
+  <div class="adm-actions"><button type="submit" class="adm-btn">ذخیره</button> <a href="{{ route('admin.media') }}">بازگشت</a></div>
+</form>
+
+<details class="adm-card">
+  <summary>حذف فایل</summary>
+  @if ($usage === 0)
+    <form method="post" action="{{ route('admin.media.destroy', $asset) }}">@csrf @method('DELETE')<button type="submit" class="adm-btn adm-btn-danger">حذف فایل</button></form>
+  @else
+    <p>این فایل به {{ $usage }} مورد پیوست است. حذف عادی انجام نمی‌شود تا لینک شکسته نماند.</p>
+    <form method="post" action="{{ route('admin.media.everywhere', $asset) }}">@csrf @method('DELETE')<button type="submit" class="adm-btn adm-btn-danger">برداشتن از همه و حذف</button></form>
+  @endif
+</details>
+@endsection

@@ -23,6 +23,7 @@
   <nav class="adm-nav" aria-label="منوی اصلی">
     <a href="{{ route('admin.dashboard') }}" @class(['is-current' => request()->routeIs('admin.dashboard')])>پیشخوان</a>
     @can('records.manage')<a href="{{ route('admin.collections') }}" @class(['is-current' => request()->routeIs('admin.collections', 'admin.records*')])>رکوردها</a>@endcan
+    @can('media.manage')<a href="{{ route('admin.media') }}" @class(['is-current' => request()->routeIs('admin.media*')])>رسانه</a>@endcan
     @can('pages.manage')<a href="{{ route('admin.pages') }}" @class(['is-current' => request()->routeIs('admin.pages')])>صفحه‌ها</a>@endcan
   </nav>
   <form method="post" action="{{ route('admin.logout') }}" class="adm-user">

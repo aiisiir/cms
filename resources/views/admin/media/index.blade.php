@@ -1,0 +1,51 @@
+{{--
+    Media library: upload area (drag & drop) and the grid of files.
+
+    Called by : App\Http\Controllers\Admin\MediaAdminController::index()
+    Extends   : admin.layout.  Data: assets (paginator), kind (filter or null), maxKb.
+    Posts to  : admin.media.store.  Links to: admin.media.edit.
+    JS        : public/admin/admin.js [data-dropzone] uploads dropped files with fetch (JSON) and reloads;
+                without JS the file input + button below work as a normal form.
+    Thumbnails: /media/{id}/{file}?w=200&h=200 (MediaController resizes and caches).
+--}}
+@extends('admin.layout')
+@section('title', 'رسانه')
+@section('content')
+@if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
+@error('upload')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
+@error('files')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
+@error('files.*')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
+
+<form method="post" action="{{ route('admin.media.store') }}" enctype="multipart/form-data" class="adm-card adm-dropzone" data-dropzone>
+  @csrf
+  <p>فایل‌ها را اینجا بکشید و رها کنید، یا انتخاب کنید (حداکثر {{ number_format($maxKb) }} کیلوبایت برای هر فایل، ۲۰ فایل در هر بار).</p>
+  <input type="file" name="files[]" multiple required>
+  <button type="submit" class="adm-btn">بارگذاری</button>
+  <p class="adm-dropzone-status" data-dropzone-status role="status"></p>
+</form>
+
+<p class="adm-actions">
+  <a href="{{ route('admin.media') }}">همه</a>
+  @foreach (['image' => 'تصویر', 'file' => 'سند', 'video' => 'ویدیو', 'audio' => 'صوت'] as $k => $label)
+    <a href="{{ route('admin.media', ['kind' => $k]) }}" @class(['is-current' => $kind === $k])>{{ $label }}</a>
+  @endforeach
+</p>
+
+<ul class="adm-grid">
+  @forelse ($assets as $asset)
+    <li class="adm-card adm-tile">
+      <a href="{{ route('admin.media.edit', $asset) }}">
+        @if ($asset->kind === 'image')
+          <img src="{{ $asset->controllerUrl() }}?w=200&amp;h=200" alt="{{ $asset->alt }}" loading="lazy" width="200" height="200">
+        @else
+          <span class="adm-tile-type" dir="ltr">.{{ $asset->format() }}</span>
+        @endif
+        <span class="adm-tile-name">{{ $asset->title ?: $asset->name }}</span>
+      </a>
+    </li>
+  @empty
+    <li>هنوز فایلی نیست.</li>
+  @endforelse
+</ul>
+{{ $assets->links() }}
+@endsection

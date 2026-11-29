@@ -3,8 +3,8 @@
 
     Called by : App\Http\Controllers\Admin\RecordAdminController::create() and edit()
     Posts to  : admin.records.store (new) or admin.records.update (existing); delete goes to admin.records.destroy.
-    Extends   : admin.layout.  Data: collection, record, locales, categoryOptions, categoryIds, keywords, recordDate, publishAt.
-    Calls     : components/admin/picker (categories).  The textareas are escaped; the model sanitises content on save.
+    Extends   : admin.layout.  Data: collection, record, locales, categoryOptions, categoryIds, mediaOptions, attachmentIds, featuredId, keywords, recordDate, publishAt, revisions.
+    Calls     : admin/partials/revisions; components/admin/picker (categories).  The textareas are escaped; the model sanitises content on save.
 --}}
 @extends('admin.layout')
 @section('title', $record->exists ? 'ویرایش رکورد' : 'رکورد جدید در '.$collection->title)
@@ -35,7 +35,7 @@
     @error('summary')<span class="adm-error">{{ $message }}</span>@enderror
   </label>
   <label class="adm-field">محتوا
-    <textarea name="content" rows="8">{{ old('content', $record->content) }}</textarea>
+    <textarea name="content" rows="8" data-richtext>{{ old('content', $record->content) }}</textarea>
   </label>
   <label class="adm-field">با کلیک کجا برود؟
     <select name="link_mode">
@@ -67,6 +67,14 @@
   </label>
   <x-admin.picker name="categories" label="دسته‌بندی‌ها (فقط دسته‌های انتهایی)" :options="$categoryOptions" :selected="old('categories', $categoryIds)" />
   @error('categories')<span class="adm-error">{{ $message }}</span>@enderror
+  <x-admin.picker name="attachments" label="پیوست‌ها (تصویر، سند، ویدیو، صوت)" :options="$mediaOptions" :selected="old('attachments', $attachmentIds)" />
+  <label class="adm-field">تصویر شاخص (یکی از تصویرهای پیوست‌شده؛ خودکار انتخاب نمی‌شود)
+    <select name="featured_id">
+      <option value="">— بدون تصویر شاخص —</option>
+      @foreach ($mediaOptions as $option)@if ($option['image'])<option value="{{ $option['id'] }}" @selected((int) old('featured_id', $featuredId) === $option['id'])>{{ $option['label'] }}</option>@endif @endforeach
+    </select>
+    @error('featured_id')<span class="adm-error">{{ $message }}</span>@enderror
+  </label>
   <label class="adm-field">کلمات کلیدی (با ویرگول جدا کنید)
     <input name="keywords" value="{{ old('keywords', $keywords) }}" maxlength="1000">
   </label>
@@ -78,6 +86,7 @@
 </form>
 
 @if ($record->exists)
+@include('admin.partials.revisions', ['revisions' => $revisions, 'restoreRoute' => 'admin.records.restore', 'item' => $record])
 <details class="adm-card">
   <summary>حذف رکورد</summary>
   <form method="post" action="{{ route('admin.records.destroy', $record) }}">

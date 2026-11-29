@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Admin\CategoryOptions;
+use App\Admin\{CategoryOptions, RevisionList};
+use Illuminate\Database\UniqueConstraintViolationException;
 use App\Http\Controllers\Controller;
-use App\Models\{Collection, Locale, Record, Site};
+use App\Models\{Collection, Locale, MediaAsset, Record, Site};
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, DB};
@@ -51,6 +52,18 @@ class RecordAdminController extends Controller
         return redirect()->route('admin.records.edit', $record)->with('status', 'ذخیره شد.');
     }
 
+    /** Writes an old version back; that creates a NEW version. Refused when the old slug now belongs to another record. */
+    public function restore(Record $record, int $version): RedirectResponse
+    {
+        try {
+            $record->restoreRevision($version);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['revision' => 'این نسخه بازگردانده نشد: نشانی (slug) آن اکنون برای رکورد دیگری است.']);
+        }
+
+        return redirect()->route('admin.records.edit', $record)->with('status', "نسخهٔ {$version} بازگردانده شد (یک نسخهٔ جدید ساخته شد).");
+    }
+
     public function destroy(Record $record): RedirectResponse
     {
         $collection = $record->collection_id;
@@ -64,10 +77,15 @@ class RecordAdminController extends Controller
         $tz = config('cms.display_timezone');
 
         return view('admin.records.form', [
+            'revisions' => $record->exists ? RevisionList::for($record) : [],
             'collection' => $collection,
             'record' => $record,
             'locales' => Locale::query()->where('site_id', Site::defaultId())->orderBy('code')->get(),
             'categoryOptions' => CategoryOptions::leaves($collection->id),
+            // shortcut: the 300 newest files are offered; a searchable server-side picker comes when libraries grow.
+            'mediaOptions' => MediaAsset::query()->orderByDesc('id')->limit(300)->get(['id', 'name', 'title', 'kind', 'path'])->map(fn ($m) => ['id' => $m->id, 'label' => ($m->title ?: $m->name).' ('.$m->format().')', 'image' => $m->kind === 'image'])->all(),
+            'attachmentIds' => $record->exists ? $record->attachments()->pluck('media_assets.id')->all() : [],
+            'featuredId' => $record->exists ? $record->attachments()->wherePivot('is_featured', true)->value('media_assets.id') : null,
             'categoryIds' => $record->exists ? $record->categories()->pluck('categories.id')->all() : [],
             'keywords' => $record->exists ? $record->keywords()->pluck('word')->implode(', ') : '',
             'recordDate' => $record->record_date?->setTimezone($tz)->format(self::FIELD_FORMAT),
@@ -95,8 +113,11 @@ class RecordAdminController extends Controller
             'categories' => ['nullable', 'array'],
             'categories.*' => ['integer', 'exists:categories,id'],
             'keywords' => ['nullable', 'string', 'max:1000'],
+            'attachments' => ['nullable', 'array'],
+            'attachments.*' => ['integer', 'exists:media_assets,id'],
+            'featured_id' => ['nullable', 'integer'],
         ]);
-        $data += ['title' => null, 'slug' => null, 'summary' => null, 'content' => null, 'url' => null, 'icon' => null, 'record_date' => null, 'publish_at' => null, 'categories' => [], 'keywords' => null];
+        $data += ['title' => null, 'slug' => null, 'summary' => null, 'content' => null, 'url' => null, 'icon' => null, 'record_date' => null, 'publish_at' => null, 'categories' => [], 'keywords' => null, 'attachments' => [], 'featured_id' => null];
 
         $tz = config('cms.display_timezone');
         foreach (['record_date', 'publish_at'] as $field) {
@@ -106,7 +127,7 @@ class RecordAdminController extends Controller
         $data['slug'] ?: $data['slug'] = $record->slug; // empty on edit keeps the published URL; on create the model makes one
 
         return DB::transaction(function () use ($data, $record, $collection, $isNew): Record {
-            $record->fill(collect($data)->except(['categories', 'keywords', 'record_date'])->all() + ['collection_id' => $collection->id, 'updated_by' => Auth::id()] + ($isNew ? ['created_by' => Auth::id()] : []));
+            $record->fill(collect($data)->except(['categories', 'keywords', 'record_date', 'attachments', 'featured_id'])->all() + ['collection_id' => $collection->id, 'updated_by' => Auth::id()] + ($isNew ? ['created_by' => Auth::id()] : []));
             $data['record_date'] !== null && $record->record_date = $data['record_date']; // empty = keep (the model sets "now" for a new record)
             $record->save();
 
@@ -116,6 +137,12 @@ class RecordAdminController extends Controller
                 throw ValidationException::withMessages(['categories' => 'فقط دسته‌های انتهایی (برگ) قابل انتخاب‌اند.']);
             }
             $record->syncKeywords(preg_split('/[,،\n]+/u', (string) $data['keywords']) ?: []);
+
+            try {
+                $record->syncAttachments($data['attachments'], $data['featured_id'] ? (int) $data['featured_id'] : null);
+            } catch (\InvalidArgumentException $e) {
+                throw ValidationException::withMessages(['featured_id' => 'تصویر شاخص باید یکی از تصویرهای پیوست‌شده باشد.']);
+            }
 
             return $record;
         });

@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, LoginController, PageAdminController, PageLayoutController, RecordAdminController};
+use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController};
 use App\Http\Controllers\{MediaController, PageController};
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -24,15 +24,28 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware('auth')->group(function (): void {
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
         Route::get('/', DashboardController::class)->name('dashboard');
+        Route::middleware('can:media.manage')->prefix('media')->whereNumber('asset')->name('media')->group(function (): void {
+            Route::get('/', [MediaAdminController::class, 'index']);
+            Route::post('/', [MediaAdminController::class, 'store'])->name('.store');
+            Route::get('{asset}/edit', [MediaAdminController::class, 'edit'])->name('.edit');
+            Route::put('{asset}', [MediaAdminController::class, 'update'])->name('.update');
+            Route::delete('{asset}', [MediaAdminController::class, 'destroy'])->name('.destroy');
+            Route::delete('{asset}/everywhere', [MediaAdminController::class, 'destroyEverywhere'])->name('.everywhere');
+        });
+
         Route::middleware('can:records.manage')->group(function (): void {
             Route::get('collections', [CollectionAdminController::class, 'index'])->name('collections');
             Route::post('collections', [CollectionAdminController::class, 'store'])->name('collections.store');
+            Route::get('collections/{collection}/edit', [CollectionAdminController::class, 'edit'])->whereNumber('collection')->name('collections.edit');
+            Route::put('collections/{collection}', [CollectionAdminController::class, 'update'])->whereNumber('collection')->name('collections.update');
+            Route::delete('collections/{collection}', [CollectionAdminController::class, 'destroy'])->whereNumber('collection')->name('collections.destroy');
             Route::get('collections/{collection}/records', [RecordAdminController::class, 'index'])->whereNumber('collection')->name('records');
             Route::get('collections/{collection}/records/create', [RecordAdminController::class, 'create'])->whereNumber('collection')->name('records.create');
             Route::post('collections/{collection}/records', [RecordAdminController::class, 'store'])->whereNumber('collection')->name('records.store');
             Route::get('records/{record}/edit', [RecordAdminController::class, 'edit'])->whereNumber('record')->name('records.edit');
             Route::put('records/{record}', [RecordAdminController::class, 'update'])->whereNumber('record')->name('records.update');
             Route::delete('records/{record}', [RecordAdminController::class, 'destroy'])->whereNumber('record')->name('records.destroy');
+            Route::post('records/{record}/revisions/{version}/restore', [RecordAdminController::class, 'restore'])->whereNumber(['record', 'version'])->name('records.restore');
         });
 
         Route::middleware('can:pages.manage')->group(function (): void {
@@ -41,6 +54,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('pages', [PageAdminController::class, 'store'])->name('pages.store');
             Route::get('pages/{page}/edit', [PageAdminController::class, 'edit'])->whereNumber('page')->name('pages.edit');
             Route::put('pages/{page}', [PageAdminController::class, 'update'])->whereNumber('page')->name('pages.update');
+            Route::post('pages/{page}/revisions/{version}/restore', [PageAdminController::class, 'restore'])->whereNumber(['page', 'version'])->name('pages.restore');
 
             Route::prefix('pages/{page}/layout')->whereNumber(['page', 'placement'])->name('pages.layout')->group(function (): void {
                 Route::get('/', [PageLayoutController::class, 'show']);

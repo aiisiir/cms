@@ -43,8 +43,12 @@ trait Revisable
         return $this->morphMany(Revision::class, 'subject')->orderByDesc('version_no');
     }
 
+    /** Set only while restoreRevision() saves, so the version it creates says where it came from. */
+    private ?string $pendingRevisionNote = null;
+
     public function snapshot(?string $note = null): Revision
     {
+        $note ??= $this->pendingRevisionNote;
         return Revision::create([
             'subject_type' => $this->getMorphClass(),
             'subject_id' => $this->getKey(),
@@ -59,6 +63,11 @@ trait Revisable
     public function restoreRevision(int $versionNo): void
     {
         $revision = $this->revisions()->reorder()->where('version_no', $versionNo)->firstOrFail();
-        $this->forceFill($revision->data)->save();
+        $this->pendingRevisionNote = "restored from version {$versionNo}";
+        try {
+            $this->forceFill($revision->data)->save();
+        } finally {
+            $this->pendingRevisionNote = null;
+        }
     }
 }

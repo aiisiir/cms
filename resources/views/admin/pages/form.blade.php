@@ -4,7 +4,7 @@
     Called by : App\Http\Controllers\Admin\PageAdminController::create() and edit()
     Posts to  : admin.pages.store (new) or admin.pages.update (existing)
     Extends   : admin.layout.  Data: page, locales, templates, parents (list of [Page, depth]), categoryOptions, categoryIds, keywords.
-    Calls     : components/admin/picker (searchable multiple choice).
+    Calls     : admin/partials/revisions; components/admin/picker (searchable multiple choice).
     Notes     : a single select is used for every choice here (never a multiple select). The form never prints the
                 page content as raw HTML; the textarea is escaped, and the model sanitises the content on save.
 --}}
@@ -62,7 +62,7 @@
     <input name="keywords" value="{{ old('keywords', $keywords) }}" maxlength="1000">
   </label>
   <label class="adm-field">محتوا (اختیاری)
-    <textarea name="content" rows="8">{{ old('content', $page->content) }}</textarea>
+    <textarea name="content" rows="8" data-richtext>{{ old('content', $page->content) }}</textarea>
     @error('content')<span class="adm-error">{{ $message }}</span>@enderror
   </label>
   <label class="adm-check">
@@ -75,4 +75,6 @@
     <a href="{{ route('admin.pages') }}">بازگشت به فهرست</a>
   </div>
 </form>
+
+@if ($page->exists)@include('admin.partials.revisions', ['revisions' => $revisions, 'restoreRoute' => 'admin.pages.restore', 'item' => $page])@endif
 @endsection

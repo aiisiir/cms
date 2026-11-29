@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\{Collection, Site};
+use App\Models\{Collection, Module, Site};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -11,7 +11,9 @@ use Illuminate\View\View;
 /**
  * Collections: the named lists records live in (News, Footer links, Contact channels ...).
  * Renders: resources/views/admin/collections/index.blade.php (the list and the "new collection" form).
- * Needs records.manage. shortcut: no rename/delete screen yet; a collection with records cannot be deleted anyway (RESTRICT).
+ * Needs records.manage.
+ * Effects: records and modules point at a collection by its ID, so renaming it (title, name, data type) changes nothing for them.
+ * A collection that still has records, or that a module reads, cannot be deleted (RESTRICT); the screen says what blocks it.
  */
 class CollectionAdminController extends Controller
 {
@@ -30,5 +32,33 @@ class CollectionAdminController extends Controller
         Collection::create($data);
 
         return back()->with('status', 'مجموعه ساخته شد.');
+    }
+
+    public function edit(Collection $collection): View
+    {
+        return view('admin.collections.edit', ['collection' => $collection, 'records' => $collection->records()->count(), 'modules' => Module::where('collection_id', $collection->id)->count()]);
+    }
+
+    public function update(Request $request, Collection $collection): RedirectResponse
+    {
+        $collection->update($request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9_-]+$/', Rule::unique('collections', 'name')->where('site_id', Site::defaultId())->ignore($collection->id)],
+            'type_key' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9_-]+$/'],
+        ]));
+
+        return back()->with('status', 'ذخیره شد.');
+    }
+
+    public function destroy(Collection $collection): RedirectResponse
+    {
+        $records = $collection->records()->count();
+        $modules = Module::where('collection_id', $collection->id)->count();
+        if ($records + $modules > 0) {
+            return back()->withErrors(['delete' => "حذف نمی‌شود: {$records} رکورد در آن است و {$modules} ماژول از آن می‌خواند. ابتدا آن‌ها را جابه‌جا یا حذف کنید."]);
+        }
+        $collection->delete();
+
+        return redirect()->route('admin.collections')->with('status', 'مجموعه حذف شد.');
     }
 }

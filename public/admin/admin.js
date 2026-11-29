@@ -73,3 +73,79 @@ if (board) {
     });
   });
 }
+
+/* - [data-dropzone] (admin/media/index): drop or pick files, upload them one request each with fetch, then reload. */
+document.querySelectorAll('[data-dropzone]').forEach((zone) => {
+  const status = zone.querySelector('[data-dropzone-status]');
+  const input = zone.querySelector('input[type=file]');
+  const token = document.querySelector('meta[name="csrf-token"]').content;
+
+  const upload = async (files) => {
+    const problems = [];
+    for (const [i, file] of [...files].entries()) {
+      status.textContent = `در حال بارگذاری ${i + 1} از ${files.length}: ${file.name}`;
+      const body = new FormData();
+      body.append('files[]', file);
+      try {
+        const res = await fetch(zone.action, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token }, body });
+        const json = await res.json();
+        (json.errors || []).forEach((e) => problems.push(`${e.file}: ${e.message}`));
+      } catch { problems.push(`${file.name}: بارگذاری نشد`); }
+    }
+    if (problems.length) { status.textContent = problems.join(' | '); setTimeout(() => location.reload(), 4000); } else { location.reload(); }
+  };
+
+  ['dragenter', 'dragover'].forEach((t) => zone.addEventListener(t, (e) => { e.preventDefault(); zone.classList.add('is-over'); }));
+  ['dragleave', 'drop'].forEach((t) => zone.addEventListener(t, () => zone.classList.remove('is-over')));
+  zone.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files.length) upload(e.dataTransfer.files); });
+  zone.addEventListener('submit', (e) => { if (input.files.length) { e.preventDefault(); upload(input.files); } });
+});
+
+/* - textarea[data-richtext]: a small rich-text editor. The textarea stays the real field (and the whole editor when
+     JavaScript is off); this script puts a toolbar + an editable area in front of it and writes the HTML back on submit.
+     Written here on purpose (no third-party editor code in the panel). The server sanitises whatever arrives, so this
+     is convenience, not security: only tags the sanitiser allows are ever kept.
+     shortcut: uses document.execCommand (deprecated but supported by every browser); replace with a maintained editor if it is ever removed. */
+document.querySelectorAll('textarea[data-richtext]').forEach((area) => {
+  const wrap = document.createElement('div');
+  wrap.className = 'adm-rte';
+  const bar = document.createElement('div');
+  bar.className = 'adm-rte-bar';
+  const edit = document.createElement('div');
+  edit.className = 'adm-rte-edit';
+  edit.contentEditable = 'true';
+  edit.setAttribute('role', 'textbox');
+  edit.setAttribute('aria-multiline', 'true');
+  edit.setAttribute('aria-label', 'محتوا');
+  edit.innerHTML = area.value; // the server already sanitised what it stored
+  let source = false;
+
+  const cmd = (name, value) => { edit.focus(); document.execCommand(name, false, value); };
+  [
+    ['درشت', () => cmd('bold')], ['کج', () => cmd('italic')], ['زیرخط', () => cmd('underline')],
+    ['تیتر ۲', () => cmd('formatBlock', 'h2')], ['تیتر ۳', () => cmd('formatBlock', 'h3')], ['بند', () => cmd('formatBlock', 'p')],
+    ['فهرست', () => cmd('insertUnorderedList')], ['شماره‌دار', () => cmd('insertOrderedList')], ['نقل‌قول', () => cmd('formatBlock', 'blockquote')],
+    ['پیوند', () => { const u = prompt('نشانی پیوند (https://…)'); u && cmd('createLink', u); }], ['حذف پیوند', () => cmd('unlink')],
+    ['پاک‌کردن قالب', () => cmd('removeFormat')],
+  ].forEach(([label, run]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'adm-btn adm-btn-quiet'; b.textContent = label;
+    b.addEventListener('mousedown', (e) => e.preventDefault()); // keep the selection
+    b.addEventListener('click', () => { if (!source) run(); });
+    bar.append(b);
+  });
+  const toggle = document.createElement('button');
+  toggle.type = 'button'; toggle.className = 'adm-btn adm-btn-quiet'; toggle.textContent = 'HTML';
+  toggle.addEventListener('click', () => {
+    source = !source;
+    if (source) { area.value = edit.innerHTML; } else { edit.innerHTML = area.value; }
+    area.hidden = !source; edit.hidden = source; toggle.setAttribute('aria-pressed', String(source));
+  });
+  bar.append(toggle);
+
+  document.execCommand('defaultParagraphSeparator', false, 'p');
+  area.hidden = true;
+  area.before(wrap);
+  wrap.append(bar, edit, area);
+  area.form.addEventListener('submit', () => { if (!source) area.value = edit.innerHTML; });
+});

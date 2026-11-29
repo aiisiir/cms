@@ -3,14 +3,14 @@
 
     Called by : App\Http\Controllers\Admin\CollectionAdminController::index()
     Extends   : admin.layout.  Data: collections (with records_count).
-    Posts to  : admin.collections.store.  Links to: admin.records (the records of a collection).
+    Posts to  : admin.collections.store.  Links to: admin.records (the records of a collection), admin.collections.edit.
 --}}
 @extends('admin.layout')
 @section('title', 'مجموعه‌ها و رکوردها')
 @section('content')
 @if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
 <table class="adm-table">
-  <thead><tr><th>مجموعه</th><th>نام</th><th>نوع داده</th><th>رکورد</th></tr></thead>
+  <thead><tr><th>مجموعه</th><th>نام</th><th>نوع داده</th><th>رکورد</th><th></th></tr></thead>
   <tbody>
   @forelse ($collections as $collection)
     <tr>
@@ -18,9 +18,10 @@
       <td dir="ltr">{{ $collection->name }}</td>
       <td dir="ltr">{{ $collection->type_key }}</td>
       <td>{{ $collection->records_count }}</td>
+      <td><a href="{{ route('admin.collections.edit', $collection) }}">ویرایش</a></td>
     </tr>
   @empty
-    <tr><td colspan="4">هنوز مجموعه‌ای نیست؛ از فرم زیر بسازید.</td></tr>
+    <tr><td colspan="5">هنوز مجموعه‌ای نیست؛ از فرم زیر بسازید.</td></tr>
   @endforelse
   </tbody>
 </table>

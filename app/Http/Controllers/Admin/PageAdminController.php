@@ -7,6 +7,8 @@ use App\Models\{Locale, Page, Site, Template};
 use App\Admin\CategoryOptions;
 use App\Support\Slug;
 use Illuminate\Http\{RedirectResponse, Request};
+use App\Admin\RevisionList;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\{Auth, DB};
 use Illuminate\Validation\{Rule, ValidationException};
@@ -50,9 +52,22 @@ class PageAdminController extends Controller
         return redirect()->route('admin.pages.edit', $page)->with('status', 'ذخیره شد.');
     }
 
+    /** Writes an old version back; that creates a NEW version. Refused when the old slug now belongs to another page. */
+    public function restore(Page $page, int $version): RedirectResponse
+    {
+        try {
+            $page->restoreRevision($version);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['revision' => 'این نسخه بازگردانده نشد: نشانی (slug) آن اکنون برای صفحهٔ دیگری است.']);
+        }
+
+        return redirect()->route('admin.pages.edit', $page)->with('status', "نسخهٔ {$version} بازگردانده شد (یک نسخهٔ جدید ساخته شد).");
+    }
+
     private function form(Page $page): View
     {
         return view('admin.pages.form', [
+            'revisions' => $page->exists ? RevisionList::for($page) : [],
             'page' => $page,
             'locales' => Locale::query()->where('site_id', Site::defaultId())->orderBy('code')->get(),
             'templates' => Template::query()->orderBy('title')->get(['id', 'title']),
