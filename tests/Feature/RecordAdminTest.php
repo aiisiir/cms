@@ -23,7 +23,7 @@ class RecordAdminTest extends TestCase
 
     private function base(array $extra = []): array
     {
-        return ['name' => 'Opening', 'language' => 'fa', 'status' => 'published', 'link_mode' => 'detail'] + $extra;
+        return $extra + ['name' => 'Opening', 'language' => 'fa', 'status' => 'published', 'link_mode' => 'detail']; // the caller's keys win
     }
 
     public function test_a_collection_is_created_with_a_valid_unique_name(): void
