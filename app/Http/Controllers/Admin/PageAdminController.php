@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\{Category, Locale, Page, Site, Template};
-use App\Rendering\ModuleData;
+use App\Models\{Locale, Page, Site, Template};
+use App\Admin\CategoryOptions;
 use App\Support\Slug;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Arr;
@@ -57,21 +57,11 @@ class PageAdminController extends Controller
             'locales' => Locale::query()->where('site_id', Site::defaultId())->orderBy('code')->get(),
             'templates' => Template::query()->orderBy('title')->get(['id', 'title']),
             // The parent choices: every page except this one (a move into its own subtree is refused on save).
-            'categoryOptions' => $this->leafCategories(),
+            'categoryOptions' => CategoryOptions::leaves(),
             'categoryIds' => $page->exists ? $page->categories()->pluck('categories.id')->all() : [],
             'keywords' => $page->exists ? $page->keywords()->pluck('word')->implode(', ') : '',
             'parents' => collect($this->index()->getData()['rows'])->reject(fn ($row) => $row[0]->id === $page->id),
         ]);
-    }
-
-    /** @return list<array{id: int, label: string}> only leaf categories, each labelled with its whole path ("A / B / C") */
-    private function leafCategories(): array
-    {
-        $tree = Category::query()->orderBy('position')->orderBy('id')->get()->keyBy('id');
-        $branches = $tree->pluck('parent_id')->filter()->unique()->all();
-
-        return $tree->reject(fn (Category $c) => in_array($c->id, $branches, true))
-            ->map(fn (Category $c) => ['id' => $c->id, 'label' => ModuleData::category($c, $tree)['path']])->sortBy('label')->values()->all();
     }
 
     /** Validates and writes the page, its place in the tree and the home flag in ONE transaction. */

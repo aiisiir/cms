@@ -18,7 +18,7 @@ return new class extends Migration
             $t->comment('Named lists of records, e.g. News or Footer links. Shared by any number of modules.');
             $t->id();
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
-            $t->string('type_key', 60)->comment('Module Registry key describing the records\' shape.');
+            $t->string('type_key', 60)->comment('Kind of data the records hold, e.g. news, link, contact (free text; modules of ANY type may show any kind).');
             $t->string('title');
             $t->string('name', 100);
             $t->timestamps();
@@ -35,7 +35,7 @@ return new class extends Migration
             $t->foreignId('translation_group_id')->nullable()->constrained()->nullOnDelete();
             $t->string('title')->nullable()->comment('Optional display title; a view may hide or replace it.');
             $t->string('name', 160)->comment('Required identifier shown in the panel. NOT unique: two records may share a name.');
-            $t->string('slug', 160)->comment('Content-page URL part; unique per site and language, made from name on create (name, name-2, ...).');
+            $t->string('slug', 160)->comment('Content-page URL part; unique per site and language, made from the title (else the name) on create; a taken one gets -id.');
             $t->text('summary')->nullable();
             $t->longText('content')->nullable()->comment('Sanitised editor HTML (optional); rendered with {{{content}}}.');
             $t->string('url', 2048)->nullable()->comment('External source (e.g. the original news article); optional.');

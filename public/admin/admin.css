@@ -93,3 +93,4 @@
 .adm-is-disabled .adm-slot-title { text-decoration: line-through; color: var(--adm-muted); }
 .adm-badge-hidden { color: var(--adm-warn); border-color: var(--adm-warn); }
 .adm-badge-disabled { color: var(--adm-danger); border-color: var(--adm-danger); }
+.adm-btn-danger { background: var(--adm-danger); }

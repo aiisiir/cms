@@ -22,6 +22,7 @@
   <strong class="adm-brand">پنل مدیریت</strong>
   <nav class="adm-nav" aria-label="منوی اصلی">
     <a href="{{ route('admin.dashboard') }}" @class(['is-current' => request()->routeIs('admin.dashboard')])>پیشخوان</a>
+    @can('records.manage')<a href="{{ route('admin.collections') }}" @class(['is-current' => request()->routeIs('admin.collections', 'admin.records*')])>رکوردها</a>@endcan
     @can('pages.manage')<a href="{{ route('admin.pages') }}" @class(['is-current' => request()->routeIs('admin.pages')])>صفحه‌ها</a>@endcan
   </nav>
   <form method="post" action="{{ route('admin.logout') }}" class="adm-user">

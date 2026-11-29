@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{DashboardController, LoginController, PageAdminController, PageLayoutController};
+use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, LoginController, PageAdminController, PageLayoutController, RecordAdminController};
 use App\Http\Controllers\{MediaController, PageController};
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -24,6 +24,17 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware('auth')->group(function (): void {
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
         Route::get('/', DashboardController::class)->name('dashboard');
+        Route::middleware('can:records.manage')->group(function (): void {
+            Route::get('collections', [CollectionAdminController::class, 'index'])->name('collections');
+            Route::post('collections', [CollectionAdminController::class, 'store'])->name('collections.store');
+            Route::get('collections/{collection}/records', [RecordAdminController::class, 'index'])->whereNumber('collection')->name('records');
+            Route::get('collections/{collection}/records/create', [RecordAdminController::class, 'create'])->whereNumber('collection')->name('records.create');
+            Route::post('collections/{collection}/records', [RecordAdminController::class, 'store'])->whereNumber('collection')->name('records.store');
+            Route::get('records/{record}/edit', [RecordAdminController::class, 'edit'])->whereNumber('record')->name('records.edit');
+            Route::put('records/{record}', [RecordAdminController::class, 'update'])->whereNumber('record')->name('records.update');
+            Route::delete('records/{record}', [RecordAdminController::class, 'destroy'])->whereNumber('record')->name('records.destroy');
+        });
+
         Route::middleware('can:pages.manage')->group(function (): void {
             Route::get('pages', [PageAdminController::class, 'index'])->name('pages');
             Route::get('pages/create', [PageAdminController::class, 'create'])->name('pages.create');
