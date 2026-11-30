@@ -65,6 +65,11 @@
     <textarea name="content" rows="8" data-richtext>{{ old('content', $page->content) }}</textarea>
     @error('content')<span class="adm-error">{{ $message }}</span>@enderror
   </label>
+  <details class="adm-card" @open($errors->has('head_items') || $page->head_items)>
+    <summary>آیتم‌های سربرگ این صفحه (سئو: title، meta، canonical، alternate، JSON-LD؛ بر آیتم هم‌هویت قالب اولویت دارند)</summary>
+    <x-admin.head-items name="head_items" :rows="$headRows" :tags="App\Support\TemplateHead::tags(true)" />
+    @error('head_items')<span class="adm-error">{{ $message }}</span>@enderror
+  </details>
   <label class="adm-check">
     <input type="checkbox" name="is_home" value="1" @checked(old('is_home', $page->is_home))> صفحهٔ اصلی این زبان
   </label>

@@ -15,10 +15,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('categories', function (Blueprint $t) {
-            $t->comment('Hierarchical categories; scoped to one collection or shared (collection_id null).');
+            $t->comment('One category tree per site; records, pages and modules use the leaves, whatever their collection.');
             $t->id();
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
-            $t->foreignId('collection_id')->nullable()->constrained()->cascadeOnDelete();
             $t->unsignedBigInteger('parent_id')->nullable();
             $t->unsignedInteger('position')->default(0);
             $t->string('language', 8);
@@ -26,11 +25,11 @@ return new class extends Migration
             $t->string('name', 100);
             $t->timestamps();
 
-            // RESTRICT: a category with children cannot disappear under them. Same-scope parents are
+            // RESTRICT: a category with children cannot disappear under them. Same-site parents are
             // guaranteed by the application (IsTree::moveTo), not by the database.
             $t->foreign('parent_id')->references('id')->on('categories')->restrictOnDelete();
             $t->foreign(['site_id', 'language'])->references(['site_id', 'code'])->on('locales')->restrictOnDelete();
-            $t->index(['site_id', 'collection_id', 'parent_id', 'position']);
+            $t->index(['site_id', 'parent_id', 'position']);
         });
 
         Schema::create('categorizables', function (Blueprint $t) {

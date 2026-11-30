@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\{Locale, Page, Site, Template};
 use App\Admin\{CategoryOptions, ListFilter};
+use App\Support\TemplateHead;
 use App\Support\Slug;
 use Illuminate\Http\{RedirectResponse, Request};
 use App\Admin\RevisionList;
@@ -102,6 +103,7 @@ class PageAdminController extends Controller
             // The parent choices: every page except this one (a move into its own subtree is refused on save).
             'categoryOptions' => CategoryOptions::leaves(),
             'categoryIds' => $page->exists ? $page->categories()->pluck('categories.id')->all() : [],
+            'headRows' => TemplateHead::toRows($page->head_items),
             'keywords' => $page->exists ? $page->keywords()->pluck('word')->implode(', ') : '',
             'parents' => collect($this->tree())->reject(fn ($row) => $row[0]->id === $page->id),
         ]);
@@ -123,7 +125,14 @@ class PageAdminController extends Controller
             'categories' => ['nullable', 'array'],
             'categories.*' => ['integer', 'exists:categories,id'],
             'keywords' => ['nullable', 'string', 'max:1000'],
+            'head_items' => ['nullable', 'array', 'max:30'],
+            'head_items.*' => ['array'],
         ]);
+        try {
+            $data['head_items'] = TemplateHead::fromRows($data['head_items'] ?? [], pageLevel: true);
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['head_items' => $e->getMessage()]);
+        }
         $data += ['slug' => null, 'parent_id' => null, 'is_home' => false, 'categories' => [], 'keywords' => null, 'title' => null]; // a browser omits empty/unchecked fields
         $data['slug'] = Slug::make($data['slug'] ?: ($data['title'] ?: $data['name']));
         $isNew = ! $page->exists;

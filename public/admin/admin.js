@@ -116,3 +116,16 @@ if (viewSelect) {
   const showGroup = () => document.querySelectorAll('[data-view-fields]').forEach((group) => { group.hidden = group.dataset.viewFields !== viewSelect.value; });
   viewSelect.addEventListener('change', showGroup);
 }
+
+/* - [data-rows] (head items manager): "add item" clones the <template> with the next row number. */
+document.querySelectorAll('[data-rows]').forEach((box) => {
+  const add = box.querySelector('[data-row-add]');
+  const template = box.querySelector('[data-row-template]');
+  if (!add || !template) return;
+  add.hidden = false; // without JS the button stays hidden and the page offers two empty rows
+  add.addEventListener('click', () => {
+    const next = box.querySelectorAll('[data-row]').length;
+    add.before(template.content.cloneNode(true));
+    box.querySelectorAll('[data-row]')[next].querySelectorAll('[name]').forEach((field) => { field.name = field.name.replace('__i__', next); });
+  });
+});

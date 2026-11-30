@@ -12,17 +12,15 @@ class CategoryAdminTest extends TestCase
 {
     use MakesSite, RefreshDatabase;
 
-    public function test_a_child_follows_its_parent_scope_and_a_used_or_parent_category_cannot_be_deleted(): void
+    public function test_a_category_with_a_parent_or_in_use_cannot_be_deleted(): void
     {
         $this->site();
         $this->actingAs($this->user('superadmin'));
-        $c = $this->collection();
 
-        $this->post('/admin/categories', ['title' => 'Root', 'name' => 'root', 'language' => 'fa', 'collection_id' => $c->id])->assertRedirect();
+        $this->post('/admin/categories', ['title' => 'Root', 'name' => 'root', 'language' => 'fa'])->assertRedirect();
         $root = Category::firstOrFail();
         $this->post('/admin/categories', ['title' => 'Leaf', 'name' => 'leaf', 'language' => 'fa', 'parent_id' => $root->id])->assertRedirect();
         $leaf = Category::where('name', 'leaf')->firstOrFail();
-        $this->assertSame($c->id, $leaf->collection_id);
 
         $this->put("/admin/categories/{$root->id}", ['title' => 'Root', 'name' => 'root', 'language' => 'fa', 'parent_id' => $leaf->id])->assertSessionHasErrors('parent_id');
         $this->delete("/admin/categories/{$root->id}")->assertSessionHasErrors('delete');

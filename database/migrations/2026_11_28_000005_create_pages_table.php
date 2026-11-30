@@ -36,6 +36,7 @@ return new class extends Migration
             $t->string('slug', 160);
             $t->boolean('is_home')->nullable()->comment('1 = the home page of its language (served at /{lang}); NULL otherwise. Never 0: NULLs may repeat under the unique key, so a language has at most one home page.');
             $t->longText('content')->nullable()->comment('Sanitised HTML from the editor (optional).');
+            $t->json('head_items')->nullable()->comment('Page-level head items (SEO): override the template\'s; see App\\Support\\TemplateHead.');
             $t->enum('status', ['draft', 'published', 'scheduled', 'archived'])->default('draft');
             $t->timestamp('publish_at')->nullable()->comment('Used by status=scheduled; cron publishing arrives in 0.0.3.');
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();

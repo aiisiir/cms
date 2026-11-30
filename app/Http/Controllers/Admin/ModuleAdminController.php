@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Admin\{CategoryOptions, ListFilter};
 use App\Http\Controllers\Controller;
-use App\Models\{Category, Collection, Module, ModuleView, Site};
+use App\Models\{Collection, Module, ModuleView, Site};
 use App\Modules\ModuleRegistry;
 use App\Rendering\ModuleData;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -105,11 +105,6 @@ class ModuleAdminController extends Controller
         }
         $data['settings'] = collect($schema)->mapWithKeys(fn ($f) => [$f['key'] => $f['type'] === 'bool' ? $request->boolean("settings.{$f['key']}") : ($data['settings'][$f['key']] ?? $f['default'] ?? null)])->when($data['order'] ?? null, fn ($s, $o) => $s->put('order', $o))->all();
         $data['icons'] = $this->parseIcons((string) ($data['icons'] ?? ''));
-
-        // A category must be shared or belong to the module's own collection, or the module would silently show nothing.
-        if (Category::query()->whereIn('id', $data['categories'])->whereNotNull('collection_id')->where('collection_id', '!=', $data['collection_id'] ?? 0)->exists()) {
-            throw ValidationException::withMessages(['categories' => 'دسته‌ها باید مشترک باشند یا مال همین مجموعهٔ ماژول.']);
-        }
 
         return DB::transaction(function () use ($data, $module): Module {
             $module->fill(collect($data)->except(['categories', 'order'])->all() + ['updated_by' => Auth::id()] + ($module->exists ? [] : ['created_by' => Auth::id()]))->save();

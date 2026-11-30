@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\{Category, Collection, Locale, Site};
+use App\Models\{Category, Locale, Site};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, DB};
 use Illuminate\Validation\{Rule, ValidationException};
 use Illuminate\View\View;
 
 /**
- * Categories: a tree, shared by all collections or scoped to one. Only leaves can be given to content
- * or chosen by a module. A category in use (content or module filters) cannot be deleted.
+ * Categories: the site's one tree. Only leaves can be given to content or chosen by a module; any collection and any
+ * module may use any leaf. A category in use (content or module filters) cannot be deleted.
  * Permission categories.manage.  Renders: resources/views/admin/categories/{index,form}.blade.php.
  */
 class CategoryAdminController extends Controller
@@ -20,7 +20,7 @@ class CategoryAdminController extends Controller
     {
         $byParent = Category::query()->orderBy('position')->orderBy('id')->get()->groupBy(fn (Category $c) => $c->parent_id ?? 0);
 
-        return view('admin.categories.index', ['rows' => $this->flatten($byParent, 0, 0), 'collections' => Collection::pluck('title', 'id')]);
+        return view('admin.categories.index', ['rows' => $this->flatten($byParent, 0, 0)]);
     }
 
     public function create(): View
@@ -61,9 +61,8 @@ class CategoryAdminController extends Controller
     {
         return view('admin.categories.form', [
             'category' => $category,
-            'collections' => Collection::query()->orderBy('title')->get(['id', 'title']),
             'locales' => Locale::query()->where('site_id', Site::defaultId())->orderBy('code')->get(['code', 'name']),
-            'parents' => Category::query()->where('id', '!=', $category->id ?? 0)->orderBy('title')->get(['id', 'title', 'collection_id']),
+            'parents' => Category::query()->where('id', '!=', $category->id ?? 0)->orderBy('title')->get(['id', 'title']),
         ]);
     }
 
@@ -73,16 +72,13 @@ class CategoryAdminController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:100'],
             'language' => ['required', Rule::exists('locales', 'code')->where('site_id', Site::defaultId())],
-            'collection_id' => ['nullable', 'integer', 'exists:collections,id'],
             'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
         ]);
-        $data += ['collection_id' => null, 'parent_id' => null];
+        $data += ['parent_id' => null];
 
         return DB::transaction(function () use ($data, $category): Category {
             $isNew = ! $category->exists;
             $parent = $data['parent_id'] ? Category::findOrFail($data['parent_id']) : null;
-            // A child lives in its parent's scope: same collection (or shared) as the parent.
-            $data['collection_id'] = $parent ? $parent->collection_id : $data['collection_id'];
             $category->fill(collect($data)->except('parent_id')->all());
             $category->save();
             if ($isNew || $category->parent_id !== $parent?->id) {

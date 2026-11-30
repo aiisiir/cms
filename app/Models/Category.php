@@ -6,16 +6,16 @@ use App\Models\Concerns\{Audited, BelongsToSite, IsTree};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Hierarchical category, shared or scoped to one collection; attach with Taxonomy::categories(). */
+/** Node of the site's one category tree; attach leaves with Taxonomy::categories(). Any collection may use any category. */
 class Category extends Model
 {
     use Audited, BelongsToSite, IsTree;
 
-    protected $fillable = ['site_id', 'collection_id', 'parent_id', 'position', 'language', 'title', 'name'];
+    protected $fillable = ['site_id', 'parent_id', 'position', 'language', 'title', 'name'];
 
     protected function treeScope(): array
     {
-        return ['site_id', 'collection_id'];
+        return ['site_id'];
     }
 
     public function children(): HasMany

@@ -107,11 +107,12 @@ class MediaAdminController extends Controller
         return redirect()->route('admin.media')->with('status', 'فایل از همهٔ رکوردها جدا شد و به زباله‌دان رفت.');
     }
 
+    /** Which records/pages use the file, each marked as attachment or as a link inside the written text. */
     private function usedMessage(MediaAsset $asset): string
     {
-        $names = fn ($items) => $items->map(fn ($r) => $r->title ?: $r->name)->implode('، ');
-        $embedded = $asset->embeddedIn();
+        $uses = $asset->usages()->map(fn ($r) => '«'.($r->title ?: $r->name).'» (به‌عنوان پیوست)')
+            ->merge($asset->embeddedIn()->map(fn ($r) => '«'.($r->title ?: $r->name).'» (درون متن)'));
 
-        return 'حذف نشد. '.($asset->usages()->isNotEmpty() ? 'پیوست این رکوردهاست: '.$names($asset->usages()).'. ' : '').($embedded->isNotEmpty() ? 'داخل متن این موردها لینک شده و باید خودتان از متن برش دارید: '.$names($embedded).'.' : '');
+        return 'حذف نشد؛ این فایل استفاده شده است: '.$uses->implode('، ').'.';
     }
 }

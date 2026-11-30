@@ -89,7 +89,7 @@ class TemplateAdminController extends Controller
         return view('admin.templates.form', [
             'template' => $template,
             'revisions' => $template->exists ? RevisionList::for($template) : [],
-            'headText' => TemplateHead::toText($template->head_items),
+            'headRows' => TemplateHead::toRows($template->head_items),
             'pages' => Page::query()->orderBy('title')->limit(100)->get(['id', 'title', 'name']),
         ]);
     }
@@ -101,15 +101,13 @@ class TemplateAdminController extends Controller
             'name' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9][a-z0-9_-]*$/', Rule::unique('templates', 'name')->where('site_id', Site::defaultId())->ignore($template->id)],
             'mode' => ['required', Rule::in(Template::MODES)],
             'html' => ['required', 'string'],
-            'head_items' => ['nullable', 'string', 'max:4000'],
+            'head_items' => ['nullable', 'array', 'max:60'],
+            'head_items.*' => ['array'],
             'css' => ['nullable', 'string'],
             'js' => ['nullable', 'string'],
         ]);
-        if ($data['mode'] === 'document' && (! preg_match('~</head>~i', $data['html']) || ! preg_match('~</body>~i', $data['html']))) {
-            throw ValidationException::withMessages(['html' => 'در حالت «قالب HTML کامل» صفحه باید شامل </head> و </body> باشد (آیتم‌های سربرگ و اسکریپت‌ها قبل از آن‌ها گذاشته می‌شوند).']);
-        }
         try {
-            $data['head_items'] = TemplateHead::parse((string) ($data['head_items'] ?? ''));
+            $data['head_items'] = TemplateHead::fromRows($data['head_items'] ?? []);
         } catch (\InvalidArgumentException $e) {
             throw ValidationException::withMessages(['head_items' => $e->getMessage()]);
         }

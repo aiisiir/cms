@@ -55,14 +55,14 @@
   @if ($usage === 0 && $embedded->isEmpty())
     <form method="post" action="{{ route('admin.media.destroy', $asset) }}">@csrf @method('DELETE')<p>فایل به زباله‌دان می‌رود و تا {{ config('cms.trash_days') }} روز قابل بازگردانی است.</p><button type="submit" class="adm-btn adm-btn-danger">حذف فایل</button></form>
   @else
-    @if ($usage > 0)
-      <p>این فایل به این رکوردها پیوست است:</p>
-      <ul>@foreach ($users as $r)<li>@if ($r->trashed()){{ $r->title ?: $r->name }} (در زباله‌دان)@else<a href="{{ route('admin.records.edit', $r) }}">{{ $r->title ?: $r->name }}</a>@endif</li>@endforeach</ul>
-    @endif
+    <p>این فایل استفاده شده است:</p>
+    <ul>
+      @foreach ($users as $r)<li>@if ($r->trashed()){{ $r->title ?: $r->name }} (در زباله‌دان)@else<a href="{{ route('admin.records.edit', $r) }}">{{ $r->title ?: $r->name }}</a>@endif — به‌عنوان پیوست</li>@endforeach
+      @foreach ($embedded as $e)<li>{{ $e->title ?: $e->name }} — درون متن</li>@endforeach
+    </ul>
     @if ($embedded->isNotEmpty())
-      <p>داخل متن این موردها لینک شده است؛ ابتدا خودتان آن را از متن بردارید، بعد حذف ممکن می‌شود:</p>
-      <ul>@foreach ($embedded as $e)<li>{{ $e->title ?: $e->name }}</li>@endforeach</ul>
-    @elseif ($usage > 0)
+      <p>چون داخل متن لینک شده، حذف مجاز نیست؛ ابتدا از متن بردارید.</p>
+    @else
       @error('confirm')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
       <form method="post" action="{{ route('admin.media.everywhere', $asset) }}">@csrf @method('DELETE')
         <label><input type="checkbox" name="confirm" value="1"> می‌دانم که فایل از همهٔ رکوردهای بالا جدا می‌شود (در رکوردهای بازگردانی‌شده هم نمی‌ماند) و به زباله‌دان می‌رود.</label>

@@ -83,7 +83,7 @@ class RecordAdminController extends Controller
             'collection' => $collection,
             'record' => $record,
             'locales' => Locale::query()->where('site_id', Site::defaultId())->orderBy('code')->get(),
-            'categoryOptions' => CategoryOptions::leaves($collection->id),
+            'categoryOptions' => CategoryOptions::leaves(),
             // shortcut: the 300 newest files are offered; a searchable server-side picker comes when libraries grow.
             'mediaOptions' => MediaAsset::query()->orderByDesc('id')->limit(300)->get(['id', 'name', 'title', 'kind', 'path'])->map(fn ($m) => ['id' => $m->id, 'label' => ($m->title ?: $m->name).' ('.$m->format().')', 'image' => $m->kind === 'image'])->all(),
             'attachmentIds' => $record->exists ? $record->attachments()->pluck('media_assets.id')->all() : [],

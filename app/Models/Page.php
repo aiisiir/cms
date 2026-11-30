@@ -14,14 +14,14 @@ class Page extends Model
 {
     use TrashesAtomically, Audited, BelongsToSite, IsTree, Revisable, SanitizesContent, Taxonomy, Translatable;
 
-    protected $fillable = ['site_id', 'parent_id', 'position', 'language', 'template_id', 'title', 'name', 'slug', 'is_home', 'content', 'status', 'publish_at', 'created_by', 'updated_by'];
+    protected $fillable = ['site_id', 'parent_id', 'position', 'language', 'template_id', 'title', 'name', 'slug', 'is_home', 'content', 'head_items', 'status', 'publish_at', 'created_by', 'updated_by'];
 
     /** Same defaults as the table, so a model that was just created behaves like one loaded from the database. */
     protected $attributes = ['status' => 'draft', 'position' => 0];
 
     protected function casts(): array
     {
-        return ['status' => Status::class, 'publish_at' => 'datetime'];
+        return ['status' => Status::class, 'publish_at' => 'datetime', 'head_items' => 'array'];
     }
 
     protected static function booted(): void

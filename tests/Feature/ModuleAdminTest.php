@@ -22,8 +22,8 @@ class ModuleAdminTest extends TestCase
     public function test_a_module_is_created_with_leaf_categories_and_its_type_cannot_change(): void
     {
         $c = $this->collection();
-        $root = Category::create(['collection_id' => $c->id, 'title' => 'Root', 'name' => 'root']);
-        $leaf = Category::create(['collection_id' => $c->id, 'parent_id' => $root->id, 'title' => 'Leaf', 'name' => 'leaf']);
+        $root = Category::create(['title' => 'Root', 'name' => 'root']);
+        $leaf = Category::create(['parent_id' => $root->id, 'title' => 'Leaf', 'name' => 'leaf']);
 
         $this->post('/admin/modules', ['type_key' => 'records', 'title' => 'News', 'collection_id' => $c->id, 'categories' => [$root->id]])->assertSessionHasErrors('categories');
         $this->post('/admin/modules', ['type_key' => 'records', 'title' => 'News', 'collection_id' => $c->id, 'categories' => [$leaf->id], 'record_limit' => 5, 'is_enabled' => 1])->assertRedirect();
@@ -44,15 +44,12 @@ class ModuleAdminTest extends TestCase
         $this->get('/admin/trash')->assertSee('Gone');
     }
 
-    public function test_categories_of_another_collection_are_refused_but_shared_ones_pass(): void
+    public function test_a_module_may_use_a_leaf_category_whatever_collection_it_reads(): void
     {
-        $news = $this->collection('news');
-        $other = $this->collection('products');
-        $foreign = Category::create(['collection_id' => $other->id, 'title' => 'Foreign', 'name' => 'f']);
-        $shared = Category::create(['title' => 'Shared', 'name' => 's']);
+        $leaf = Category::create(['title' => 'News', 'name' => 'news']);
 
-        $this->post('/admin/modules', ['type_key' => 'records', 'collection_id' => $news->id, 'categories' => [$foreign->id]])->assertSessionHasErrors('categories');
-        $this->post('/admin/modules', ['type_key' => 'records', 'collection_id' => $news->id, 'categories' => [$shared->id]])->assertSessionHasNoErrors();
+        $this->post('/admin/modules', ['type_key' => 'records', 'collection_id' => $this->collection('links')->id, 'categories' => [$leaf->id]])->assertSessionHasNoErrors();
+        $this->assertSame([$leaf->id], Module::firstOrFail()->categories()->pluck('categories.id')->all());
     }
 
     public function test_the_chosen_views_settings_order_and_icons_are_validated_and_saved(): void

@@ -105,24 +105,50 @@ class PublicPageTest extends TestCase
         $res->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 
-    public function test_a_document_mode_template_is_the_whole_page_with_title_head_items_css_and_js_injected(): void
+    public function test_a_document_mode_template_is_printed_as_written_with_only_the_views_css_and_js_added(): void
     {
         $this->site();
-        $t = $this->template('<!doctype html><html lang="fa"><head><title>old</title></head><body><main>[{PART_a}]</main></body></html>');
-        $t->update(['mode' => 'document', 'css' => 'p{color:red}', 'js' => 'var t=1', 'js_enabled' => false, 'head_items' => [
-            ['tag' => 'meta', 'attrs' => ['name' => 'robots', 'content' => 'index']],
-            ['tag' => 'script', 'attrs' => ['src' => '/a.js']],
-        ]]);
-        $this->published('home', ['template_id' => $t->id, 'title' => 'My title <b>']);
+        $t = $this->template('<!doctype html><html lang="fa"><head><title>mine</title><meta property="og:title" content="mine"></head><body><main>[{PART_a}]</main></body></html>');
+        $t->update(['mode' => 'document', 'css' => 'p{color:red}', 'js' => 'var t=1', 'head_items' => [['tag' => 'meta', 'attrs' => ['name' => 'robots', 'content' => 'index']]]]);
+        $view = ModuleView::create(['title' => 'V', 'name' => 'v', 'html' => '<p>hi</p>', 'css' => '.v{x:1}', 'js' => 'var v=1']);
+        $page = $this->published('home', ['template_id' => $t->id, 'title' => 'Page title']);
+        $this->place($page, $this->module('M', ['view_id' => $view->id]), 'a');
 
         $html = $this->get('/fa/home')->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, '<!doctype html>'));
-        $this->assertStringContainsString('<title>My title &lt;b&gt;</title>', $html);
-        $this->assertStringNotContainsString('<title>old', $html);
-        $this->assertMatchesRegularExpression('~<meta name="robots" content="index">\n<style nonce="[^"]+">p\{color:red\}</style>\n</head>~', $html);
-        $this->assertMatchesRegularExpression('~<script src="/a.js" nonce="[^"]+"></script>\n</body>~', $html);
-        $this->assertStringNotContainsString('var t=1', $html, 'js_enabled is off');
+        $this->assertStringContainsString('<title>mine</title>', $html);
+        $this->assertStringNotContainsString('Page title', $html);
+        $this->assertStringNotContainsString('robots', $html);
+        $this->assertStringNotContainsString('p{color:red}', $html);
+        $this->assertMatchesRegularExpression('~<style nonce="[^"]+">\.v\{x:1\}</style>\n</head>~', $html);
+        $this->assertMatchesRegularExpression('~<script nonce="[^"]+">var v=1</script>\n</body>~', $html);
+    }
+
+    public function test_page_head_items_override_the_templates_with_the_same_identity_and_add_the_rest(): void
+    {
+        $this->site();
+        $t = $this->template('[{PART_a}]');
+        $t->update(['head_items' => [
+            ['tag' => 'meta', 'attrs' => ['name' => 'robots', 'content' => 'noindex']],
+            ['tag' => 'meta', 'attrs' => ['name' => 'author', 'content' => 'Expo']],
+            ['tag' => 'style', 'text' => 'b{x:1}'],
+        ]]);
+        $this->published('home', ['template_id' => $t->id, 'head_items' => [
+            ['tag' => 'meta', 'attrs' => ['name' => 'robots', 'content' => 'index']],
+            ['tag' => 'link', 'attrs' => ['rel' => 'canonical', 'href' => '/fa']],
+            ['tag' => 'jsonld', 'text' => '{"@type":"Organization","name":"</script>"}'],
+        ]]);
+
+        $html = $this->get('/fa/home')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<meta name="robots" content="index">', $html);
+        $this->assertStringNotContainsString('noindex', $html);
+        $this->assertStringContainsString('<meta name="author" content="Expo">', $html);
+        $this->assertStringContainsString('b{x:1}', $html);
+        $this->assertStringContainsString('<link rel="canonical" href="/fa">', $html);
+        $this->assertStringContainsString('"name":"\u003C\/script\u003E"', str_replace('\\/', '\/', $html));
+        $this->assertSame(1, substr_count($html, '</script>'), 'the JSON-LD text cannot close its own tag');
     }
 
     public function test_a_title_head_item_wins_over_the_page_title(): void

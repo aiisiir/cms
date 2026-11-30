@@ -124,3 +124,8 @@
 .adm-media-pick-item { display: grid; gap: var(--adm-gap-s); padding: var(--adm-gap-s); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); background: var(--adm-surface); color: inherit; text-align: center; cursor: pointer; }
 .adm-media-pick-item:hover, .adm-media-pick-item:focus-visible { outline: 2px solid var(--adm-accent); }
 .adm-media-pick-item img { inline-size: 100%; block-size: 5rem; object-fit: cover; }
+
+/* Head items manager (components/admin/head-items) */
+.adm-head-items { display: grid; gap: var(--adm-gap-s); }
+.adm-head-row { display: grid; grid-template-columns: 11rem 1fr 1fr; gap: var(--adm-gap-s); align-items: start; }
+@media (max-width: 40rem) { .adm-head-row { grid-template-columns: 1fr; } }

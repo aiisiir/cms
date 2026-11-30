@@ -14,7 +14,7 @@ use App\Support\{CspNonce, TemplateHead, TemplateParts};
  * modules share the view.
  *
  * Called by: App\Http\Controllers\PageController.  Calls: ModuleRenderer, TemplateParts, CspNonce.
- * Result is consumed by: resources/views/site/document.blade.php.  Head items: App\Support\TemplateHead.
+ * Result is consumed by: resources/views/site/document.blade.php.  Head items: App\Support\TemplateHead.  Mode document: the template is the whole page, nothing but the views' css/js is added.
  */
 final class PageRenderer
 {
@@ -42,38 +42,38 @@ final class PageRenderer
             $html === null || $parts[$placement->part_key] = ($parts[$placement->part_key] ?? '').$html;
         }
 
-        $head = TemplateHead::render($template->head_items, $this->nonce->value);
-        // Title: a title item of the template's head wins, then the page's own title, then its name.
-        $title = $head['title'] ?? ($page->title ?: $page->name);
-        $css = implode("\n", [...$context->css, ...($template->css_enabled ?? true ? [(string) $template->css] : [])]);
-        $js = implode("\n", [...$context->js, ...($template->js_enabled ?? true ? [(string) $template->js] : [])]);
-        $headHtml = $head['head'].(trim($css) !== '' ? '<style nonce="'.$this->nonce->value.'">'.$css."</style>\n" : '');
-        $endHtml = $head['end'].(trim($js) !== '' ? '<script nonce="'.$this->nonce->value.'">'.$js."</script>\n" : '');
         $body = TemplateParts::fill((string) $template->html, $parts);
+        $nonce = $this->nonce->value;
+        $viewCss = implode("\n", $context->css);
+        $viewJs = implode("\n", $context->js);
+
+        if ($template->mode === 'document') {
+            // The template is the whole page and its author owns everything in it (title, SEO, Open Graph, css, js).
+            // Only what the modules' views need is added, so the modules still look and work right.
+            $document = $this->before($body, '</head>', $viewCss !== '' ? '<style nonce="'.$nonce.'">'.$viewCss."</style>\n" : '', false);
+            $document = $this->before($document, '</body>', $viewJs !== '' ? '<script nonce="'.$nonce.'">'.$viewJs."</script>\n" : '', true);
+
+            return ['lang' => $page->language, 'dir' => $locale?->direction ?? 'ltr', 'title' => $page->title ?: $page->name, 'headHtml' => '', 'endHtml' => '', 'document' => $this->nonce->stamp($document), 'body' => '', 'nonce' => $nonce, 'errors' => $context->errors];
+        }
+
+        // Mode body: the CMS builds <head> from the head items (page items override the template's) and the css/js.
+        $head = TemplateHead::render(TemplateHead::merge($template->head_items, $page->head_items), $nonce);
+        // Title: a title item wins, then the page's own title, then its name.
+        $title = $head['title'] ?? ($page->title ?: $page->name);
+        $css = implode("\n", [$viewCss, ...($template->css_enabled ?? true ? [(string) $template->css] : [])]);
+        $js = implode("\n", [$viewJs, ...($template->js_enabled ?? true ? [(string) $template->js] : [])]);
 
         return [
             'lang' => $page->language,
             'dir' => $locale?->direction ?? 'ltr',
             'title' => $title,
-            'headHtml' => $headHtml,
-            'endHtml' => $endHtml,
-            // Mode document: the template IS the page; title and head/end items are injected into it.
-            'document' => $template->mode === 'document' ? $this->nonce->stamp($this->inject($body, $title, $headHtml, $endHtml)) : null,
+            'headHtml' => $head['head'].(trim($css) !== '' ? '<style nonce="'.$nonce.'">'.$css."</style>\n" : ''),
+            'endHtml' => $head['end'].(trim($js) !== '' ? '<script nonce="'.$nonce.'">'.$js."</script>\n" : ''),
+            'document' => null,
             'body' => $this->nonce->stamp($body),
-            'nonce' => $this->nonce->value,
+            'nonce' => $nonce,
             'errors' => $context->errors,
         ];
-    }
-
-    /** Puts the title, head markup and end scripts into a complete document (first </head> and last </body>; appended if a tag is missing). */
-    private function inject(string $html, string $title, string $headHtml, string $endHtml): string
-    {
-        $titleTag = '<title>'.e($title).'</title>';
-        $replaced = 0;
-        $html = (string) preg_replace_callback('~<title\b[^>]*>.*?</title>~is', fn () => $titleTag, $html, 1, $replaced);
-        $replaced === 1 || $html = $this->before($html, '</head>', $titleTag."\n", false);
-
-        return $this->before($this->before($html, '</head>', $headHtml, false), '</body>', $endHtml, true);
     }
 
     private function before(string $html, string $closing, string $insert, bool $last): string
