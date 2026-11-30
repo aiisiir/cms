@@ -30,15 +30,16 @@ class CodeScreensTest extends TestCase
     public function test_a_template_is_created_searched_by_its_markup_and_refused_deletion_while_used(): void
     {
         $this->actingAs($this->user('superadmin'));
-        $this->post('/admin/templates', ['title' => 'Main', 'name' => 'main', 'html' => '<b id="needle">[{PART_hero}]</b>', 'external_links' => "style https://x.test/a.css\nscript /a.js defer"])->assertRedirect();
+        $this->post('/admin/templates', ['title' => 'Main', 'name' => 'main', 'mode' => 'body', 'html' => '<b id="needle">[{PART_hero}]</b>', 'head_items' => "link rel=stylesheet href=https://x.test/a.css\nscript src=/a.js defer"])->assertRedirect();
         $t = Template::firstOrFail();
 
         $this->assertSame(['hero'], $t->parts);
-        $this->assertSame([['type' => 'style', 'href' => 'https://x.test/a.css'], ['type' => 'script', 'src' => '/a.js', 'defer' => true]], $t->external_links);
+        $this->assertSame([['tag' => 'link', 'attrs' => ['rel' => 'stylesheet', 'href' => 'https://x.test/a.css']], ['tag' => 'script', 'attrs' => ['src' => '/a.js', 'defer' => true]]], $t->head_items);
         $this->get('/admin/templates?q=needle')->assertSee('Main');
         $this->get('/admin/templates?q=zzz')->assertDontSee('Main');
 
-        $this->put("/admin/templates/{$t->id}", ['title' => 'Main', 'name' => 'main', 'html' => 'x', 'external_links' => 'script javascript:alert(1)'])->assertSessionHasErrors('external_links');
+        $this->put("/admin/templates/{$t->id}", ['title' => 'Main', 'name' => 'main', 'mode' => 'body', 'html' => 'x', 'head_items' => 'script src=javascript:alert(1)'])->assertSessionHasErrors('head_items');
+        $this->put("/admin/templates/{$t->id}", ['title' => 'Main', 'name' => 'main', 'mode' => 'document', 'html' => '<html><body>no head close</body></html>'])->assertSessionHasErrors('html');
 
         $this->page('home', ['template_id' => $t->id]);
         $this->delete("/admin/templates/{$t->id}")->assertSessionHasErrors('delete');

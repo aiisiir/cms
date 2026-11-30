@@ -5,7 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Admin\{ListFilter, RevisionList};
 use App\Http\Controllers\Controller;
 use App\Models\{Page, Site, Template};
-use App\Rendering\{ModuleData, PageRenderer};
+use App\Rendering\PageRenderer;
+use App\Support\TemplateHead;
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\{Rule, ValidationException};
@@ -88,7 +89,7 @@ class TemplateAdminController extends Controller
         return view('admin.templates.form', [
             'template' => $template,
             'revisions' => $template->exists ? RevisionList::for($template) : [],
-            'links' => collect($template->external_links ?? [])->map(fn ($l) => trim(($l['type'] ?? '').' '.($l['href'] ?? $l['src'] ?? '').(! empty($l['defer']) ? ' defer' : '')))->implode("\n"),
+            'headText' => TemplateHead::toText($template->head_items),
             'pages' => Page::query()->orderBy('title')->limit(100)->get(['id', 'title', 'name']),
         ]);
     }
@@ -98,36 +99,23 @@ class TemplateAdminController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9][a-z0-9_-]*$/', Rule::unique('templates', 'name')->where('site_id', Site::defaultId())->ignore($template->id)],
+            'mode' => ['required', Rule::in(Template::MODES)],
             'html' => ['required', 'string'],
-            'head' => ['nullable', 'string'],
+            'head_items' => ['nullable', 'string', 'max:4000'],
             'css' => ['nullable', 'string'],
             'js' => ['nullable', 'string'],
-            'external_links' => ['nullable', 'string', 'max:4000'],
         ]);
-        $data['external_links'] = $this->parseLinks((string) ($data['external_links'] ?? ''));
+        if ($data['mode'] === 'document' && (! preg_match('~</head>~i', $data['html']) || ! preg_match('~</body>~i', $data['html']))) {
+            throw ValidationException::withMessages(['html' => 'در حالت «قالب HTML کامل» صفحه باید شامل </head> و </body> باشد (آیتم‌های سربرگ و اسکریپت‌ها قبل از آن‌ها گذاشته می‌شوند).']);
+        }
+        try {
+            $data['head_items'] = TemplateHead::parse((string) ($data['head_items'] ?? ''));
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['head_items' => $e->getMessage()]);
+        }
+        $data['css_enabled'] = $request->boolean('css_enabled');
+        $data['js_enabled'] = $request->boolean('js_enabled');
 
         return tap($template->fill($data + ['updated_by' => Auth::id()] + ($template->exists ? [] : ['created_by' => Auth::id()])))->save();
-    }
-
-    /**
-     * One link per line: "style https://x/a.css" or "script https://x/a.js defer". A bad line is an error, not silently dropped.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function parseLinks(string $text): array
-    {
-        $out = [];
-        foreach (preg_split('/\R/', trim($text)) ?: [] as $line) {
-            if (trim($line) === '') {
-                continue;
-            }
-            [$type, $url, $flag] = array_pad(preg_split('/\s+/', trim($line)), 3, null);
-            if (! in_array($type, ['style', 'script'], true) || ModuleData::safeUrl($url) === null) {
-                throw ValidationException::withMessages(['external_links' => "خط نامعتبر: «{$line}». شکل درست: style https://... یا script https://... defer"]);
-            }
-            $out[] = $type === 'style' ? ['type' => 'style', 'href' => $url] : ['type' => 'script', 'src' => $url, 'defer' => $flag === 'defer'];
-        }
-
-        return $out;
     }
 }

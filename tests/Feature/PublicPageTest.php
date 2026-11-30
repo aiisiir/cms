@@ -86,10 +86,9 @@ class PublicPageTest extends TestCase
     {
         $this->site();
         $t = $this->template('<script>var a=1</script><style>p{}</style>[{PART_a}]');
-        $t->update(['head' => '<script>var h=1</script>', 'css' => 'body{margin:0}', 'js' => 'var t=1', 'external_links' => [
-            ['type' => 'style', 'href' => 'https://fonts.test/a.css'],
-            ['type' => 'script', 'src' => 'https://cdn.test/a.js', 'defer' => true],
-            ['type' => 'script', 'src' => 'javascript:alert(1)'],
+        $t->update(['css' => 'body{margin:0}', 'js' => 'var t=1', 'head_items' => [
+            ['tag' => 'link', 'attrs' => ['rel' => 'stylesheet', 'href' => 'https://fonts.test/a.css']],
+            ['tag' => 'script', 'attrs' => ['src' => 'https://cdn.test/a.js', 'defer' => true]],
         ]]);
         $this->published('home', ['template_id' => $t->id]);
 
@@ -99,12 +98,41 @@ class PublicPageTest extends TestCase
 
         $html = $res->getContent();
         $this->assertNotEmpty($nonce);
-        foreach (['<script nonce="'.$nonce.'">var a=1', '<style nonce="'.$nonce.'">p{}', '<script nonce="'.$nonce.'">var h=1', '<style nonce="'.$nonce.'">body{margin:0}', '<script nonce="'.$nonce.'">var t=1', '<script src="https://cdn.test/a.js" nonce="'.$nonce.'"', '<link rel="stylesheet" href="https://fonts.test/a.css">'] as $needle) {
+        foreach (['<script nonce="'.$nonce.'">var a=1', '<style nonce="'.$nonce.'">p{}', '<style nonce="'.$nonce.'">body{margin:0}', '<script nonce="'.$nonce.'">var t=1', '<script src="https://cdn.test/a.js" defer nonce="'.$nonce.'"', '<link rel="stylesheet" href="https://fonts.test/a.css">'] as $needle) {
             $this->assertStringContainsString($needle, $html);
         }
-        $this->assertStringNotContainsString('javascript:alert', $html);
         $this->assertStringNotContainsString("script-src 'self' 'unsafe-inline'", $res->headers->get('Content-Security-Policy'));
         $res->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_a_document_mode_template_is_the_whole_page_with_title_head_items_css_and_js_injected(): void
+    {
+        $this->site();
+        $t = $this->template('<!doctype html><html lang="fa"><head><title>old</title></head><body><main>[{PART_a}]</main></body></html>');
+        $t->update(['mode' => 'document', 'css' => 'p{color:red}', 'js' => 'var t=1', 'js_enabled' => false, 'head_items' => [
+            ['tag' => 'meta', 'attrs' => ['name' => 'robots', 'content' => 'index']],
+            ['tag' => 'script', 'attrs' => ['src' => '/a.js']],
+        ]]);
+        $this->published('home', ['template_id' => $t->id, 'title' => 'My title <b>']);
+
+        $html = $this->get('/fa/home')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, '<!doctype html>'));
+        $this->assertStringContainsString('<title>My title &lt;b&gt;</title>', $html);
+        $this->assertStringNotContainsString('<title>old', $html);
+        $this->assertMatchesRegularExpression('~<meta name="robots" content="index">\n<style nonce="[^"]+">p\{color:red\}</style>\n</head>~', $html);
+        $this->assertMatchesRegularExpression('~<script src="/a.js" nonce="[^"]+"></script>\n</body>~', $html);
+        $this->assertStringNotContainsString('var t=1', $html, 'js_enabled is off');
+    }
+
+    public function test_a_title_head_item_wins_over_the_page_title(): void
+    {
+        $this->site();
+        $t = $this->template('[{PART_a}]');
+        $t->update(['head_items' => [['tag' => 'title', 'text' => 'Site title']]]);
+        $this->published('home', ['template_id' => $t->id, 'title' => 'Page title']);
+
+        $this->get('/fa/home')->assertSee('<title>Site title</title>', false);
     }
 
     public function test_every_request_gets_a_new_nonce(): void

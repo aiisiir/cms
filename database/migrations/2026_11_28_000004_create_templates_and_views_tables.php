@@ -16,16 +16,18 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('templates', function (Blueprint $t) {
-            $t->comment('Page layouts: free markup with [{PART_name}] placeholders, plus head/css/js/links.');
+            $t->comment('Page layouts: free markup with [{PART_name}] placeholders, plus head items/css/js.');
             $t->id();
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
             $t->string('title');
             $t->string('name', 100);
-            $t->longText('html')->comment('Body markup; [{PART_name}] marks where a part\'s modules render.');
-            $t->longText('head')->nullable()->comment('Raw markup placed inside <head>.');
+            $t->string('mode', 10)->default('body')->comment('body = html is the page body and the CMS wraps it in <html>; document = html is the whole page (needs </head> and </body>).');
+            $t->longText('html')->comment('Body markup (mode body) or the complete document (mode document); [{PART_name}] marks where a part\'s modules render.');
+            $t->json('head_items')->nullable()->comment('Structured <head> items: [{"tag":"meta","attrs":{..}},{"tag":"link",..},{"tag":"script",..},{"tag":"title","text":".."}]; see App\\Support\\TemplateHead.');
+            $t->boolean('css_enabled')->default(true)->comment('Print this template\'s internal css.');
+            $t->boolean('js_enabled')->default(true)->comment('Print this template\'s internal js.');
             $t->longText('css')->nullable()->comment('Internal stylesheet, printed in <head> with the CSP nonce.');
             $t->longText('js')->nullable()->comment('Internal script, printed before </body> with the CSP nonce.');
-            $t->json('external_links')->nullable()->comment('[{"type":"style","href":".."},{"type":"script","src":"..","defer":true}]');
             $t->json('parts')->comment('PART names found in html; derived on every save (Template::booted).');
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();

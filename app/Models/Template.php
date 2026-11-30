@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A page layout written by the super admin: body markup with `[{PART_name}]` placeholders, extra
- * head markup, an internal stylesheet/script and external links. Versioned (Revisable), so this row
+ * A page layout written by the super admin: markup with `[{PART_name}]` placeholders (either just the body
+ * or, in mode `document`, the whole HTML page), structured head items, and an internal stylesheet/script,
+ * each switchable. Versioned (Revisable), so this row
  * is always the current version. `parts` is derived from `html` on every save and is what the
  * "hidden parts and modules" check compares placements against.
  *
@@ -19,11 +20,13 @@ class Template extends Model
 {
     use Audited, BelongsToSite, DuplicatesWithUniqueName, Revisable;
 
-    protected $fillable = ['site_id', 'title', 'name', 'html', 'head', 'css', 'js', 'external_links', 'created_by', 'updated_by'];
+    public const MODES = ['body', 'document'];
+
+    protected $fillable = ['site_id', 'title', 'name', 'mode', 'html', 'head_items', 'css', 'js', 'css_enabled', 'js_enabled', 'created_by', 'updated_by'];
 
     protected function casts(): array
     {
-        return ['external_links' => 'array', 'parts' => 'array'];
+        return ['head_items' => 'array', 'parts' => 'array', 'css_enabled' => 'boolean', 'js_enabled' => 'boolean'];
     }
 
     protected static function booted(): void

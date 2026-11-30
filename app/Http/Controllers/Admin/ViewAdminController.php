@@ -90,8 +90,8 @@ class ViewAdminController extends Controller
         $body = $renderer->render($module, $page, Locale::query()->where(['site_id' => Site::defaultId(), 'code' => $language])->value('calendar') ?? 'gregorian', $context);
 
         return response()->view('site.document', [
-            'lang' => $language, 'dir' => 'ltr', 'title' => $view->title, 'head' => '', 'links' => [],
-            'css' => implode("\n", $context->css), 'js' => implode("\n", $context->js),
+            'lang' => $language, 'dir' => 'ltr', 'title' => $view->title, 'document' => null,
+            'headHtml' => '<style nonce="'.$nonce->value.'">'.implode("\n", $context->css).'</style>', 'endHtml' => '<script nonce="'.$nonce->value.'">'.implode("\n", $context->js).'</script>',
             'body' => $body ?? '<p>نما خطا داد؛ کد خطا در «خطاها» ثبت شد: '.e(collect($context->errors)->pluck('code')->implode(', ')).'</p>',
             'nonce' => $nonce->value, 'errors' => $context->errors,
         ]);

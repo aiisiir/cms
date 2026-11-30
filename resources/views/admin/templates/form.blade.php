@@ -2,7 +2,7 @@
     Create / edit a template (super admin).
 
     Called by : App\Http\Controllers\Admin\TemplateAdminController::create()/edit()
-    Extends   : admin.layout.  Data: template, revisions, links (external_links as text lines), pages (for preview).
+    Extends   : admin.layout.  Data: template, revisions, headText (head items as text lines), pages (for preview).
     Posts to  : admin.templates.store / .update / .destroy.  Includes: admin.partials.revisions.  Preview: admin.templates.preview.
 --}}
 @extends('admin.layout')
@@ -13,11 +13,17 @@
   @csrf @if ($template->exists) @method('PUT') @endif
   <label class="adm-field">عنوان<input name="title" value="{{ old('title', $template->title) }}" required maxlength="255">@error('title')<span class="adm-error">{{ $message }}</span>@enderror</label>
   <label class="adm-field">نام (انگلیسی)<input name="name" value="{{ old('name', $template->name) }}" required maxlength="100" dir="ltr">@error('name')<span class="adm-error">{{ $message }}</span>@enderror</label>
-  <label class="adm-field">HTML بدنه (جای ماژول‌ها: <bdi dir="ltr">[{PART_name}]</bdi>)<textarea name="html" class="adm-code" required>{{ old('html', $template->html) }}</textarea>@error('html')<span class="adm-error">{{ $message }}</span>@enderror</label>
-  <label class="adm-field">سربرگ (head)<textarea name="head" class="adm-code">{{ old('head', $template->head) }}</textarea></label>
+  <label class="adm-field">نوع قالب
+    <select name="mode">
+      <option value="body" @selected(old('mode', $template->mode ?? 'body') === 'body')>فقط بدنه (سیستم صفحه را در &lt;html&gt; می‌گذارد)</option>
+      <option value="document" @selected(old('mode', $template->mode) === 'document')>قالب HTML کامل (خودتان html/head/body را می‌نویسید)</option>
+    </select></label>
+  <label class="adm-field">HTML (جای ماژول‌ها: <bdi dir="ltr">[{PART_name}]</bdi>؛ در حالت کامل باید &lt;/head&gt; و &lt;/body&gt; داشته باشد)<textarea name="html" class="adm-code" required>{{ old('html', $template->html) }}</textarea>@error('html')<span class="adm-error">{{ $message }}</span>@enderror</label>
+  <label class="adm-field">آیتم‌های سربرگ (هر خط یکی: <bdi dir="ltr">title … | meta name=… content="…" | link rel=… href=… | script src=… defer</bdi>؛ title در اولویت اول عنوان صفحه است)<textarea name="head_items" class="adm-code">{{ old('head_items', $headText) }}</textarea>@error('head_items')<span class="adm-error">{{ $message }}</span>@enderror</label>
+  <label><input type="checkbox" name="css_enabled" value="1" @checked(old('css_enabled', $template->css_enabled ?? true))> چاپ CSS قالب</label>
   <label class="adm-field">CSS<textarea name="css" class="adm-code">{{ old('css', $template->css) }}</textarea></label>
+  <label><input type="checkbox" name="js_enabled" value="1" @checked(old('js_enabled', $template->js_enabled ?? true))> چاپ JS قالب</label>
   <label class="adm-field">JS<textarea name="js" class="adm-code">{{ old('js', $template->js) }}</textarea></label>
-  <label class="adm-field">پیوندهای بیرونی (هر خط: <bdi dir="ltr">style https://… یا script https://… defer</bdi>)<textarea name="external_links" class="adm-code">{{ old('external_links', $links) }}</textarea>@error('external_links')<span class="adm-error">{{ $message }}</span>@enderror</label>
   <div class="adm-actions"><button type="submit" class="adm-btn">ذخیره</button> <a href="{{ route('admin.templates') }}">بازگشت</a></div>
 </form>
 @if ($template->exists)
