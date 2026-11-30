@@ -16,7 +16,7 @@ class Record extends Model
 {
     use TrashesAtomically, Audited, BelongsToSite, HasMedia, Revisable, SanitizesContent, Taxonomy, Translatable;
 
-    protected $fillable = ['site_id', 'collection_id', 'language', 'title', 'name', 'slug', 'summary', 'content', 'url', 'link_mode', 'icon', 'record_date', 'status', 'publish_at', 'position', 'extra', 'created_by', 'updated_by'];
+    protected $fillable = ['site_id', 'collection_id', 'language', 'title', 'name', 'slug', 'summary', 'content', 'url', 'link_mode', 'icon', 'head_items', 'record_date', 'status', 'publish_at', 'position', 'extra', 'created_by', 'updated_by'];
 
     /** Same defaults as the table, so a model that was just created behaves like one loaded from the database. */
     protected $attributes = ['status' => 'draft', 'position' => 0, 'link_mode' => 'detail'];
@@ -69,7 +69,7 @@ class Record extends Model
 
     protected function casts(): array
     {
-        return ['status' => Status::class, 'record_date' => 'datetime', 'publish_at' => 'datetime', 'extra' => 'array'];
+        return ['status' => Status::class, 'record_date' => 'datetime', 'publish_at' => 'datetime', 'extra' => 'array', 'head_items' => 'array'];
     }
 
     public function collection(): BelongsTo

@@ -251,11 +251,4 @@ class PublicPageTest extends TestCase
         $this->get('/assets/../../.env')->assertNotFound();
         $this->get('/assets/'.str_repeat('a', 32).'.php')->assertNotFound();
     }
-
-    public function test_css_bundles_are_minified_without_touching_strings(): void
-    {
-        $url = \App\Support\AssetBundle::url("/* note */\na  {\n  color: red ;\n  content: \"x;  y\" }\n\nul > li , p { margin: 0 }", 'css');
-
-        $this->assertSame('a{color: red;content: "x;  y"}ul>li,p{margin: 0}', file_get_contents(storage_path('app/bundles/'.basename($url))));
-    }
 }

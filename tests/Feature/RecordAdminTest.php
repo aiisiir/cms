@@ -99,4 +99,16 @@ class RecordAdminTest extends TestCase
 
         $this->actingAs($this->user('editor'))->get('/admin/collections')->assertForbidden();
     }
+
+    public function test_a_record_keeps_seo_head_items_and_refuses_unsafe_ones(): void
+    {
+        $c = $this->signIn(); // super admin
+        $row = ['tag' => 'meta', 'attrs' => 'property=og:title content=Hello', 'text' => ''];
+
+        $this->post("/admin/collections/{$c->id}/records", $this->base(['head_items' => [$row, ['tag' => 'style', 'attrs' => '', 'text' => 'p{x:y}']]]))->assertSessionHasNoErrors();
+        $this->assertSame(['meta', 'style'], array_column(Record::firstOrFail()->head_items, 'tag'));
+
+        $this->post("/admin/collections/{$c->id}/records", $this->base(['name' => 'Bad', 'head_items' => [['tag' => 'script', 'attrs' => 'src=javascript:x']]]))->assertSessionHasErrors('head_items');
+        $this->get('/admin/records/'.Record::firstOrFail()->id.'/edit')->assertOk()->assertSee('og:title');
+    }
 }

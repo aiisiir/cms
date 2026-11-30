@@ -103,21 +103,11 @@ class PageAdminController extends Controller
             // The parent choices: every page except this one (a move into its own subtree is refused on save).
             'categoryOptions' => CategoryOptions::leaves(),
             'categoryIds' => $page->exists ? $page->categories()->pluck('categories.id')->all() : [],
-            'headRows' => TemplateHead::toRows($this->isSuper() ? $page->head_items : array_values(array_filter($page->head_items ?? [], fn ($i) => ! $this->isCode($i)))),
-            'headTags' => TemplateHead::tags(! $this->isSuper()),
+            'headRows' => TemplateHead::rowsFor($page->head_items, Auth::user()->isSuperAdmin()),
+            'headTags' => TemplateHead::tags(! Auth::user()->isSuperAdmin()),
             'keywords' => $page->exists ? $page->keywords()->pluck('word')->implode(', ') : '',
             'parents' => collect($this->tree())->reject(fn ($row) => $row[0]->id === $page->id),
         ]);
-    }
-
-    private function isSuper(): bool
-    {
-        return Auth::user()->isSuperAdmin();
-    }
-
-    private function isCode(array $item): bool
-    {
-        return in_array($item['tag'], ['style', 'script'], true);
     }
 
     /** Validates and writes the page, its place in the tree and the home flag in ONE transaction. */
@@ -140,9 +130,7 @@ class PageAdminController extends Controller
             'head_items.*' => ['array'],
         ]);
         try {
-            // Only the super admin may write page-level style/script; for anyone else the existing ones are kept untouched.
-            $data['head_items'] = TemplateHead::fromRows($data['head_items'] ?? [], pageLevel: ! $this->isSuper());
-            $this->isSuper() || $data['head_items'] = [...$data['head_items'], ...array_filter($page->head_items ?? [], fn ($i) => $this->isCode($i))];
+            $data['head_items'] = TemplateHead::saveFor($data['head_items'] ?? [], $page->head_items, Auth::user()->isSuperAdmin());
         } catch (\InvalidArgumentException $e) {
             throw ValidationException::withMessages(['head_items' => $e->getMessage()]);
         }

@@ -46,6 +46,7 @@ return new class extends Migration
             $t->enum('status', ['draft', 'published', 'scheduled', 'archived'])->default('draft');
             $t->timestamp('publish_at')->nullable();
             $t->unsignedInteger('position')->default(0);
+            $t->json('head_items')->nullable()->comment('Record-level head items (SEO) for its own page; override the page\'s and the template\'s; see App\\Support\\TemplateHead.');
             $t->json('extra')->nullable()->comment('Type-specific fields until custom fields exist (0.0.4+).');
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();

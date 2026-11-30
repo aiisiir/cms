@@ -30,3 +30,12 @@
 - Not vendored yet: put `jodit.min.js` and `jodit.min.css` (Jodit 4.x, MIT) in `public/admin/vendor/jodit/` (e.g. `npm i jodit`, copy from `node_modules/jodit/es2021/`). The CSP needs no change (same-origin files).
 
 - `storage/app/bundles` must be writable (css/js bundles of the pages are written there; old ones are pruned by `cms:purge-trash`). Serve `/assets/*` with gzip/brotli at the host.
+
+## هنگام استقرار ۰.۰.۲ از مالک بپرس و با هم تکمیل کن
+- سنجش Lighthouse / Core Web Vitals (مالک می‌سنجد، نتیجه را می‌دهد؛ کنار گذاشته نشود)
+- دیدن پنل در مرورگر واقعی (nonce/CSP، ادیتور، آیتم‌های سربرگ، drag&drop)
+- گذاشتن فایل‌های Jodit و تست ادیتور
+- `migrate:fresh --seed` روی MariaDB واقعی
+- تست پاک‌سازی bundle: در لیارا از «برنامه ← کنسول ← اتصال» (bash) اجرا شود:
+  `touch -d '100 days ago' storage/app/bundles/<یک فایل>` سپس `php artisan cms:purge-trash`؛ فایل باید پاک و با بازکردن صفحه دوباره ساخته شود
+- cron برای `schedule:run` (زباله‌دان و پاک‌سازی bundle)

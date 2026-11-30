@@ -76,6 +76,30 @@ final class TemplateHead
         return $items;
     }
 
+    /** Rows an editor sees: everyone sees the SEO-safe items, only the super admin also sees style/script. */
+    public static function rowsFor(?array $items, bool $super): array
+    {
+        return self::toRows($super ? $items : array_values(array_filter($items ?? [], fn ($i) => ! self::isCode($i))));
+    }
+
+    /**
+     * Rows -> items for a page or record. A non-super editor cannot write style/script, and saving never erases the
+     * ones the super admin put there (they are kept as they were).
+     *
+     * @throws InvalidArgumentException naming the row
+     */
+    public static function saveFor(array $rows, ?array $existing, bool $super): array
+    {
+        $items = self::fromRows($rows, pageLevel: ! $super);
+
+        return $super ? $items : [...$items, ...array_values(array_filter($existing ?? [], fn ($i) => self::isCode($i)))];
+    }
+
+    private static function isCode(array $item): bool
+    {
+        return in_array($item['tag'], ['style', 'script'], true);
+    }
+
     /** Stored items -> panel rows (inverse of fromRows). @return list<array{tag: string, attrs: string, text: string}> */
     public static function toRows(?array $items): array
     {

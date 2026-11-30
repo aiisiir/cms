@@ -6,6 +6,7 @@ use App\Admin\{CategoryOptions, ListFilter, RevisionList};
 use Illuminate\Database\UniqueConstraintViolationException;
 use App\Http\Controllers\Controller;
 use App\Models\{Collection, Locale, MediaAsset, Record, Site};
+use App\Support\TemplateHead;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, DB};
@@ -89,6 +90,8 @@ class RecordAdminController extends Controller
             'attachmentIds' => $record->exists ? $record->attachments()->pluck('media_assets.id')->all() : [],
             'featuredId' => $record->exists ? $record->attachments()->wherePivot('is_featured', true)->value('media_assets.id') : null,
             'categoryIds' => $record->exists ? $record->categories()->pluck('categories.id')->all() : [],
+            'headRows' => TemplateHead::rowsFor($record->head_items, Auth::user()->isSuperAdmin()),
+            'headTags' => TemplateHead::tags(! Auth::user()->isSuperAdmin()),
             'keywords' => $record->exists ? $record->keywords()->pluck('word')->implode(', ') : '',
             'recordDate' => $record->record_date?->setTimezone($tz)->format(self::FIELD_FORMAT),
             'publishAt' => $record->publish_at?->setTimezone($tz)->format(self::FIELD_FORMAT),
@@ -115,10 +118,17 @@ class RecordAdminController extends Controller
             'categories' => ['nullable', 'array'],
             'categories.*' => ['integer', 'exists:categories,id'],
             'keywords' => ['nullable', 'string', 'max:1000'],
+            'head_items' => ['nullable', 'array', 'max:30'],
+            'head_items.*' => ['array'],
             'attachments' => ['nullable', 'array'],
             'attachments.*' => ['integer', 'exists:media_assets,id'],
             'featured_id' => ['nullable', 'integer'],
         ]);
+        try {
+            $data['head_items'] = TemplateHead::saveFor($data['head_items'] ?? [], $record->head_items, Auth::user()->isSuperAdmin());
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['head_items' => $e->getMessage()]);
+        }
         $data += ['title' => null, 'slug' => null, 'summary' => null, 'content' => null, 'url' => null, 'icon' => null, 'record_date' => null, 'publish_at' => null, 'categories' => [], 'keywords' => null, 'attachments' => [], 'featured_id' => null];
 
         $tz = config('cms.display_timezone');

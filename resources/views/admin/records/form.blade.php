@@ -3,7 +3,7 @@
 
     Called by : App\Http\Controllers\Admin\RecordAdminController::create() and edit()
     Posts to  : admin.records.store (new) or admin.records.update (existing); delete goes to admin.records.destroy.
-    Extends   : admin.layout.  Data: collection, record, locales, categoryOptions, categoryIds, mediaOptions, attachmentIds, featuredId, keywords, recordDate, publishAt, revisions.
+    Extends   : admin.layout.  Data: collection, record, locales, categoryOptions, categoryIds, mediaOptions, attachmentIds, featuredId, keywords, headRows, headTags, recordDate, publishAt, revisions.
     Calls     : admin/partials/revisions; components/admin/picker (categories).  The textareas are escaped; the model sanitises content on save.
 --}}
 @extends('admin.layout')
@@ -78,6 +78,12 @@
   <label class="adm-field">کلمات کلیدی (با ویرگول جدا کنید)
     <input name="keywords" value="{{ old('keywords', $keywords) }}" maxlength="1000">
   </label>
+
+  <details class="adm-card" @open($errors->has('head_items') || $record->head_items)>
+    <summary>آیتم‌های سربرگ این رکورد (سئو: title، meta، canonical، alternate، JSON-LD؛ سوپرادمین: style و script هم؛ بر آیتم هم‌هویت صفحه و قالب اولویت دارند)</summary>
+    <x-admin.head-items name="head_items" :rows="$headRows" :tags="$headTags" />
+    @error('head_items')<span class="adm-error">{{ $message }}</span>@enderror
+  </details>
 
   <div class="adm-actions">
     <button type="submit" class="adm-btn">ذخیره</button>
