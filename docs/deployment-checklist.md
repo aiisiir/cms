@@ -28,3 +28,5 @@
 
 ## Rich-text editor (Jodit)
 - Not vendored yet: put `jodit.min.js` and `jodit.min.css` (Jodit 4.x, MIT) in `public/admin/vendor/jodit/` (e.g. `npm i jodit`, copy from `node_modules/jodit/es2021/`). The CSP needs no change (same-origin files).
+
+- `storage/app/bundles` must be writable (css/js bundles of the pages are written there; old ones are pruned by `cms:purge-trash`). Serve `/assets/*` with gzip/brotli at the host.

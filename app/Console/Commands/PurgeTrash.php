@@ -35,6 +35,10 @@ class PurgeTrash extends Command
                 }
             });
         }
+        // Bundles are named by content hash, so an edited css/js leaves its old file behind; a live one is simply rewritten on the next render.
+        foreach (glob(storage_path('app/bundles/*')) ?: [] as $file) {
+            filemtime($file) < now()->subDays(90)->timestamp && unlink($file);
+        }
         $this->info("Purged {$purged} item(s).");
 
         return self::SUCCESS;

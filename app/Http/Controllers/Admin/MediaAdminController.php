@@ -110,8 +110,8 @@ class MediaAdminController extends Controller
     /** Which records/pages use the file, each marked as attachment or as a link inside the written text. */
     private function usedMessage(MediaAsset $asset): string
     {
-        $uses = $asset->usages()->map(fn ($r) => '«'.($r->title ?: $r->name).'» (به‌عنوان پیوست)')
-            ->merge($asset->embeddedIn()->map(fn ($r) => '«'.($r->title ?: $r->name).'» (درون متن)'));
+        $uses = $asset->usages()->map(fn ($r) => '«'.$r->name.'»'.($r->title ? " ({$r->title})" : '').' (به‌عنوان پیوست)')
+            ->merge($asset->embeddedIn()->map(fn ($r) => '«'.$r->name.'»'.($r->title ? " ({$r->title})" : '').' (درون متن)'));
 
         return 'حذف نشد؛ این فایل استفاده شده است: '.$uses->implode('، ').'.';
     }

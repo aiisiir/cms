@@ -57,8 +57,8 @@
   @else
     <p>این فایل استفاده شده است:</p>
     <ul>
-      @foreach ($users as $r)<li>@if ($r->trashed()){{ $r->title ?: $r->name }} (در زباله‌دان)@else<a href="{{ route('admin.records.edit', $r) }}">{{ $r->title ?: $r->name }}</a>@endif — به‌عنوان پیوست</li>@endforeach
-      @foreach ($embedded as $e)<li>{{ $e->title ?: $e->name }} — درون متن</li>@endforeach
+      @foreach ($users as $r)<li>@if ($r->trashed()){{ $r->name }}@if($r->title) ({{ $r->title }})@endif (در زباله‌دان)@else<a href="{{ route('admin.records.edit', $r) }}">{{ $r->name }}@if($r->title) ({{ $r->title }})@endif</a>@endif — به‌عنوان پیوست</li>@endforeach
+      @foreach ($embedded as $e)<li>{{ $e->name }}@if($e->title) ({{ $e->title }})@endif — درون متن</li>@endforeach
     </ul>
     @if ($embedded->isNotEmpty())
       <p>چون داخل متن لینک شده، حذف مجاز نیست؛ ابتدا از متن بردارید.</p>

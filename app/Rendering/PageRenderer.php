@@ -3,7 +3,7 @@
 namespace App\Rendering;
 
 use App\Models\{Locale, Page, Template};
-use App\Support\{CspNonce, TemplateHead, TemplateParts};
+use App\Support\{AssetBundle, CspNonce, TemplateHead, TemplateParts};
 
 /**
  * Turns a page into the variables of the Blade shell `site.document`:
@@ -46,12 +46,14 @@ final class PageRenderer
         $nonce = $this->nonce->value;
         $viewCss = implode("\n", $context->css);
         $viewJs = implode("\n", $context->js);
+        $link = fn (?string $u) => $u ? '<link rel="stylesheet" href="'.$u."\">\n" : '';
+        $script = fn (?string $u) => $u ? '<script src="'.$u."\" defer></script>\n" : '';
 
         if ($template->mode === 'document') {
             // The template is the whole page and its author owns everything in it (title, SEO, Open Graph, css, js).
             // Only what the modules' views need is added, so the modules still look and work right.
-            $document = $this->before($body, '</head>', $viewCss !== '' ? '<style nonce="'.$nonce.'">'.$viewCss."</style>\n" : '', false);
-            $document = $this->before($document, '</body>', $viewJs !== '' ? '<script nonce="'.$nonce.'">'.$viewJs."</script>\n" : '', true);
+            $document = $this->before($body, '</head>', $link(AssetBundle::url($viewCss, 'css')), false);
+            $document = $this->before($document, '</body>', $script(AssetBundle::url($viewJs, 'js')), true);
 
             return ['lang' => $page->language, 'dir' => $locale?->direction ?? 'ltr', 'title' => $page->title ?: $page->name, 'headHtml' => '', 'endHtml' => '', 'document' => $this->nonce->stamp($document), 'body' => '', 'nonce' => $nonce, 'errors' => $context->errors];
         }
@@ -67,8 +69,8 @@ final class PageRenderer
             'lang' => $page->language,
             'dir' => $locale?->direction ?? 'ltr',
             'title' => $title,
-            'headHtml' => $head['head'].(trim($css) !== '' ? '<style nonce="'.$nonce.'">'.$css."</style>\n" : ''),
-            'endHtml' => $head['end'].(trim($js) !== '' ? '<script nonce="'.$nonce.'">'.$js."</script>\n" : ''),
+            'headHtml' => $head['head'].$link(AssetBundle::url($css, 'css')),
+            'endHtml' => $head['end'].$script(AssetBundle::url($js, 'js')),
             'document' => null,
             'body' => $this->nonce->stamp($body),
             'nonce' => $nonce,

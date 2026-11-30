@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{ErrorLog, ModuleView, Template};
+use App\Models\{ErrorLog, ModuleView, Page, Template};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesSite;
 use Tests\TestCase;
@@ -73,5 +73,21 @@ class CodeScreensTest extends TestCase
         ErrorLog::create(['code' => 'E-ABCD1234', 'class' => 'RuntimeException', 'message' => 'boom', 'path' => '/fa/x']);
         $this->get('/admin/errors?q=ABCD1234')->assertSee('E-ABCD1234');
         $this->get('/admin/errors/'.ErrorLog::first()->id)->assertSee('boom');
+    }
+
+    public function test_only_the_super_admin_writes_page_level_code_and_an_editor_cannot_erase_it(): void
+    {
+        $page = Page::create(['name' => 'p', 'slug' => 'p', 'language' => 'fa', 'status' => 'published', 'head_items' => [['tag' => 'style', 'text' => 'a{b:c}']]]);
+        $form = ['name' => 'p', 'language' => 'fa', 'slug' => 'p', 'status' => 'published'];
+        $meta = ['tag' => 'meta', 'attrs' => 'name=robots content=index', 'text' => ''];
+
+        $editor = $this->user('editor');
+        $editor->role->permissions()->create(['permission' => 'pages.manage']);
+        $this->actingAs($editor)->put("/admin/pages/{$page->id}", $form + ['head_items' => [['tag' => 'script', 'attrs' => '', 'text' => 'var z=1']]])->assertSessionHasErrors('head_items');
+        $this->put("/admin/pages/{$page->id}", $form + ['head_items' => [$meta]])->assertSessionHasNoErrors();
+        $this->assertSame(['meta', 'style'], array_column($page->fresh()->head_items, 'tag'), 'the existing style survives an editor save');
+
+        $this->actingAs($this->user('superadmin'))->put("/admin/pages/{$page->id}", $form + ['head_items' => [['tag' => 'script', 'attrs' => '', 'text' => 'var z=1']]])->assertSessionHasNoErrors();
+        $this->assertSame([['tag' => 'script', 'text' => 'var z=1']], $page->fresh()->head_items);
     }
 }

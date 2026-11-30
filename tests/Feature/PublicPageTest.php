@@ -82,6 +82,16 @@ class PublicPageTest extends TestCase
         $this->get('/fa/nothing')->assertNotFound();
     }
 
+    /** The text of the css/js bundle a page links, fetched like a browser would. */
+    private function bundle(string $html, string $ext): string
+    {
+        preg_match('~/assets/[a-f0-9]{32}\.'.$ext.'~', $html, $m) || $this->fail("no {$ext} bundle linked");
+        $res = $this->get($m[0])->assertOk();
+        $this->assertStringContainsString('immutable', $res->headers->get('Cache-Control'));
+
+        return file_get_contents($res->baseResponse->getFile()->getPathname());
+    }
+
     public function test_template_code_gets_the_request_nonce_and_the_csp_header_matches(): void
     {
         $this->site();
@@ -98,9 +108,12 @@ class PublicPageTest extends TestCase
 
         $html = $res->getContent();
         $this->assertNotEmpty($nonce);
-        foreach (['<script nonce="'.$nonce.'">var a=1', '<style nonce="'.$nonce.'">p{}', '<style nonce="'.$nonce.'">body{margin:0}', '<script nonce="'.$nonce.'">var t=1', '<script src="https://cdn.test/a.js" defer nonce="'.$nonce.'"', '<link rel="stylesheet" href="https://fonts.test/a.css">'] as $needle) {
+        foreach (['<script nonce="'.$nonce.'">var a=1', '<style nonce="'.$nonce.'">p{}', '<script src="https://cdn.test/a.js" defer nonce="'.$nonce.'"', '<link rel="stylesheet" href="https://fonts.test/a.css">'] as $needle) {
             $this->assertStringContainsString($needle, $html);
         }
+        $this->assertStringContainsString('body{margin:0}', $this->bundle($html, 'css'));
+        $this->assertStringContainsString('var t=1', $this->bundle($html, 'js'));
+        $this->assertStringNotContainsString('body{margin:0}', $html, 'template css is a file, not inline');
         $this->assertStringNotContainsString("script-src 'self' 'unsafe-inline'", $res->headers->get('Content-Security-Policy'));
         $res->assertHeader('X-Content-Type-Options', 'nosniff');
     }
@@ -121,8 +134,10 @@ class PublicPageTest extends TestCase
         $this->assertStringNotContainsString('Page title', $html);
         $this->assertStringNotContainsString('robots', $html);
         $this->assertStringNotContainsString('p{color:red}', $html);
-        $this->assertMatchesRegularExpression('~<style nonce="[^"]+">\.v\{x:1\}</style>\n</head>~', $html);
-        $this->assertMatchesRegularExpression('~<script nonce="[^"]+">var v=1</script>\n</body>~', $html);
+        $this->assertMatchesRegularExpression('~<link rel="stylesheet" href="/assets/[a-f0-9]{32}\.css">\n</head>~', $html);
+        $this->assertMatchesRegularExpression('~<script src="/assets/[a-f0-9]{32}\.js" defer></script>\n</body>~', $html);
+        $this->assertSame('.v{x:1}', $this->bundle($html, 'css'));
+        $this->assertSame('var v=1', $this->bundle($html, 'js'));
     }
 
     public function test_page_head_items_override_the_templates_with_the_same_identity_and_add_the_rest(): void
@@ -187,8 +202,8 @@ class PublicPageTest extends TestCase
 
         $res = $this->get('/fa/home')->assertOk();
         $res->assertSee('<i class="first odd">1:One|', false)->assertSee('<i class="">2:Two</i>', false)->assertDontSee('EMPTY');
-        $this->assertSame(1, substr_count($res->getContent(), '.x{color:red}'), 'a shared view prints its css once');
-        $this->assertSame(1, substr_count($res->getContent(), 'console.log(1)'));
+        $this->assertSame(1, substr_count($this->bundle($res->getContent(), 'css'), '.x{color:red}'), 'a shared view adds its css once');
+        $this->assertSame(1, substr_count($this->bundle($res->getContent(), 'js'), 'console.log(1)'));
         $this->assertStringContainsString('"has_records":true', $res->getContent());
     }
 
@@ -228,5 +243,12 @@ class PublicPageTest extends TestCase
         $this->site();
         $this->published('a', ['title' => null, 'name' => 'Internal name']);
         $this->get('/fa/a')->assertOk()->assertSee('<title>Internal name</title>', false);
+    }
+
+    public function test_the_asset_route_serves_only_existing_hash_named_bundles(): void
+    {
+        $this->get('/assets/'.str_repeat('a', 32).'.css')->assertNotFound();
+        $this->get('/assets/../../.env')->assertNotFound();
+        $this->get('/assets/'.str_repeat('a', 32).'.php')->assertNotFound();
     }
 }

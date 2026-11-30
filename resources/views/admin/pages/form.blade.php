@@ -66,8 +66,8 @@
     @error('content')<span class="adm-error">{{ $message }}</span>@enderror
   </label>
   <details class="adm-card" @open($errors->has('head_items') || $page->head_items)>
-    <summary>آیتم‌های سربرگ این صفحه (سئو: title، meta، canonical، alternate، JSON-LD؛ بر آیتم هم‌هویت قالب اولویت دارند)</summary>
-    <x-admin.head-items name="head_items" :rows="$headRows" :tags="App\Support\TemplateHead::tags(true)" />
+    <summary>آیتم‌های سربرگ این صفحه (سئو: title، meta، canonical، alternate، JSON-LD؛ سوپرادمین: style و script هم؛ بر آیتم هم‌هویت قالب اولویت دارند)</summary>
+    <x-admin.head-items name="head_items" :rows="$headRows" :tags="$headTags" />
     @error('head_items')<span class="adm-error">{{ $message }}</span>@enderror
   </details>
   <label class="adm-check">
