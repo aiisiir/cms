@@ -21,6 +21,7 @@ return new class extends Migration
             $t->string('type_key', 60)->comment('Kind of data the records hold, e.g. news, link, contact (free text; modules of ANY type may show any kind).');
             $t->string('title');
             $t->string('name', 100);
+            $t->foreignId('detail_view_id')->nullable()->constrained('views')->nullOnDelete()->comment('View (type record_page) that arranges a record of this collection on its content page; null = the built-in one.');
             $t->timestamps();
 
             $t->unique(['site_id', 'name']);

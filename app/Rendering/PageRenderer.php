@@ -2,7 +2,7 @@
 
 namespace App\Rendering;
 
-use App\Models\{Locale, Page, Template};
+use App\Models\{Locale, Page, Record, Template};
 use App\Support\{AssetBundle, CspNonce, TemplateHead, TemplateParts};
 
 /**
@@ -23,10 +23,10 @@ final class PageRenderer
     /**
      * @return array{lang: string, dir: string, title: string, headHtml: string, endHtml: string, document: ?string, body: string, nonce: string, errors: list<array<string, mixed>>}
      */
-    public function render(Page $page): array
+    public function render(Page $page, ?Record $record = null): array
     {
         // A page without a template gets the raw layout: just its own content in <main>.
-        $template = $page->template ?? new Template(['html' => '<main>[{PART_content}]</main>']);
+        $template = $page->template ?? new Template(['html' => '<main>[{PART_content}][{RECORD}]</main>']);
         $locale = Locale::query()->where(['site_id' => $page->site_id, 'code' => $page->language])->first();
         $calendar = $locale?->calendar ?? 'gregorian';
 
@@ -42,7 +42,8 @@ final class PageRenderer
             $html === null || $parts[$placement->part_key] = ($parts[$placement->part_key] ?? '').$html;
         }
 
-        $body = TemplateParts::fill((string) $template->html, $parts);
+        $recordHtml = $record ? $this->modules->renderRecord($record, $page, $calendar, $context) : null;
+        $body = TemplateParts::fill((string) $template->html, $parts, $recordHtml);
         $nonce = $this->nonce->value;
         $viewCss = implode("\n", $context->css);
         $viewJs = implode("\n", $context->js);
@@ -55,13 +56,13 @@ final class PageRenderer
             $document = $this->before($body, '</head>', $link(AssetBundle::url($viewCss, 'css')), false);
             $document = $this->before($document, '</body>', $script(AssetBundle::url($viewJs, 'js')), true);
 
-            return ['lang' => $page->language, 'dir' => $locale?->direction ?? 'ltr', 'title' => $page->title ?: $page->name, 'headHtml' => '', 'endHtml' => '', 'document' => $this->nonce->stamp($document), 'body' => '', 'nonce' => $nonce, 'errors' => $context->errors];
+            return ['lang' => $page->language, 'dir' => $locale?->direction ?? 'ltr', 'title' => ($record ?? $page)->title ?: ($record ?? $page)->name, 'headHtml' => '', 'endHtml' => '', 'document' => $this->nonce->stamp($document), 'body' => '', 'nonce' => $nonce, 'errors' => $context->errors];
         }
 
         // Mode body: the CMS builds <head> from the head items (page items override the template's) and the css/js.
-        $head = TemplateHead::render(TemplateHead::merge($template->head_items, $page->head_items), $nonce);
-        // Title: a title item wins, then the page's own title, then its name.
-        $title = $head['title'] ?? ($page->title ?: $page->name);
+        $head = TemplateHead::render(TemplateHead::merge(TemplateHead::merge($template->head_items, $page->head_items), $record?->head_items), $nonce);
+        // Title: a title item wins, then the record's (on a content page) or the page's own title, then the name.
+        $title = $head['title'] ?? (($record ?? $page)->title ?: ($record ?? $page)->name);
         $css = implode("\n", array_filter([$viewCss, ...($template->css_enabled ?? true ? [(string) $template->css] : [])], 'strlen'));
         $js = implode("\n", array_filter([$viewJs, ...($template->js_enabled ?? true ? [(string) $template->js] : [])], 'strlen'));
 

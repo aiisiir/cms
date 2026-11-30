@@ -23,6 +23,7 @@ use Illuminate\Support\Arr;
  *          attachments{images[],files[],videos[],audios[],featured,has_*} (fields of a file: see attachments()), date{...} (only when the module shows dates),
  *          position (1-based), index (0-based), is_first, is_last, is_odd, is_even
  * flags    has_records, count
+ * content page (ModuleData::forRecord): page, record (one item as above, with date), json
  * date     iso, gregorian, jalali, display (in the locale's calendar), year, month, day, month_name,
  *          jalali_year, jalali_month, jalali_day, jalali_month_name
  *
@@ -48,7 +49,7 @@ final class ModuleData
                 'icons' => array_values(array_filter($module->icons ?? [], fn ($i) => ($i['enabled'] ?? false) && ($i['icon'] ?? '') !== '')),
                 'settings' => $module->settings ?? [],
             ],
-            'page' => ['id' => $page->id, 'title' => $page->title, 'name' => $page->name, 'slug' => $page->slug, 'url' => '/'.$page->language.'/'.$page->slug, 'language' => $page->language, 'content' => $expand ? $expand($page->content) : $page->content],
+            'page' => self::page($page, $expand),
             'records' => $records->values()->map(fn (Record $r, int $i) => self::record($r, $i, $count, $module->show_date, $calendar, $page, $tree, $expand))->all(),
             'has_records' => $count > 0,
             'count' => $count,
@@ -57,6 +58,28 @@ final class ModuleData
         $data['json'] = json_encode(Arr::except($data, 'json'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
         return $data;
+    }
+
+    /**
+     * Data of a content-page view: `page`, `record` (same fields as a list item, date always present) and `json`.
+     * $clean is applied to the page's and the record's content (the content page strips [{MODULE_x}]: modules are not allowed inside a record).
+     *
+     * @return array<string, mixed>
+     */
+    public static function forRecord(Record $r, Page $page, string $calendar, \Closure $clean): array
+    {
+        $r->load(['keywords', 'categories', 'attachments']);
+        $tree = Category::query()->where('site_id', $page->site_id)->get()->keyBy('id');
+        $data = ['page' => self::page($page, $clean), 'record' => self::record($r, 0, 1, true, $calendar, $page, $tree, $clean)];
+        $data['json'] = json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+        return $data;
+    }
+
+    /** @return array<string, mixed> */
+    private static function page(Page $page, ?\Closure $expand): array
+    {
+        return ['id' => $page->id, 'title' => $page->title, 'name' => $page->name, 'slug' => $page->slug, 'url' => '/'.$page->language.'/'.$page->slug, 'language' => $page->language, 'content' => $expand ? $expand($page->content) : $page->content];
     }
 
     /** @return Collection<int, Record> published records of the module's collection in the page's language */
@@ -82,7 +105,6 @@ final class ModuleData
     private static function record(Record $r, int $i, int $count, bool $showDate, string $calendar, Page $page, \Illuminate\Support\Collection $tree, ?\Closure $expand): array
     {
         $external = $r->link_mode === 'external' ? self::safeUrl($r->url) : null;
-        // The content page route arrives in 0.0.3; the href is final already.
         $detail = '/'.$r->language.'/'.rawurlencode($page->slug).'/'.rawurlencode($r->slug);
 
         return [

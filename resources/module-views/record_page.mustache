@@ -1,0 +1,13 @@
+{{! Default "content page" view: arranges ONE record on its own page, printed where the template has [{RECORD}].
+    Chosen per collection in the panel. Printed by App\Rendering\ModuleRenderer::renderRecord with the data from
+    App\Rendering\ModuleData::forRecord: `record` has the same fields as a record in a list (record_title, record_name,
+    summary, content, date, attachments, categories, keywords ...), plus `page` and `json`.
+    Modules cannot be placed in the record: put a part before or after [{RECORD}] in the template instead.
+    NOTE: a comment ends at the first closing double brace, so never write one inside it. }}
+<article class="cms-record-page">
+  <h1>{{#record.record_title}}{{record.record_title}}{{/record.record_title}}{{^record.record_title}}{{record.record_name}}{{/record.record_title}}</h1>
+  {{#record.date}}<time datetime="{{iso}}">{{display}}</time>{{/record.date}}
+  {{#record.attachments.featured}}<img src="{{controller_url}}" alt="{{alt}}"{{#width}} width="{{width}}" height="{{height}}"{{/width}}>{{/record.attachments.featured}}
+  {{#record.summary}}<p class="cms-summary">{{record.summary}}</p>{{/record.summary}}
+  <div class="cms-content">{{{record.content}}}</div>
+</article>

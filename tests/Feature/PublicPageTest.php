@@ -251,4 +251,55 @@ class PublicPageTest extends TestCase
         $this->get('/assets/../../.env')->assertNotFound();
         $this->get('/assets/'.str_repeat('a', 32).'.php')->assertNotFound();
     }
+
+    private function contentPage(array $record = [], ?ModuleView $detail = null): array
+    {
+        $this->site();
+        $c = $this->collection('news');
+        $c->update(['detail_view_id' => $detail?->id]);
+        $page = $this->published('news', ['template_id' => $this->template('<nav>[{PART_top}]</nav><main>[{RECORD}]</main><footer>[{PART_bottom}]</footer>')->id]);
+        $this->place($page, $this->module('List', ['collection_id' => $c->id]), 'top');
+        $this->place($page, $this->module('Other', ['collection_id' => $c->id]), 'bottom');
+        $r = Record::create($record + ['collection_id' => $c->id, 'language' => 'fa', 'name' => 'opening', 'title' => 'Opening', 'slug' => 'opening', 'status' => 'published', 'content' => '<p>Body</p>[{MODULE_999}]']);
+
+        return [$page, $c, $r];
+    }
+
+    public function test_a_content_page_prints_the_record_where_the_template_says_and_nowhere_else(): void
+    {
+        $this->contentPage(['head_items' => [['tag' => 'meta', 'attrs' => ['property' => 'og:title', 'content' => 'OG']]]]);
+
+        $html = $this->get('/fa/news/opening')->assertOk()->getContent();
+        $this->assertStringContainsString('<h1>Opening</h1>', $html);
+        $this->assertStringContainsString('<p>Body</p>', $html);
+        $this->assertStringNotContainsString('[{', $html, 'no placeholder is left, and [{MODULE_x}] inside a record is dropped');
+        $this->assertStringContainsString('<title>Opening</title>', $html);
+        $this->assertStringContainsString('<meta property="og:title" content="OG">', $html);
+        $this->assertStringContainsString('cms-record-list', $html, 'the modules of the template parts still render');
+
+        $this->get('/fa/news')->assertOk()->assertDontSee('cms-record-page');
+    }
+
+    public function test_a_collections_own_content_view_arranges_the_record(): void
+    {
+        $view = ModuleView::create(['title' => 'D', 'name' => 'd', 'module_type' => 'record_page', 'html' => '<section>{{record.record_name}}|{{record.date.jalali}}|{{page.slug}}</section>', 'css' => '.d{x:1}']);
+        $this->contentPage([], $view);
+
+        $html = $this->get('/fa/news/opening')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('~<section>opening\|\d{4}/\d\d/\d\d\|news</section>~', $html);
+        $this->assertSame('.d{x:1}', $this->bundle($html, 'css'));
+    }
+
+    public function test_only_published_detail_records_of_a_collection_on_that_page_have_a_content_page(): void
+    {
+        [$page, $c] = $this->contentPage();
+        Record::create(['collection_id' => $c->id, 'language' => 'fa', 'name' => 'd', 'slug' => 'draft', 'status' => 'draft']);
+        Record::create(['collection_id' => $c->id, 'language' => 'fa', 'name' => 'e', 'slug' => 'ext', 'status' => 'published', 'link_mode' => 'external', 'url' => 'https://x.test']);
+        Record::create(['collection_id' => $this->collection('other')->id, 'language' => 'fa', 'name' => 'o', 'slug' => 'foreign', 'status' => 'published']);
+        $this->published('empty', ['template_id' => $page->template_id]);
+
+        foreach (['/fa/news/draft', '/fa/news/ext', '/fa/news/foreign', '/fa/news/missing', '/fa/empty/opening', '/en/news/opening', '/fa/nothing/opening'] as $url) {
+            $this->get($url)->assertNotFound();
+        }
+    }
 }

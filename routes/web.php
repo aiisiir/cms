@@ -14,6 +14,7 @@ Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, Pr
     Route::get('/', [PageController::class, 'root'])->name('root');
     Route::get('/media/{id}/{file?}', [MediaController::class, 'show'])->whereNumber('id')->name('media');
     Route::get('/assets/{hash}.{ext}', [AssetController::class, 'show'])->where(['hash' => '[a-f0-9]{32}', 'ext' => 'css|js'])->name('asset');
+    Route::get('/{language}/{slug}/{recordSlug}', [PageController::class, 'record'])->where(['language' => '[a-z]{2,3}', 'slug' => '[^/]+', 'recordSlug' => '[^/]+'])->name('page.record');
     Route::get('/{language}/{slug?}', [PageController::class, 'show'])->where(['language' => '[a-z]{2,3}', 'slug' => '[^/]+'])->name('page');
 });
 

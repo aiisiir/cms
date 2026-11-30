@@ -12,6 +12,20 @@ use InvalidArgumentException;
  */
 final class ModuleRegistry
 {
+    /** View type of the content-page views (not a module type): they arrange ONE record on its own page (see ModuleRenderer::renderRecord). */
+    public const RECORD_PAGE = 'record_page';
+
+    /** @return list<string> every value a view's module_type may have */
+    public static function viewTypes(): array
+    {
+        return [...array_keys(self::all()), self::RECORD_PAGE];
+    }
+
+    public static function recordPageHtml(): string
+    {
+        return (string) file_get_contents(resource_path('module-views/'.self::RECORD_PAGE.'.mustache'));
+    }
+
     /** @return array<string, ModuleType> keyed by type key */
     public static function all(): array
     {

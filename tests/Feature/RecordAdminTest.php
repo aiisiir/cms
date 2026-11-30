@@ -112,4 +112,19 @@ class RecordAdminTest extends TestCase
 
         $this->post("/admin/collections/{$c->id}/records", $this->base(['name' => 'Bad', 'head_items' => [['tag' => 'script', 'attrs' => 'src=javascript:x']]]))->assertSessionHasErrors('head_items');
     }
+
+    public function test_a_collection_takes_only_a_content_page_view(): void
+    {
+        $c = $this->signIn();
+        $page = \App\Models\ModuleView::create(['title' => 'P', 'name' => 'p', 'module_type' => 'record_page', 'html' => 'x']);
+        $list = \App\Models\ModuleView::create(['title' => 'L', 'name' => 'l', 'module_type' => 'records', 'html' => 'x']);
+        $form = ['title' => 'News', 'name' => 'news', 'type_key' => 'text'];
+
+        $this->put("/admin/collections/{$c->id}", $form + ['detail_view_id' => $list->id])->assertSessionHasErrors('detail_view_id');
+        $this->put("/admin/collections/{$c->id}", $form + ['detail_view_id' => $page->id])->assertSessionHasNoErrors();
+        $this->assertSame($page->id, $c->fresh()->detail_view_id);
+        $this->get("/admin/collections/{$c->id}/edit")->assertOk()->assertSee('[{RECORD}]');
+        $this->put("/admin/collections/{$c->id}", $form)->assertSessionHasNoErrors();
+        $this->assertNull($c->fresh()->detail_view_id, 'an empty choice goes back to the built-in view');
+    }
 }

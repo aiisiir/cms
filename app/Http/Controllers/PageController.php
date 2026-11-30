@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Status;
-use App\Models\{Page, Site};
+use App\Models\{Page, Record, Site};
 use App\Rendering\PageRenderer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -33,5 +33,19 @@ class PageController extends Controller
             ->firstOrFail();
 
         return $slug !== null && $page->is_home ? redirect('/'.$language, 301) : response()->view('site.document', $renderer->render($page));
+    }
+
+    /**
+     * Content page: GET /{language}/{slug}/{record}. The record must be published, in this language, meant for its own page
+     * (not an external link) and in a collection that an enabled module of THIS page reads; anything else is a plain 404.
+     * shortcut: a module's category choice is not checked here (the record stays published content), add it if categories ever mean "private".
+     */
+    public function record(PageRenderer $renderer, string $language, string $slug, string $recordSlug): Response
+    {
+        $page = Page::query()->with('template')->where(['site_id' => Site::defaultId(), 'language' => $language, 'status' => Status::Published, 'slug' => $slug])->firstOrFail();
+        $collections = $page->placements()->with('module')->get()->map->module->filter(fn ($m) => $m?->is_enabled && $m->collection_id)->pluck('collection_id');
+        $record = Record::query()->with('collection.detailView')->forLanguage($language)->where(['slug' => $recordSlug, 'link_mode' => 'detail'])->whereIn('collection_id', $collections)->firstOrFail();
+
+        return response()->view('site.document', $renderer->render($page, $record));
     }
 }

@@ -13,6 +13,9 @@ final class TemplateParts
 {
     private const PATTERN = '/\[\{PART_([A-Za-z][A-Za-z0-9_]*)\}\]/';
 
+    /** One pass over both kinds, so printed content is never scanned again for placeholders. */
+    private const FILL = '/\[\{(?:PART_([A-Za-z][A-Za-z0-9_]*)|(RECORD))\}\]/';
+
     /**
      * @return list<string> distinct part names in order of first appearance
      */
@@ -25,12 +28,13 @@ final class TemplateParts
 
     /**
      * Replaces every placeholder with the HTML rendered for that part.
-     * A part without an entry (no modules) becomes an empty string.
+     * A part without an entry (no modules) becomes an empty string. `[{RECORD}]` is where a content page prints its
+     * record (empty on every other page).
      *
      * @param  array<string, string>  $renderedParts  part name => HTML
      */
-    public static function fill(string $html, array $renderedParts): string
+    public static function fill(string $html, array $renderedParts, ?string $record = null): string
     {
-        return (string) preg_replace_callback(self::PATTERN, fn (array $m): string => $renderedParts[$m[1]] ?? '', $html);
+        return (string) preg_replace_callback(self::FILL, fn (array $m): string => ($m[2] ?? '') === 'RECORD' ? (string) $record : ($renderedParts[$m[1]] ?? ''), $html);
     }
 }

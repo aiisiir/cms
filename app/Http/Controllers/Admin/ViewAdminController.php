@@ -23,9 +23,9 @@ class ViewAdminController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = ListFilter::apply(ModuleView::query(), $request, ['title', 'name', 'html', 'css', 'js'], ['module_type' => array_keys(ModuleRegistry::all())], ['id', 'title', 'name']);
+        $query = ListFilter::apply(ModuleView::query(), $request, ['title', 'name', 'html', 'css', 'js'], ['module_type' => ModuleRegistry::viewTypes()], ['id', 'title', 'name']);
 
-        return view('admin.views.index', ['views' => $query->paginate(30)->withQueryString(), 'types' => array_keys(ModuleRegistry::all())]);
+        return view('admin.views.index', ['views' => $query->paginate(30)->withQueryString(), 'types' => ModuleRegistry::viewTypes()]);
     }
 
     public function create(): View
@@ -102,7 +102,7 @@ class ViewAdminController extends Controller
         return view('admin.views.form', [
             'view' => $view,
             'revisions' => $view->exists ? RevisionList::for($view) : [],
-            'types' => array_keys(ModuleRegistry::all()),
+            'types' => ModuleRegistry::viewTypes(),
             'modules' => Module::query()->orderBy('id')->get(['id', 'title', 'type_key']),
         ]);
     }
@@ -112,7 +112,7 @@ class ViewAdminController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9][a-z0-9_-]*$/', Rule::unique('views', 'name')->where('site_id', Site::defaultId())->ignore($view->id)],
-            'module_type' => ['nullable', Rule::in(array_keys(ModuleRegistry::all()))],
+            'module_type' => ['nullable', Rule::in(ModuleRegistry::viewTypes())],
             'html' => ['required', 'string'],
             'css' => ['nullable', 'string'],
             'js' => ['nullable', 'string'],

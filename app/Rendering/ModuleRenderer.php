@@ -2,7 +2,8 @@
 
 namespace App\Rendering;
 
-use App\Models\{Module, Page};
+use App\Models\{Module, Page, Record};
+use App\Modules\ModuleRegistry;
 use App\Support\Diag;
 use Mustache\Engine;
 use Throwable;
@@ -45,6 +46,28 @@ final class ModuleRenderer
         }
 
         // A view's css/js is added once per page however many modules share the view.
+        $view?->css && $context->css['view-'.$view->id] = $view->css;
+        $view?->js && $context->js['view-'.$view->id] = $view->js;
+
+        return $html;
+    }
+
+    /**
+     * Renders one record with its collection's content-page view (else the built-in one). Modules cannot be embedded in a
+     * record: [{MODULE_x}] in its text is removed. Returns null when the view is broken (logged like a module's).
+     */
+    public function renderRecord(Record $record, Page $page, string $calendar, RenderContext $context): ?string
+    {
+        $view = $record->collection->detailView;
+        $clean = fn (?string $content) => $content === null ? null : preg_replace('/\[\{MODULE_\d+\}\]/', '', $content);
+
+        try {
+            $html = $this->mustache->render($view?->html ?? ModuleRegistry::recordPageHtml(), ModuleData::forRecord($record, $page, $calendar, $clean));
+        } catch (Throwable $e) {
+            $context->errors[] = ['record_id' => $record->id, 'code' => Diag::report($e, ['record_id' => $record->id, 'page_id' => $page->id, 'view_id' => $view?->id])];
+
+            return null;
+        }
         $view?->css && $context->css['view-'.$view->id] = $view->css;
         $view?->js && $context->js['view-'.$view->id] = $view->js;
 

@@ -29,6 +29,8 @@ class DatabaseSeeder extends Seeder
             ModuleView::firstOrCreate(['site_id' => $site->id, 'name' => 'preset-'.$type->key], ['title' => $type->label.' (preset)', 'module_type' => $type->key, 'is_preset' => true, 'html' => $type->defaultViewHtml()]);
         }
 
+        ModuleView::firstOrCreate(['site_id' => $site->id, 'name' => 'preset-'.ModuleRegistry::RECORD_PAGE], ['title' => 'Content page (preset)', 'module_type' => ModuleRegistry::RECORD_PAGE, 'is_preset' => true, 'html' => ModuleRegistry::recordPageHtml()]);
+
         $role = Role::firstOrCreate(['key' => Role::SUPER_ADMIN], ['name' => 'Super admin', 'is_system' => true]);
 
         $email = (string) env('ADMIN_EMAIL', 'admin@example.com');

@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\{Collection, Module, Site};
+use App\Models\{Collection, Module, ModuleView, Site};
+use App\Modules\ModuleRegistry;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -36,7 +37,7 @@ class CollectionAdminController extends Controller
 
     public function edit(Collection $collection): View
     {
-        return view('admin.collections.edit', ['collection' => $collection, 'records' => $collection->records()->count(), 'modules' => Module::where('collection_id', $collection->id)->count()]);
+        return view('admin.collections.edit', ['collection' => $collection, 'records' => $collection->records()->count(), 'modules' => Module::where('collection_id', $collection->id)->count(), 'detailViews' => ModuleView::where('module_type', ModuleRegistry::RECORD_PAGE)->orderBy('title')->get(['id', 'title'])]);
     }
 
     public function update(Request $request, Collection $collection): RedirectResponse
@@ -45,7 +46,8 @@ class CollectionAdminController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9_-]+$/', Rule::unique('collections', 'name')->where('site_id', Site::defaultId())->ignore($collection->id)],
             'type_key' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9_-]+$/'],
-        ]));
+            'detail_view_id' => ['nullable', Rule::exists('views', 'id')->where('module_type', ModuleRegistry::RECORD_PAGE)],
+        ]) + ['detail_view_id' => null]);
 
         return back()->with('status', 'ذخیره شد.');
     }

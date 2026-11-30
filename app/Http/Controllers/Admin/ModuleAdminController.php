@@ -63,7 +63,7 @@ class ModuleAdminController extends Controller
             'module' => $module,
             'types' => array_keys(ModuleRegistry::all()),
             'collections' => Collection::query()->orderBy('title')->get(['id', 'title']),
-            'views' => ModuleView::query()->orderBy('title')->get(['id', 'title', 'module_type']),
+            'views' => ModuleView::query()->where(fn ($q) => $q->whereNull('module_type')->orWhere('module_type', '!=', ModuleRegistry::RECORD_PAGE))->orderBy('title')->get(['id', 'title', 'module_type']),
             'schemas' => ModuleView::query()->whereNotNull('settings_schema')->get(['id', 'settings_schema']),
             'orders' => array_keys(ModuleData::ORDERS),
             'iconsText' => collect($module->icons ?? [])->map(fn ($i) => ($i['icon'] ?? '').(($i['enabled'] ?? true) ? '' : '|off'))->implode("\n"),
