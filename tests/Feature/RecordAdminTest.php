@@ -108,7 +108,8 @@ class RecordAdminTest extends TestCase
         $this->post("/admin/collections/{$c->id}/records", $this->base(['head_items' => [$row, ['tag' => 'style', 'attrs' => '', 'text' => 'p{x:y}']]]))->assertSessionHasNoErrors();
         $this->assertSame(['meta', 'style'], array_column(Record::firstOrFail()->head_items, 'tag'));
 
-        $this->post("/admin/collections/{$c->id}/records", $this->base(['name' => 'Bad', 'head_items' => [['tag' => 'script', 'attrs' => 'src=javascript:x']]]))->assertSessionHasErrors('head_items');
         $this->get('/admin/records/'.Record::firstOrFail()->id.'/edit')->assertOk()->assertSee('og:title');
+
+        $this->post("/admin/collections/{$c->id}/records", $this->base(['name' => 'Bad', 'head_items' => [['tag' => 'script', 'attrs' => 'src=javascript:x']]]))->assertSessionHasErrors('head_items');
     }
 }
