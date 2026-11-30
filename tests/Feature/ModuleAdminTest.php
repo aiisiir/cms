@@ -63,7 +63,6 @@ class ModuleAdminTest extends TestCase
         $this->post('/admin/views', ['title' => 'Bad', 'name' => 'bad', 'html' => 'x', 'settings_schema' => '[{"key":"order","label":"x","type":"text"}]'])->assertSessionHasErrors('settings_schema');
 
         $this->post('/admin/modules', ['type_key' => 'records', 'view_id' => $view->id, 'settings' => ['columns' => 'abc']])->assertSessionHasErrors('settings.columns');
-        $this->withoutExceptionHandling();
         $this->post('/admin/modules', ['type_key' => 'records', 'view_id' => $view->id, 'order' => 'date_desc', 'settings' => ['columns' => '4', 'dark' => 1, 'size' => 'm'], 'icons' => "fa-home\n/img/x.svg|off"])->assertSessionHasNoErrors();
 
         $m = Module::firstOrFail();

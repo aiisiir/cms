@@ -21,7 +21,7 @@ return new class extends Migration
             $t->id();
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
             $t->string('type_key', 60)->comment('Module Registry key (defined in code).');
-            $t->string('title')->comment('Heading of the block; printed only when show_title is on.');
+            $t->string('title')->nullable()->comment('Heading of the block; printed only when show_title is on.');
             $t->boolean('show_title')->default(true);
             $t->json('icons')->nullable()->comment('[{"icon":"name-or-url","enabled":true}]');
             $t->boolean('is_enabled')->default(true);
