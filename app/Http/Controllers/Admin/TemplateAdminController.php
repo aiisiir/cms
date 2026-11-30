@@ -21,7 +21,7 @@ class TemplateAdminController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = ListFilter::apply(Template::query()->withCount('pages'), $request, ['title', 'name', 'html', 'head', 'css', 'js'], [], ['id', 'title', 'name']);
+        $query = ListFilter::apply(Template::query()->withCount('pages'), $request, ['title', 'name', 'html', 'head_items', 'css', 'js'], [], ['id', 'title', 'name']);
 
         return view('admin.templates.index', ['templates' => $query->paginate(30)->withQueryString()]);
     }

@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Support\TemplateHead;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class TemplateHeadTest extends TestCase
@@ -21,7 +22,7 @@ class TemplateHeadTest extends TestCase
         $this->assertSame('<script src="https://cdn.test/a.js" defer nonce="N"></script>'."\n", $out['end']);
     }
 
-    /** @dataProvider bad */
+    #[DataProvider('bad')]
     public function test_unsafe_or_incomplete_lines_are_refused(string $line): void
     {
         $this->expectException(InvalidArgumentException::class);
