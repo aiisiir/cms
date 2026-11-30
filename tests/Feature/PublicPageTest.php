@@ -252,11 +252,11 @@ class PublicPageTest extends TestCase
         $this->get('/assets/'.str_repeat('a', 32).'.php')->assertNotFound();
     }
 
-    private function contentPage(array $record = [], ?ModuleView $detail = null): array
+    private function contentPage(array $record = [], ?array $detailView = null): array
     {
         $this->site();
         $c = $this->collection('news');
-        $c->update(['detail_view_id' => $detail?->id]);
+        $detailView && $c->update(['detail_view_id' => ModuleView::create($detailView)->id]);
         $page = $this->published('news', ['template_id' => $this->template('<nav>[{PART_top}]</nav><main>[{RECORD}]</main><footer>[{PART_bottom}]</footer>')->id]);
         $this->place($page, $this->module('List', ['collection_id' => $c->id]), 'top');
         $this->place($page, $this->module('Other', ['collection_id' => $c->id]), 'bottom');
@@ -282,8 +282,7 @@ class PublicPageTest extends TestCase
 
     public function test_a_collections_own_content_view_arranges_the_record(): void
     {
-        $view = ModuleView::create(['title' => 'D', 'name' => 'd', 'module_type' => 'record_page', 'html' => '<section>{{record.record_name}}|{{record.date.jalali}}|{{page.slug}}</section>', 'css' => '.d{x:1}']);
-        $this->contentPage([], $view);
+        $this->contentPage([], ['title' => 'D', 'name' => 'd', 'module_type' => 'record_page', 'html' => '<section>{{record.record_name}}|{{record.date.jalali}}|{{page.slug}}</section>', 'css' => '.d{x:1}']);
 
         $html = $this->get('/fa/news/opening')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('~<section>opening\|\d{4}/\d\d/\d\d\|news</section>~', $html);
