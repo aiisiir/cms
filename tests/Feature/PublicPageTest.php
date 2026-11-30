@@ -135,7 +135,7 @@ class PublicPageTest extends TestCase
         $this->assertStringNotContainsString('robots', $html);
         $this->assertStringNotContainsString('p{color:red}', $html);
         $this->assertMatchesRegularExpression('~<link rel="stylesheet" href="/assets/[a-f0-9]{32}\.css">\n</head>~', $html);
-        $this->assertMatchesRegularExpression('~<script src="/assets/[a-f0-9]{32}\.js" defer></script>\n</body>~', $html);
+        $this->assertMatchesRegularExpression('~<script nonce="[^"]+" src="/assets/[a-f0-9]{32}\.js" defer></script>\n</body>~', $html);
         $this->assertSame('.v{x:1}', $this->bundle($html, 'css'));
         $this->assertSame('var v=1', $this->bundle($html, 'js'));
     }
