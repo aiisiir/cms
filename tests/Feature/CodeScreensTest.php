@@ -43,8 +43,8 @@ class CodeScreensTest extends TestCase
         $this->get('/admin/templates?q=needle')->assertSee('Main');
         $this->get('/admin/templates?q=zzz')->assertDontSee('Main');
 
-        $this->put("/admin/templates/{$t->id}", ['title' => 'Main', 'name' => 'main', 'mode' => 'body', 'html' => 'x', 'head_items' => [['tag' => 'script', 'attrs' => 'src=javascript:alert(1)', 'text' => '']]])->assertSessionHasErrors('head_items');
         $this->get("/admin/templates/{$t->id}/edit")->assertSee('https://x.test/a.css');
+        $this->put("/admin/templates/{$t->id}", ['title' => 'Main', 'name' => 'main', 'mode' => 'body', 'html' => 'x', 'head_items' => [['tag' => 'script', 'attrs' => 'src=javascript:alert(1)', 'text' => '']]])->assertSessionHasErrors('head_items');
 
         $this->page('home', ['template_id' => $t->id]);
         $this->delete("/admin/templates/{$t->id}")->assertSessionHasErrors('delete');

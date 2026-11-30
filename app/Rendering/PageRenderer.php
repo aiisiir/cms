@@ -60,8 +60,8 @@ final class PageRenderer
         $head = TemplateHead::render(TemplateHead::merge($template->head_items, $page->head_items), $nonce);
         // Title: a title item wins, then the page's own title, then its name.
         $title = $head['title'] ?? ($page->title ?: $page->name);
-        $css = implode("\n", [$viewCss, ...($template->css_enabled ?? true ? [(string) $template->css] : [])]);
-        $js = implode("\n", [$viewJs, ...($template->js_enabled ?? true ? [(string) $template->js] : [])]);
+        $css = implode("\n", array_filter([$viewCss, ...($template->css_enabled ?? true ? [(string) $template->css] : [])], 'strlen'));
+        $js = implode("\n", array_filter([$viewJs, ...($template->js_enabled ?? true ? [(string) $template->js] : [])], 'strlen'));
 
         return [
             'lang' => $page->language,

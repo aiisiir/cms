@@ -147,7 +147,7 @@ class PublicPageTest extends TestCase
         $this->assertStringContainsString('<meta name="author" content="Expo">', $html);
         $this->assertStringContainsString('b{x:1}', $html);
         $this->assertStringContainsString('<link rel="canonical" href="/fa">', $html);
-        $this->assertStringContainsString('"name":"\u003C\/script\u003E"', str_replace('\\/', '\/', $html));
+        $this->assertStringContainsString('"name":"\u003C/script\u003E"', $html);
         $this->assertSame(1, substr_count($html, '</script>'), 'the JSON-LD text cannot close its own tag');
     }
 
