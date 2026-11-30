@@ -15,7 +15,12 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title') · پنل مدیریت</title>
 <link rel="stylesheet" href="/admin/admin.css">
+@if (is_file(public_path('admin/vendor/jodit/jodit.min.js')))
+<link rel="stylesheet" href="/admin/vendor/jodit/jodit.min.css">
+<script src="/admin/vendor/jodit/jodit.min.js" defer></script>
+@endif
 <script src="/admin/admin.js" defer></script>
+<script src="/admin/editor.js" defer></script>
 </head>
 <body class="adm">
 <header class="adm-bar">

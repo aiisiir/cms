@@ -1,0 +1,95 @@
+/* Rich-text editor for textarea[data-richtext] (record and page content).
+
+   Uses Jodit (MIT), vendored in /admin/vendor/jodit/ (see docs/deployment-checklist.md). Without those files, or without
+   JavaScript, the textarea stays a plain HTML field, so nothing breaks. Whatever this editor produces, the SERVER sanitises
+   it again (App\Support\HtmlSanitizer): this file is convenience, never security.
+
+   What it adds to Jodit:
+   - "insert from media library" (images, video, audio, and any other file as a download link) via GET /admin/media/picker;
+   - image/video resizing, written back as width/height attributes (the sanitiser drops style attributes);
+   - the HTML source mode with a plain textarea (the default Ace editor would load from a CDN, which the CSP blocks). */
+(() => {
+  if (!window.Jodit) return;
+
+  const el = (tag, attrs = {}, text = '') => {
+    const node = document.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+    node.textContent = text;
+    return node;
+  };
+
+  /* The HTML to insert for one library item: element built by the DOM so every value is escaped. */
+  const htmlFor = (item) => {
+    let node;
+    if (item.kind === 'image') node = el('img', { src: item.url, alt: item.alt || item.name, width: '480' });
+    else if (item.kind === 'video') node = el('video', { src: item.url, controls: 'controls', width: '480' });
+    else if (item.kind === 'audio') node = el('audio', { src: item.url, controls: 'controls' });
+    else node = el('a', { href: item.url, download: item.name }, `${item.name}${item.format ? ` (${item.format})` : ''}`);
+    return node.outerHTML;
+  };
+
+  const openLibrary = (editor) => {
+    const dialog = editor.dlg({ closeOnClickOverlay: true });
+    const search = el('input', { type: 'search', placeholder: 'جست‌وجو', 'aria-label': 'جست‌وجو' });
+    const kind = el('select', { 'aria-label': 'نوع' });
+    [['', 'همه'], ['image', 'تصویر'], ['video', 'ویدیو'], ['audio', 'صوت'], ['file', 'سند']].forEach(([v, t]) => kind.append(el('option', { value: v }, t)));
+    const grid = el('div', { class: 'adm-media-pick-grid' });
+    const box = el('div', { class: 'adm-media-pick' });
+    box.append(Object.assign(el('div', { class: 'adm-media-pick-bar' }), {}), grid);
+    box.firstChild.append(search, kind);
+
+    const load = async () => {
+      const res = await fetch(`/admin/media/picker?kind=${encodeURIComponent(kind.value)}&q=${encodeURIComponent(search.value)}`, { headers: { Accept: 'application/json' } });
+      const items = res.ok ? await res.json() : [];
+      grid.replaceChildren(...items.map((item) => {
+        const button = el('button', { type: 'button', class: 'adm-media-pick-item' });
+        button.append(item.thumb ? el('img', { src: item.thumb, alt: '' }) : el('span', {}, item.kind), el('span', {}, item.name));
+        button.addEventListener('click', () => { editor.s.insertHTML(htmlFor(item)); dialog.close(); });
+        return button;
+      }));
+      if (!items.length) grid.textContent = 'موردی پیدا نشد.';
+    };
+    let timer;
+    search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 250); });
+    kind.addEventListener('change', load);
+
+    dialog.setHeader('کتابخانهٔ رسانه');
+    dialog.setContent(box);
+    dialog.open();
+    load();
+  };
+
+  Jodit.defaultOptions.controls.insertMedia = { icon: 'image', tooltip: 'درج از کتابخانهٔ رسانه', exec: openLibrary };
+
+  /* Jodit sizes with inline style (and wraps some media in <jodit-media>); the site keeps only width/height attributes. */
+  const normalise = (html) => {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('jodit-media').forEach((wrap) => wrap.replaceWith(...wrap.childNodes));
+    doc.querySelectorAll('img, video').forEach((node) => {
+      ['width', 'height'].forEach((dim) => {
+        const v = node.style[dim];
+        if (v) node.setAttribute(dim, v.replace(/px$/, ''));
+      });
+      node.removeAttribute('style');
+    });
+    return doc.body.innerHTML;
+  };
+
+  document.querySelectorAll('textarea[data-richtext]').forEach((area) => {
+    const editor = Jodit.make(area, {
+      language: 'fa',
+      direction: 'rtl',
+      height: 480,
+      enter: 'P',
+      sourceEditor: 'area',
+      askBeforePasteHTML: false,
+      defaultActionOnPaste: 'insert_clear_html',
+      toolbarAdaptive: true,
+      buttons: ['source', '|', 'bold', 'italic', 'underline', 'strikethrough', '|', 'paragraph', 'ul', 'ol', 'quote', 'hr', '|',
+        'link', 'insertMedia', 'table', '|', 'align', 'subscript', 'superscript', '|', 'undo', 'redo', 'eraser', 'fullsize'],
+      resizer: { showSize: true, hideSizeTimeout: 1500, forImageChangeAttributes: true, min_width: 32, min_height: 32 },
+      link: { openInNewTabCheckbox: true, noFollowCheckbox: false },
+    });
+    area.form.addEventListener('submit', () => { area.value = normalise(editor.value); });
+  });
+})();

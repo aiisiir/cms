@@ -110,55 +110,6 @@ document.querySelectorAll('[data-dropzone]').forEach((zone) => {
   zone.addEventListener('submit', (e) => { if (input.files.length) { e.preventDefault(); upload(input.files); } });
 });
 
-/* - textarea[data-richtext]: a small rich-text editor. The textarea stays the real field (and the whole editor when
-     JavaScript is off); this script puts a toolbar + an editable area in front of it and writes the HTML back on submit.
-     Written here on purpose (no third-party editor code in the panel). The server sanitises whatever arrives, so this
-     is convenience, not security: only tags the sanitiser allows are ever kept.
-     shortcut: uses document.execCommand (deprecated but supported by every browser); replace with a maintained editor if it is ever removed. */
-document.querySelectorAll('textarea[data-richtext]').forEach((area) => {
-  const wrap = document.createElement('div');
-  wrap.className = 'adm-rte';
-  const bar = document.createElement('div');
-  bar.className = 'adm-rte-bar';
-  const edit = document.createElement('div');
-  edit.className = 'adm-rte-edit';
-  edit.contentEditable = 'true';
-  edit.setAttribute('role', 'textbox');
-  edit.setAttribute('aria-multiline', 'true');
-  edit.setAttribute('aria-label', 'محتوا');
-  edit.innerHTML = area.value; // the server already sanitised what it stored
-  let source = false;
-
-  const cmd = (name, value) => { edit.focus(); document.execCommand(name, false, value); };
-  [
-    ['درشت', () => cmd('bold')], ['کج', () => cmd('italic')], ['زیرخط', () => cmd('underline')],
-    ['تیتر ۲', () => cmd('formatBlock', 'h2')], ['تیتر ۳', () => cmd('formatBlock', 'h3')], ['بند', () => cmd('formatBlock', 'p')],
-    ['فهرست', () => cmd('insertUnorderedList')], ['شماره‌دار', () => cmd('insertOrderedList')], ['نقل‌قول', () => cmd('formatBlock', 'blockquote')],
-    ['پیوند', () => { const u = prompt('نشانی پیوند (https://…)'); u && cmd('createLink', u); }], ['حذف پیوند', () => cmd('unlink')],
-    ['پاک‌کردن قالب', () => cmd('removeFormat')],
-  ].forEach(([label, run]) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'adm-btn adm-btn-quiet'; b.textContent = label;
-    b.addEventListener('mousedown', (e) => e.preventDefault()); // keep the selection
-    b.addEventListener('click', () => { if (!source) run(); });
-    bar.append(b);
-  });
-  const toggle = document.createElement('button');
-  toggle.type = 'button'; toggle.className = 'adm-btn adm-btn-quiet'; toggle.textContent = 'HTML';
-  toggle.addEventListener('click', () => {
-    source = !source;
-    if (source) { area.value = edit.innerHTML; } else { edit.innerHTML = area.value; }
-    area.hidden = !source; edit.hidden = source; toggle.setAttribute('aria-pressed', String(source));
-  });
-  bar.append(toggle);
-
-  document.execCommand('defaultParagraphSeparator', false, 'p');
-  area.hidden = true;
-  area.before(wrap);
-  wrap.append(bar, edit, area);
-  area.form.addEventListener('submit', () => { if (!source) area.value = edit.innerHTML; });
-});
-
 /* - [data-view-select] (module form): shows only the settings group of the chosen view ([data-view-fields="id"]). */
 const viewSelect = document.querySelector('[data-view-select]');
 if (viewSelect) {
