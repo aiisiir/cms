@@ -1,16 +1,16 @@
 {{--
-    Records (all categories).
+    Records of one type.
 
     Called by : App\Http\Controllers\Admin\RecordAdminController::index()
-    Extends   : admin.layout.  Data: records (paginator), locales.  Includes: admin.partials.list-filter.  Links to: admin.records.create / .edit
+    Extends   : admin.layout.  Data: type, label, records (paginator), locales.  Includes: admin.partials.list-filter.  Links to: admin.records.create / .edit
 --}}
 @extends('admin.layout')
-@section('title', 'رکوردها')
+@section('title', $label)
 @section('content')
 @if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
-<p class="adm-actions"><a class="adm-btn" href="{{ route('admin.records.create') }}">رکورد جدید</a></p>
+<p class="adm-actions"><a class="adm-btn" href="{{ route('admin.records.create', $type) }}">رکورد جدید</a></p>
 @php($status = ['draft' => 'پیش‌نویس', 'published' => 'منتشرشده', 'scheduled' => 'زمان‌بندی‌شده', 'archived' => 'بایگانی'])
-@include('admin.partials.list-filter', ['action' => route('admin.records'), 'filters' => ['status' => ['label' => 'وضعیت', 'options' => $status], 'language' => ['label' => 'زبان', 'options' => $locales]], 'sorts' => ['record_date' => 'تاریخ', 'id' => 'تاریخ ساخت', 'name' => 'نام', 'title' => 'عنوان']])
+@include('admin.partials.list-filter', ['action' => route('admin.records', $type), 'filters' => ['status' => ['label' => 'وضعیت', 'options' => $status], 'language' => ['label' => 'زبان', 'options' => $locales]], 'sorts' => ['record_date' => 'تاریخ', 'id' => 'تاریخ ساخت', 'name' => 'نام', 'title' => 'عنوان']])
 <table class="adm-table">
   <thead><tr><th>نام</th><th>عنوان</th><th>زبان</th><th>تاریخ</th><th>وضعیت</th></tr></thead>
   <tbody>

@@ -1,4 +1,4 @@
-{{! Default print view: ONE record on a bare page (/{lang}/{page}/{record}/print), no template around it.
+{{! Default print view: ONE record on a bare page (/{lang}/{page}/print/{module}/{record}), no template around it.
     Same data as the content view. Put print-only styling in this view's CSS. NOTE: a comment ends at the first closing double brace. }}
 <article class="cms-record-print">
   <h1>{{#record.record_title}}{{record.record_title}}{{/record.record_title}}{{^record.record_title}}{{record.record_name}}{{/record.record_title}}</h1>

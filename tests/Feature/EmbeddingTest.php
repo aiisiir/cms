@@ -17,7 +17,7 @@ class EmbeddingTest extends TestCase
     private function text(string $title, string $html = ''): Module
     {
         $c = $this->category('c'.uniqid());
-        $this->makeRecord($c->id, ['name' => $title, 'status' => 'published', 'content' => $html]);
+        $this->makeRecord($c->id, ['type' => 'richtext', 'name' => $title, 'status' => 'published', 'content' => $html]);
 
         return $this->module($title, ['type_key' => 'richtext', 'category' => $c->id, 'show_title' => false]);
     }
@@ -101,7 +101,7 @@ class EmbeddingTest extends TestCase
         $inner = $this->text('inner', '<p>INNER</p>');
         $page = $this->page('p', ['template_id' => $this->template('[{PART_a}]')->id, 'status' => 'published', 'content' => "[{MODULE_{$inner->id}}]"]);
         $view = \App\Models\ModuleView::create(['title' => 'V', 'name' => 'v', 'html' => '<div>{{{page.content}}}</div>']);
-        $this->place($page, Module::create(['type_key' => 'records', 'title' => 'host', 'view_id' => $view->id]), 'a');
+        $this->place($page, Module::create(['type_key' => 'news', 'title' => 'host', 'view_id' => $view->id]), 'a');
 
         $this->assertStringContainsString('<p>INNER</p>', app(PageRenderer::class)->render($page)['body']);
     }

@@ -16,7 +16,8 @@ use Illuminate\Support\Arr;
  * page     id, title, name, slug, url, language, content
  *          ([{MODULE_12}] inside any content is replaced by that module's HTML, see ModuleRenderer)  
  * records  list; each: id, record_title (optional), record_name (required), summary, content, icon, keywords[],
- *          link          ready href: the external source when the owner chose it, else /{page_lang}/{page_slug}/{record_slug}
+ *          link          ready href: the external source when the owner chose it, else /{page_lang}/{page_slug}/content/{module_id}/{record_slug}
+ *          print_url     the record's print page of this module (/{page_lang}/{page_slug}/print/{module_id}/{record_slug})
  *          link_is_external, external_url (the source; empty unless the owner chose "external")
  *          record_slug, record_lang, page_slug, page_lang  (separate on purpose: build any link yourself)
  *          categories[] each: id, title, name (the leaf), root{id,title,name}, branches[{...}], leaf{...}, path ("A / B / C")
@@ -84,7 +85,7 @@ final class ModuleData
     {
         $r->load(['keywords', 'categories', 'attachments']);
         $tree = Category::query()->where('site_id', $page->site_id)->get()->keyBy('id');
-        $data = ['module' => self::moduleArray($module), 'page' => self::page($page, $clean), 'record' => self::record($r, 0, 1, true, $calendar, $page, $tree, $clean)];
+        $data = ['module' => self::moduleArray($module), 'page' => self::page($page, $clean), 'record' => self::record($r, 0, 1, $module, true, $calendar, $page, $tree, $clean)];
         $data['json'] = json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
         return $data;
@@ -101,7 +102,7 @@ final class ModuleData
         $data = [
             'module' => self::moduleArray($module),
             'page' => self::page($page, $expand),
-            'records' => $records->values()->map(fn (Record $r, int $i) => self::record($r, $i, $count, $module->show_date, $calendar, $page, $tree, $expand))->all(),
+            'records' => $records->values()->map(fn (Record $r, int $i) => self::record($r, $i, $count, $module, $module->show_date, $calendar, $page, $tree, $expand))->all(),
             'has_records' => $count > 0,
             'count' => $count,
         ];
@@ -129,24 +130,25 @@ final class ModuleData
         return ['id' => $page->id, 'title' => $page->title, 'name' => $page->name, 'slug' => $page->slug, 'url' => '/'.$page->language.'/'.$page->slug, 'language' => $page->language, 'content' => $expand ? $expand($page->content) : $page->content];
     }
 
-    /** Published records of the page's language in ANY of the module's categories (none chosen = none), in the module's order; not yet limited. */
+    /** Published records of the module's type in the page's language, in the module's order; not yet limited. Chosen categories narrow it (a record in ANY of them); none chosen = all of that type. */
     public static function query(Module $module, Page $page): \Illuminate\Database\Eloquent\Builder
     {
         [$column, $direction] = self::ORDERS[$module->settings['order'] ?? 'position'] ?? self::ORDERS['position'];
         $categoryIds = $module->categories()->pluck('categories.id')->all();
 
-        // whereIn on an empty list matches nothing, which is the rule for a module without categories.
-        return Record::query()->forLanguage($page->language)
-            ->whereHas('categories', fn ($c) => $c->whereIn('categories.id', $categoryIds))
+        return Record::query()->forLanguage($page->language)->where('type', $module->type_key)
+            ->when($categoryIds !== [], fn ($q) => $q->whereHas('categories', fn ($c) => $c->whereIn('categories.id', $categoryIds)))
             ->with(['keywords', 'categories', 'attachments'])
             ->orderBy($column, $direction)->orderBy('id');
     }
 
     /** @return array<string, mixed> */
-    private static function record(Record $r, int $i, int $count, bool $showDate, string $calendar, Page $page, \Illuminate\Support\Collection $tree, ?\Closure $expand): array
+    private static function record(Record $r, int $i, int $count, Module $module, bool $showDate, string $calendar, Page $page, \Illuminate\Support\Collection $tree, ?\Closure $expand): array
     {
         $external = $r->link_mode === 'external' ? self::safeUrl($r->url) : null;
-        $detail = '/'.$r->language.'/'.rawurlencode($page->slug).'/'.rawurlencode($r->slug);
+        // Each module owns its content and print pages, so the module is part of the address.
+        $base = '/'.$r->language.'/'.rawurlencode($page->slug);
+        $detail = $base.'/content/'.$module->id.'/'.rawurlencode($r->slug);
 
         return [
             'id' => $r->id,
@@ -155,6 +157,7 @@ final class ModuleData
             'summary' => $r->summary,
             'content' => $expand ? $expand($r->content) : $r->content,
             'link' => $external ?? $detail,
+            'print_url' => $base.'/print/'.$module->id.'/'.rawurlencode($r->slug),
             // Only real http(s) addresses leave the site; paths, mailto: and tel: stay in the same tab.
             'link_is_external' => $external !== null && preg_match('~^https?://~i', $external) === 1,
             'external_url' => $external,

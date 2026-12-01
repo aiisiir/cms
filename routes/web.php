@@ -15,9 +15,11 @@ Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, Pr
     Route::get('/media/{id}/{file?}', [MediaController::class, 'show'])->whereNumber('id')->name('media');
     Route::get('/assets/{hash}.{ext}', [AssetController::class, 'show'])->where(['hash' => '[a-f0-9]{32}', 'ext' => 'css|js'])->name('asset');
     $segment = ['language' => '[a-z]{2,3}', 'slug' => '[^/]+', 'recordSlug' => '[^/]+'];
-    Route::get('/{language}/{slug}/archive/{module}', [PageController::class, 'archive'])->where($segment + ['module' => '[0-9]+'])->name('page.archive');
-    Route::get('/{language}/{slug}/{recordSlug}/print', [PageController::class, 'print'])->where($segment)->name('page.print');
-    Route::get('/{language}/{slug}/{recordSlug}', [PageController::class, 'record'])->where($segment)->name('page.record');
+    // Every module owns its own archive, content and print pages: the module is always named in the URL.
+    $segment += ['module' => '[0-9]+'];
+    Route::get('/{language}/{slug}/archive/{module}', [PageController::class, 'archive'])->where($segment)->name('page.archive');
+    Route::get('/{language}/{slug}/content/{module}/{recordSlug}', [PageController::class, 'record'])->where($segment)->name('page.record');
+    Route::get('/{language}/{slug}/print/{module}/{recordSlug}', [PageController::class, 'print'])->where($segment)->name('page.print');
     Route::get('/{language}/{slug?}', [PageController::class, 'show'])->where(['language' => '[a-z]{2,3}', 'slug' => '[^/]+'])->name('page');
 });
 
@@ -43,9 +45,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         });
 
         Route::middleware('can:records.manage')->group(function (): void {
-            Route::get('records', [RecordAdminController::class, 'index'])->name('records');
-            Route::get('records/create', [RecordAdminController::class, 'create'])->name('records.create');
-            Route::post('records', [RecordAdminController::class, 'store'])->name('records.store');
+            // {type} = a key of ModuleRegistry (news, link, ...): one record list per type.
+            Route::get('records/{type}', [RecordAdminController::class, 'index'])->where('type', '[a-z]+')->name('records');
+            Route::get('records/{type}/create', [RecordAdminController::class, 'create'])->where('type', '[a-z]+')->name('records.create');
+            Route::post('records/{type}', [RecordAdminController::class, 'store'])->where('type', '[a-z]+')->name('records.store');
             Route::get('records/{record}/edit', [RecordAdminController::class, 'edit'])->whereNumber('record')->name('records.edit');
             Route::put('records/{record}', [RecordAdminController::class, 'update'])->whereNumber('record')->name('records.update');
             Route::delete('records/{record}', [RecordAdminController::class, 'destroy'])->whereNumber('record')->name('records.destroy');

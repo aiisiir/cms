@@ -67,7 +67,7 @@ class RecordsTest extends TestCase
     {
         $this->site();
         $cat = Category::create(['title' => 'News', 'name' => 'news']);
-        $r = Record::create(['name' => 'n', 'title' => 'r']);
+        $r = Record::create(['type' => 'news', 'name' => 'n', 'title' => 'r']);
         $p = $this->page('p');
         $r->categories()->attach($cat);
         $p->categories()->attach($cat);

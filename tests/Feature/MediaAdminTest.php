@@ -91,7 +91,7 @@ class MediaAdminTest extends TestCase
         $c = $this->category('news');
         $base = ['name' => 'R', 'language' => 'fa', 'status' => 'draft', 'link_mode' => 'detail'];
 
-        $this->post('/admin/records', $base + ['attachments' => [$a->id, $b->id], 'featured_id' => $b->id])->assertSessionHasNoErrors();
+        $this->post('/admin/records/news', $base + ['attachments' => [$a->id, $b->id], 'featured_id' => $b->id])->assertSessionHasNoErrors();
         $r = Record::firstOrFail();
         $this->assertSame($b->id, (int) $r->attachments()->wherePivot('is_featured', true)->value('media_assets.id'));
 
@@ -141,7 +141,7 @@ class MediaAdminTest extends TestCase
         $this->makeRecord($c, ['name' => 'alpha', 'title' => '100% door']);
         $this->makeRecord($c, ['name' => 'beta', 'title' => 'window', 'status' => 'published']);
 
-        $url = '/admin/records';
+        $url = '/admin/records/news';
         $this->get($url.'?q=100%25')->assertSee('100% door')->assertDontSee('window');
         $this->get($url.'?q=%25')->assertSee('100% door')->assertDontSee('window');
         $this->get($url.'?status=published')->assertSee('window')->assertDontSee('100% door');

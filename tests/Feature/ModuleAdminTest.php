@@ -24,8 +24,8 @@ class ModuleAdminTest extends TestCase
         $root = Category::create(['title' => 'Root', 'name' => 'root']);
         $leaf = Category::create(['parent_id' => $root->id, 'title' => 'Leaf', 'name' => 'leaf']);
 
-        $this->post('/admin/modules', ['type_key' => 'records', 'title' => 'News', 'categories' => [$root->id]])->assertSessionHasErrors('categories');
-        $this->post('/admin/modules', ['type_key' => 'records', 'title' => 'News', 'categories' => [$leaf->id], 'record_limit' => 5, 'is_enabled' => 1])->assertRedirect();
+        $this->post('/admin/modules', ['type_key' => 'news', 'title' => 'News', 'categories' => [$root->id]])->assertSessionHasErrors('categories');
+        $this->post('/admin/modules', ['type_key' => 'news', 'title' => 'News', 'categories' => [$leaf->id], 'record_limit' => 5, 'is_enabled' => 1])->assertRedirect();
 
         $m = Module::firstOrFail();
         $this->assertSame([$leaf->id], $m->categories()->pluck('categories.id')->all());
@@ -47,7 +47,7 @@ class ModuleAdminTest extends TestCase
     {
         $leaf = Category::create(['title' => 'News', 'name' => 'news']);
 
-        $this->post('/admin/modules', ['type_key' => 'records', 'categories' => [$leaf->id]])->assertSessionHasNoErrors();
+        $this->post('/admin/modules', ['type_key' => 'news', 'categories' => [$leaf->id]])->assertSessionHasNoErrors();
         $this->assertSame([$leaf->id], Module::firstOrFail()->categories()->pluck('categories.id')->all());
     }
 
@@ -58,21 +58,21 @@ class ModuleAdminTest extends TestCase
         $view = ModuleView::where('name', 'grid')->firstOrFail();
         $this->post('/admin/views', ['title' => 'Bad', 'name' => 'bad', 'kind' => 'list', 'html' => 'x', 'settings_schema' => '[{"key":"order","label":"x","type":"text"}]'])->assertSessionHasErrors('settings_schema');
 
-        $this->post('/admin/modules', ['type_key' => 'records', 'view_id' => $view->id, 'settings' => ['columns' => 'abc']])->assertSessionHasErrors('settings.columns');
-        $this->post('/admin/modules', ['type_key' => 'records', 'view_id' => $view->id, 'order' => 'date_desc', 'settings' => ['columns' => '4', 'dark' => 1, 'size' => 'm'], 'icons' => "fa-home\n/img/x.svg|off"])->assertSessionHasNoErrors();
+        $this->post('/admin/modules', ['type_key' => 'news', 'view_id' => $view->id, 'settings' => ['columns' => 'abc']])->assertSessionHasErrors('settings.columns');
+        $this->post('/admin/modules', ['type_key' => 'news', 'view_id' => $view->id, 'order' => 'date_desc', 'settings' => ['columns' => '4', 'dark' => 1, 'size' => 'm'], 'icons' => "fa-home\n/img/x.svg|off"])->assertSessionHasNoErrors();
 
         $m = Module::firstOrFail();
         $this->assertEquals(['columns' => '4', 'dark' => true, 'size' => 'm', 'order' => 'date_desc'], $m->settings);
         $this->assertSame([['icon' => 'fa-home', 'enabled' => true], ['icon' => '/img/x.svg', 'enabled' => false]], $m->icons);
         $this->get("/admin/modules/{$m->id}/edit")->assertSee('data-view-fields="'.$view->id.'"', false);
-        $this->post('/admin/modules', ['type_key' => 'records', 'icons' => 'javascript:alert(1)'])->assertSessionHasErrors('icons');
+        $this->post('/admin/modules', ['type_key' => 'news', 'icons' => 'javascript:alert(1)'])->assertSessionHasErrors('icons');
     }
 
     public function test_each_view_slot_takes_only_a_view_of_its_kind_and_the_archive_settings_are_validated(): void
     {
         $leaf = Category::create(['title' => 'News', 'name' => 'news']);
         $views = collect(['list', 'content', 'archive', 'print'])->mapWithKeys(fn ($k) => [$k => ModuleView::create(['title' => $k, 'name' => $k, 'kind' => $k, 'html' => 'x'])->id]);
-        $base = ['type_key' => 'records', 'categories' => [$leaf->id]];
+        $base = ['type_key' => 'news', 'categories' => [$leaf->id]];
 
         $this->post('/admin/modules', $base + ['view_id' => $views['content']])->assertSessionHasErrors('view_id');
         $this->post('/admin/modules', $base + ['archive_view_id' => $views['list']])->assertSessionHasErrors('archive_view_id');

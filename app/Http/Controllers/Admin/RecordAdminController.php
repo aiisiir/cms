@@ -7,6 +7,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use App\Http\Controllers\Controller;
 use App\Models\{Locale, MediaAsset, Record, Site};
 use App\Support\TemplateHead;
+use App\Modules\ModuleRegistry;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, DB};
@@ -14,7 +15,8 @@ use Illuminate\Validation\{Rule, ValidationException};
 use Illuminate\View\View;
 
 /**
- * Records: list, create, edit, delete. A record has no container; its categories decide where modules show it.
+ * Records of ONE type (news, link, contact, richtext: the keys of ModuleRegistry; any other key is a 404): list, create, edit, delete.
+ * Each type has its own menu entry; the type is fixed when the record is created. A module shows all records of its type (narrowed by its categories, if any).
  * Renders: resources/views/admin/records/index.blade.php and form.blade.php. Needs records.manage.
  * Dates: the form shows and takes the DISPLAY timezone (config cms.display_timezone); the database stores UTC.
  * The slug is made by the model on create (title, else name; a taken one gets -id) and may be edited afterwards.
@@ -24,16 +26,16 @@ class RecordAdminController extends Controller
 {
     private const FIELD_FORMAT = 'Y-m-d\TH:i';
 
-    public function index(Request $request): View
+    public function index(Request $request, string $type): View
     {
-        $query = ListFilter::apply(Record::query(), $request, ['name', 'title', 'slug'], ['status' => ['draft', 'published', 'scheduled', 'archived'], 'language' => Locale::where('site_id', Site::defaultId())->pluck('code')->all()], ['record_date', 'id', 'name', 'title']);
+        $query = ListFilter::apply(Record::where('type', $this->type($type)), $request, ['name', 'title', 'slug'], ['status' => ['draft', 'published', 'scheduled', 'archived'], 'language' => Locale::where('site_id', Site::defaultId())->pluck('code')->all()], ['record_date', 'id', 'name', 'title']);
 
-        return view('admin.records.index', ['records' => $query->paginate(30)->withQueryString(), 'locales' => Locale::where('site_id', Site::defaultId())->orderBy('code')->pluck('name', 'code')]);
+        return view('admin.records.index', ['type' => $type, 'label' => ModuleRegistry::get($type)->label, 'records' => $query->paginate(30)->withQueryString(), 'locales' => Locale::where('site_id', Site::defaultId())->orderBy('code')->pluck('name', 'code')]);
     }
 
-    public function create(): View
+    public function create(string $type): View
     {
-        return $this->form(new Record(['language' => Site::query()->whereKey(Site::defaultId())->value('default_language')]));
+        return $this->form(new Record(['type' => $this->type($type), 'language' => Site::query()->whereKey(Site::defaultId())->value('default_language')]));
     }
 
     public function edit(Record $record): View
@@ -41,16 +43,16 @@ class RecordAdminController extends Controller
         return $this->form($record);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, string $type): RedirectResponse
     {
-        $record = $this->save($request, new Record);
+        $record = $this->save($request, new Record, $this->type($type));
 
         return redirect()->route('admin.records.edit', $record)->with('status', 'رکورد ساخته شد.');
     }
 
     public function update(Request $request, Record $record): RedirectResponse
     {
-        $this->save($request, $record);
+        $this->save($request, $record, $record->type);
 
         return redirect()->route('admin.records.edit', $record)->with('status', 'ذخیره شد.');
     }
@@ -69,9 +71,18 @@ class RecordAdminController extends Controller
 
     public function destroy(Record $record): RedirectResponse
     {
+        $type = $record->type;
         $record->delete();
 
-        return redirect()->route('admin.records')->with('status', 'رکورد به زباله‌دان رفت (قابل بازگردانی).');
+        return redirect()->route('admin.records', $type)->with('status', 'رکورد به زباله‌دان رفت (قابل بازگردانی).');
+    }
+
+    /** 404 for a type that is not in the registry. */
+    private function type(string $type): string
+    {
+        array_key_exists($type, ModuleRegistry::all()) || abort(404);
+
+        return $type;
     }
 
     private function form(Record $record): View
@@ -82,6 +93,7 @@ class RecordAdminController extends Controller
             'revisions' => $record->exists ? RevisionList::for($record) : [],
             'record' => $record,
             'locales' => Locale::query()->where('site_id', Site::defaultId())->orderBy('code')->get(),
+            'label' => ModuleRegistry::get($record->type)->label,
             'categoryOptions' => CategoryOptions::leaves(),
             // shortcut: the 300 newest files are offered; a searchable server-side picker comes when libraries grow.
             'mediaOptions' => MediaAsset::query()->orderByDesc('id')->limit(300)->get(['id', 'name', 'title', 'kind', 'path'])->map(fn ($m) => ['id' => $m->id, 'label' => ($m->title ?: $m->name).' ('.$m->format().')', 'image' => $m->kind === 'image'])->all(),
@@ -97,7 +109,7 @@ class RecordAdminController extends Controller
     }
 
     /** Validates and writes the record, its categories and keywords in ONE transaction. */
-    private function save(Request $request, Record $record): Record
+    private function save(Request $request, Record $record, string $type): Record
     {
         $site = Site::defaultId();
         $data = $request->validate([
@@ -136,8 +148,8 @@ class RecordAdminController extends Controller
         $isNew = ! $record->exists;
         $data['slug'] ?: $data['slug'] = $record->slug; // empty on edit keeps the published URL; on create the model makes one
 
-        return DB::transaction(function () use ($data, $record, $isNew): Record {
-            $record->fill(collect($data)->except(['categories', 'keywords', 'record_date', 'attachments', 'featured_id'])->all() + ['updated_by' => Auth::id()] + ($isNew ? ['created_by' => Auth::id()] : []));
+        return DB::transaction(function () use ($data, $record, $type, $isNew): Record {
+            $record->fill(collect($data)->except(['categories', 'keywords', 'record_date', 'attachments', 'featured_id'])->all() + ['type' => $type, 'updated_by' => Auth::id()] + ($isNew ? ['created_by' => Auth::id()] : []));
             $data['record_date'] !== null && $record->record_date = $data['record_date']; // empty = keep (the model sets "now" for a new record)
             $record->save();
 

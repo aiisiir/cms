@@ -97,7 +97,7 @@ class ModuleDataTest extends TestCase
         $this->assertSame('urgent', $cat['leaf']['name']);
     }
 
-    public function test_a_module_shows_records_of_any_chosen_leaf_category_and_none_without_a_choice(): void
+    public function test_a_module_shows_all_records_of_its_type_and_only_those_of_the_chosen_leaf_categories(): void
     {
         $this->site();
         $root = Category::create(['title' => 'News', 'name' => 'news']);
@@ -107,10 +107,11 @@ class ModuleDataTest extends TestCase
         foreach (['urgent' => $urgent, 'notices' => $notices, 'top' => $top] as $title => $cat) {
             $this->record($cat->id, $title);
         }
-        Record::create(['name' => 'none', 'title' => 'none', 'status' => 'published']); // in no category
+        Record::create(['type' => 'news', 'name' => 'none', 'title' => 'none', 'status' => 'published']); // in no category
+        Record::create(['type' => 'link', 'name' => 'link', 'title' => 'link', 'status' => 'published']); // another type: never shown by a news module
 
         $module = $this->module();
-        $this->assertSame([], $this->data($module)['records']);
+        $this->assertEqualsCanonicalizing(['urgent', 'notices', 'top', 'none'], array_column($this->data($module)['records'], 'record_title'), 'no category chosen = every record of the type');
 
         $module->syncCategories([$urgent->id, $notices->id]);
         $this->assertEqualsCanonicalizing(['urgent', 'notices'], array_column($this->data($module)['records'], 'record_title'));
@@ -203,17 +204,19 @@ class ModuleDataTest extends TestCase
         $this->record($c, 'Unsafe', ['url' => 'javascript:alert(1)', 'link_mode' => 'external', 'position' => 3]);
 
         $page = $this->page('news-page');
-        [$d, $e, $u] = ModuleData::build($this->module(attrs: ['category' => $c]), $page, 'jalali')['records'];
+        $module = $this->module(attrs: ['category' => $c]);
+        [$d, $e, $u] = ModuleData::build($module, $page, 'jalali')['records'];
 
         $this->assertSame(['My post', 'Detail', 'detail', 'fa', 'news-page', 'fa'], [$d['record_name'], $d['record_title'], $d['record_slug'], $d['record_lang'], $d['page_slug'], $d['page_lang']]);
-        $this->assertSame('/fa/news-page/detail', $d['link']);
+        $this->assertSame("/fa/news-page/content/{$module->id}/detail", $d['link']); // each module owns its content page
+        $this->assertSame("/fa/news-page/print/{$module->id}/detail", $d['print_url']);
         $this->assertNull($d['external_url']);               // detail mode: the source is not offered
         $this->assertFalse($d['link_is_external']);
         $this->assertSame('https://example.org/src', $e['link']);
         $this->assertSame('https://example.org/src', $e['external_url']);
         $this->assertTrue($e['link_is_external']);
         $this->assertNull($u['external_url']);               // javascript: is dropped
-        $this->assertSame('/fa/news-page/unsafe', $u['link']);
+        $this->assertSame("/fa/news-page/content/{$module->id}/unsafe", $u['link']);
     }
 
     public function test_the_jalali_day_is_stored_beside_the_gregorian_instant_and_follows_it(): void

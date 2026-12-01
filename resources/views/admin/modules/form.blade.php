@@ -25,7 +25,7 @@
   <label><input type="checkbox" name="show_title" value="1" @checked(old('show_title', $module->show_title))> نمایش عنوان</label>
   <label><input type="checkbox" name="is_enabled" value="1" @checked(old('is_enabled', $module->is_enabled))> فعال</label>
   <label><input type="checkbox" name="show_date" value="1" @checked(old('show_date', $module->show_date))> نمایش تاریخ رکوردها</label>
-  <x-admin.picker name="categories" label="دسته‌بندی رکوردها (منبع رکوردهای این ماژول؛ فقط دسته‌های انتهایی؛ بدون انتخاب = رکوردی نشان داده نمی‌شود)" :options="$categoryOptions" :selected="old('categories', $categoryIds)" />
+  <x-admin.picker name="categories" label="فیلتر دسته‌بندی (فقط دسته‌های انتهایی؛ بدون انتخاب = همهٔ رکوردهای همین نوع به زبان صفحه)" :options="$categoryOptions" :selected="old('categories', $categoryIds)" />
   @error('categories')<span class="adm-error">{{ $message }}</span>@enderror
   <label class="adm-field">حداکثر تعداد رکورد (خالی = همه)<input type="number" name="record_limit" min="1" max="1000" value="{{ old('record_limit', $module->record_limit) }}" dir="ltr">@error('record_limit')<span class="adm-error">{{ $message }}</span>@enderror</label>
   @foreach (['list' => 'نمای خانه (چیدمان در صفحه‌ها)', 'content' => 'نمای محتوا (صفحهٔ یک رکورد)', 'archive' => 'نمای آرشیو', 'print' => 'نمای چاپ'] as $kind => $label)

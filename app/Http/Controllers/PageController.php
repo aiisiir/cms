@@ -39,21 +39,21 @@ class PageController extends Controller
     }
 
     /**
-     * Content page: GET /{language}/{slug}/{record}. The record must be published, in this language, meant for its own page
-     * (not an external link) and in a category chosen by an enabled module placed on THIS page; that module's content view
-     * prints it where the template has [{RECORD}]. Anything else is a plain 404.
+     * Content page: GET /{language}/{slug}/content/{module}/{record}. The module (named in the URL) must be enabled and placed on THIS page;
+     * the record must be published, in this language, of the module's type, meant for its own page (not an external link) and, when
+     * the module has categories, in one of them. The module's content view prints it where the template has [{RECORD}]. Anything else is a plain 404.
      */
-    public function record(PageRenderer $renderer, string $language, string $slug, string $recordSlug): Response
+    public function record(PageRenderer $renderer, string $language, string $slug, int $module, string $recordSlug): Response
     {
-        [$page, $record, $module] = $this->recordOf($language, $slug, $recordSlug);
+        [$page, $record, $module] = $this->recordOf($language, $slug, $module, $recordSlug);
 
         return response()->view('site.document', $renderer->render($page, $record, $module));
     }
 
-    /** Print page: GET /{language}/{slug}/{record}/print, the same record with the module's print view alone (no template). */
-    public function print(PageRenderer $renderer, string $language, string $slug, string $recordSlug): Response
+    /** Print page: GET /{language}/{slug}/print/{module}/{record}, the same record with the module's print view alone (no template). */
+    public function print(PageRenderer $renderer, string $language, string $slug, int $module, string $recordSlug): Response
     {
-        [$page, $record, $module] = $this->recordOf($language, $slug, $recordSlug);
+        [$page, $record, $module] = $this->recordOf($language, $slug, $module, $recordSlug);
 
         return response()->view('site.document', $renderer->renderPrint($page, $record, $module));
     }
@@ -85,13 +85,13 @@ class PageController extends Controller
     }
 
     /** @return array{0: Page, 1: Record, 2: Module} */
-    private function recordOf(string $language, string $slug, string $recordSlug): array
+    private function recordOf(string $language, string $slug, int $moduleId, string $recordSlug): array
     {
         $page = $this->page($language, $slug);
-        $record = Record::query()->forLanguage($language)->where(['slug' => $recordSlug, 'link_mode' => 'detail'])->firstOrFail();
-        $ids = $record->categories()->pluck('categories.id');
-        $module = $this->modulesOf($page)->first(fn (Module $m) => $m->categories()->whereIn('categories.id', $ids)->exists());
+        $module = $this->modulesOf($page)->firstWhere('id', $moduleId);
         abort_if($module === null, 404);
+        // The record must be one this module would list (same type, language, categories), and meant for its own page.
+        $record = ModuleData::query($module, $page)->where(['slug' => $recordSlug, 'link_mode' => 'detail'])->firstOrFail();
 
         return [$page, $record, $module];
     }

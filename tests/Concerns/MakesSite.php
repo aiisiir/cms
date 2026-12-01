@@ -29,7 +29,7 @@ trait MakesSite
     /** A record placed in the category with this id. */
     protected function makeRecord(int $categoryId, array $attrs = []): Record
     {
-        return tap(Record::create($attrs), fn (Record $r) => $r->syncCategories([$categoryId]));
+        return tap(Record::create(['type' => 'news', ...$attrs]), fn (Record $r) => $r->syncCategories([$categoryId]));
     }
 
     protected function user(string $roleKey, bool $active = true): User
@@ -49,7 +49,7 @@ trait MakesSite
     {
         $category = \Illuminate\Support\Arr::pull($attrs, 'category');
 
-        return tap(Module::create(['type_key' => 'records', 'title' => $title, ...$attrs]), fn (Module $m) => $category && $m->syncCategories([$category]));
+        return tap(Module::create(['type_key' => 'news', 'title' => $title, ...$attrs]), fn (Module $m) => $category && $m->syncCategories([$category]));
     }
 
     protected function place(Page $page, Module $module, string $part, int $position = 0): ModulePlacement

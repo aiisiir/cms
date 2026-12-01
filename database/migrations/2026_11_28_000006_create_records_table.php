@@ -16,6 +16,7 @@ return new class extends Migration
             $t->comment('Content items; one naming convention for all (title, name, summary, content, url, icon, date).');
             $t->id();
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
+            $t->string('type', 60)->comment('Kind of record = key of the module type that shows it (news, link, contact, richtext).');
             $t->string('language', 8)->comment('A record shows only on pages of the same language.');
             $t->foreignId('translation_group_id')->nullable()->constrained()->nullOnDelete();
             $t->string('title')->nullable()->comment('Optional display title; a view may hide or replace it.');
@@ -42,7 +43,7 @@ return new class extends Migration
             $t->unique(['site_id', 'language', 'slug']);
             $t->unique(['translation_group_id', 'language']);
             // Serves the module query: one language, published, newest first (the category filter goes through the pivot).
-            $t->index(['language', 'status', 'record_date']);
+            $t->index(['type', 'language', 'status', 'record_date']);
         });
     }
 

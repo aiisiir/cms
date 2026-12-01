@@ -30,7 +30,7 @@ class RecordAdminTest extends TestCase
     {
         $c = $this->signIn();
 
-        $this->post('/admin/records', $this->base(['title' => 'Grand Opening', 'record_date' => '2026-03-21T00:30']))->assertSessionHasNoErrors();
+        $this->post('/admin/records/news', $this->base(['title' => 'Grand Opening', 'record_date' => '2026-03-21T00:30']))->assertSessionHasNoErrors();
 
         $r = Record::firstOrFail();
         $this->assertSame(['grand-opening', '2026-03-20 21:00:00', '1405/01/01'], [$r->slug, $r->record_date->utc()->format('Y-m-d H:i:s'), $r->record_date_jalali]);
@@ -40,8 +40,8 @@ class RecordAdminTest extends TestCase
     public function test_the_title_is_optional_and_a_second_record_with_the_same_slug_gets_its_id(): void
     {
         $c = $this->signIn();
-        $this->post('/admin/records', $this->base());
-        $this->post('/admin/records', $this->base());
+        $this->post('/admin/records/news', $this->base());
+        $this->post('/admin/records/news', $this->base());
 
         [$a, $b] = Record::orderBy('id')->get();
         $this->assertNull($a->title);
@@ -51,8 +51,8 @@ class RecordAdminTest extends TestCase
     public function test_editing_keeps_the_published_slug_unless_it_is_changed_on_purpose_and_it_must_stay_unique(): void
     {
         $c = $this->signIn();
-        $this->post('/admin/records', $this->base(['title' => 'First']));
-        $this->post('/admin/records', $this->base(['title' => 'Second']));
+        $this->post('/admin/records/news', $this->base(['title' => 'First']));
+        $this->post('/admin/records/news', $this->base(['title' => 'Second']));
         [$a, $b] = Record::orderBy('id')->get();
 
         $this->put("/admin/records/{$a->id}", $this->base(['name' => 'Renamed', 'title' => 'Renamed title']))->assertSessionHasNoErrors();
@@ -69,11 +69,11 @@ class RecordAdminTest extends TestCase
         $root = Category::create(['title' => 'News', 'name' => 'news']);
         $leaf = Category::create(['title' => 'Urgent', 'name' => 'urgent', 'parent_id' => $root->id]);
 
-        $this->post('/admin/records', $this->base(['link_mode' => 'external']))->assertSessionHasErrors('url');
-        $this->post('/admin/records', $this->base(['categories' => [$root->id]]))->assertSessionHasErrors('categories');
+        $this->post('/admin/records/news', $this->base(['link_mode' => 'external']))->assertSessionHasErrors('url');
+        $this->post('/admin/records/news', $this->base(['categories' => [$root->id]]))->assertSessionHasErrors('categories');
         $this->assertSame(0, Record::count(), 'a refused save leaves nothing behind');
 
-        $this->post('/admin/records', $this->base(['link_mode' => 'external', 'url' => 'https://example.org/x', 'categories' => [$leaf->id], 'keywords' => 'a, b']))->assertSessionHasNoErrors();
+        $this->post('/admin/records/news', $this->base(['link_mode' => 'external', 'url' => 'https://example.org/x', 'categories' => [$leaf->id], 'keywords' => 'a, b']))->assertSessionHasNoErrors();
         $r = Record::firstOrFail();
         $this->assertSame(['external', [$leaf->id], ['a', 'b']], [$r->link_mode, $r->categories()->pluck('categories.id')->all(), $r->keywords()->pluck('word')->sort()->values()->all()]);
     }
@@ -81,13 +81,13 @@ class RecordAdminTest extends TestCase
     public function test_a_record_can_be_deleted_and_the_screens_need_the_permission(): void
     {
         $c = $this->signIn();
-        $this->post('/admin/records', $this->base());
+        $this->post('/admin/records/news', $this->base());
         $r = Record::firstOrFail();
 
         $this->delete("/admin/records/{$r->id}")->assertRedirect('/admin/records');
         $this->assertSame(0, Record::count());
 
-        $this->actingAs($this->user('editor'))->get('/admin/records')->assertForbidden();
+        $this->actingAs($this->user('editor'))->get('/admin/records/news')->assertForbidden();
     }
 
     public function test_a_record_keeps_seo_head_items_and_refuses_unsafe_ones(): void
@@ -95,11 +95,11 @@ class RecordAdminTest extends TestCase
         $c = $this->signIn(); // super admin
         $row = ['tag' => 'meta', 'attrs' => 'property=og:title content=Hello', 'text' => ''];
 
-        $this->post('/admin/records', $this->base(['head_items' => [$row, ['tag' => 'style', 'attrs' => '', 'text' => 'p{x:y}']]]))->assertSessionHasNoErrors();
+        $this->post('/admin/records/news', $this->base(['head_items' => [$row, ['tag' => 'style', 'attrs' => '', 'text' => 'p{x:y}']]]))->assertSessionHasNoErrors();
         $this->assertSame(['meta', 'style'], array_column(Record::firstOrFail()->head_items, 'tag'));
 
         $this->get('/admin/records/'.Record::firstOrFail()->id.'/edit')->assertOk()->assertSee('og:title');
 
-        $this->post('/admin/records', $this->base(['name' => 'Bad', 'head_items' => [['tag' => 'script', 'attrs' => 'src=javascript:x']]]))->assertSessionHasErrors('head_items');
+        $this->post('/admin/records/news', $this->base(['name' => 'Bad', 'head_items' => [['tag' => 'script', 'attrs' => 'src=javascript:x']]]))->assertSessionHasErrors('head_items');
     }
 }

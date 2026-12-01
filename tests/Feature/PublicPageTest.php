@@ -195,7 +195,7 @@ class PublicPageTest extends TestCase
         $this->site();
         $c = $this->news('One');
         $this->makeRecord($c, ['name' => 'n', 'title' => 'Two', 'status' => 'published', 'position' => 1]);
-        $view = ModuleView::create(['title' => 'Custom', 'name' => 'custom', 'module_type' => 'records', 'css' => '.x{color:red}', 'js' => 'console.log(1)', 'html' => '{{#records}}<i class="{{#is_first}}first{{/is_first}}{{#is_odd}} odd{{/is_odd}}">{{position}}:{{record_title}}{{#date}}|{{jalali}}{{/date}}</i>{{/records}}{{^has_records}}EMPTY{{/has_records}}<script type="application/json" id="d">{{{json}}}</script>']);
+        $view = ModuleView::create(['title' => 'Custom', 'name' => 'custom', 'module_type' => 'news', 'css' => '.x{color:red}', 'js' => 'console.log(1)', 'html' => '{{#records}}<i class="{{#is_first}}first{{/is_first}}{{#is_odd}} odd{{/is_odd}}">{{position}}:{{record_title}}{{#date}}|{{jalali}}{{/date}}</i>{{/records}}{{^has_records}}EMPTY{{/has_records}}<script type="application/json" id="d">{{{json}}}</script>']);
         $page = $this->published('home', ['template_id' => $this->template('[{PART_a}]')->id]);
         $this->place($page, $this->module('M', ['category' => $c, 'view_id' => $view->id, 'show_date' => true]), 'a');
         $this->place($page, $this->module('M2', ['category' => $c, 'view_id' => $view->id]), 'a', 1);
@@ -222,7 +222,7 @@ class PublicPageTest extends TestCase
     {
         $this->site();
         $c = $this->category('about')->id;
-        $this->makeRecord($c, ['name' => 'n', 'title' => 'About', 'status' => 'published', 'content' => '<p>Hi <strong>there</strong></p><script>alert(1)</script>']);
+        $this->makeRecord($c, ['type' => 'richtext', 'name' => 'n', 'title' => 'About', 'status' => 'published', 'content' => '<p>Hi <strong>there</strong></p><script>alert(1)</script>']);
         $page = $this->published('home', ['template_id' => $this->template('[{PART_a}]')->id]);
         $this->place($page, $this->module('T', ['type_key' => 'richtext', 'category' => $c]), 'a');
 
@@ -268,9 +268,9 @@ class PublicPageTest extends TestCase
 
     public function test_a_content_page_prints_the_record_where_the_template_says_and_nowhere_else(): void
     {
-        $this->contentPage(['head_items' => [['tag' => 'meta', 'attrs' => ['property' => 'og:title', 'content' => 'OG']]]]);
+        [, , , $list] = $this->contentPage(['head_items' => [['tag' => 'meta', 'attrs' => ['property' => 'og:title', 'content' => 'OG']]]]);
 
-        $html = $this->get('/fa/news/opening')->assertOk()->getContent();
+        $html = $this->get("/fa/news/content/{$list->id}/opening")->assertOk()->getContent();
         $this->assertStringContainsString('<h1>Opening</h1>', $html);
         $this->assertStringContainsString('<p>Body</p>', $html);
         $this->assertStringNotContainsString('[{', $html, 'no placeholder is left, and [{MODULE_x}] inside a record is dropped');
@@ -288,25 +288,28 @@ class PublicPageTest extends TestCase
         $print = ModuleView::create(['title' => 'P', 'name' => 'p', 'kind' => 'print', 'html' => '<aside>{{record.record_title}}</aside>']);
         $list->update(['content_view_id' => $content->id, 'print_view_id' => $print->id]);
 
-        $html = $this->get('/fa/news/opening')->assertOk()->getContent();
+        $html = $this->get("/fa/news/content/{$list->id}/opening")->assertOk()->getContent();
         $this->assertMatchesRegularExpression('~<section>opening\|\d{4}/\d\d/\d\d\|news\|'.$list->id.'</section>~', $html);
         $this->assertSame('.d{x:1}', $this->bundle($html, 'css'));
 
-        $printed = $this->get('/fa/news/opening/print')->assertOk()->getContent();
+        $printed = $this->get("/fa/news/print/{$list->id}/opening")->assertOk()->getContent();
         $this->assertStringContainsString('<aside>Opening</aside>', $printed);
         $this->assertStringContainsString('<meta name="robots" content="noindex">', $printed);
         $this->assertStringNotContainsString('<nav>', $printed, 'the print page has no template around it');
     }
 
-    public function test_only_published_detail_records_of_a_category_a_module_of_that_page_reads_have_a_content_page(): void
+    public function test_only_published_detail_records_the_named_module_would_list_have_a_content_page(): void
     {
-        [$page, $c] = $this->contentPage();
+        [$page, $c, , $list] = $this->contentPage();
         $this->makeRecord($c->id, ['language' => 'fa', 'name' => 'd', 'slug' => 'draft', 'status' => 'draft']);
         $this->makeRecord($c->id, ['language' => 'fa', 'name' => 'e', 'slug' => 'ext', 'status' => 'published', 'link_mode' => 'external', 'url' => 'https://x.test']);
-        $this->makeRecord($this->category('other')->id, ['language' => 'fa', 'name' => 'o', 'slug' => 'foreign', 'status' => 'published']);
+        // A record of another type is never shown by this module; neither is one outside the module's category.
+        $this->makeRecord($c->id, ['type' => 'link', 'language' => 'fa', 'name' => 't', 'slug' => 'foreign', 'status' => 'published']);
+        $this->makeRecord($this->category('other')->id, ['language' => 'fa', 'name' => 'o', 'slug' => 'othercat', 'status' => 'published']);
         $this->published('empty', ['template_id' => $page->template_id]);
 
-        foreach (['/fa/news/draft', '/fa/news/ext', '/fa/news/foreign', '/fa/news/missing', '/fa/empty/opening', '/en/news/opening', '/fa/nothing/opening', '/fa/news/draft/print', '/fa/news/foreign/print'] as $url) {
+        $m = $list->id;
+        foreach (['/fa/news/content/'.$m.'/draft', '/fa/news/content/'.$m.'/ext', '/fa/news/content/'.$m.'/foreign', '/fa/news/content/'.$m.'/othercat', '/fa/news/content/'.$m.'/missing', '/fa/empty/content/'.$m.'/opening', '/en/news/content/'.$m.'/opening', '/fa/nothing/content/'.$m.'/opening', '/fa/news/content/999/opening', '/fa/news/print/'.$m.'/draft', '/fa/news/print/'.$m.'/foreign'] as $url) {
             $this->get($url)->assertNotFound();
         }
     }
