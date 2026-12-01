@@ -1,16 +1,16 @@
 {{--
-    Records of one collection.
+    Records of one type.
 
     Called by : App\Http\Controllers\Admin\RecordAdminController::index()
-    Extends   : admin.layout.  Data: collection, records (paginator), locales.  Includes: admin.partials.list-filter.  Links to: admin.records.create / .edit, admin.collections.
+    Extends   : admin.layout.  Data: type, label, records (paginator), locales.  Includes: admin.partials.list-filter.  Links to: admin.records.create / .edit.
 --}}
 @extends('admin.layout')
-@section('title', $collection->title)
+@section('title', $label)
 @section('content')
 @if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
-<p class="adm-actions"><a class="adm-btn" href="{{ route('admin.records.create', $collection) }}">رکورد جدید</a> <a href="{{ route('admin.collections') }}">همهٔ مجموعه‌ها</a></p>
+<p class="adm-actions"><a class="adm-btn" href="{{ route('admin.records.create', $type) }}">رکورد جدید</a></p>
 @php($status = ['draft' => 'پیش‌نویس', 'published' => 'منتشرشده', 'scheduled' => 'زمان‌بندی‌شده', 'archived' => 'بایگانی'])
-@include('admin.partials.list-filter', ['action' => route('admin.records', $collection), 'filters' => ['status' => ['label' => 'وضعیت', 'options' => $status], 'language' => ['label' => 'زبان', 'options' => $locales]], 'sorts' => ['record_date' => 'تاریخ', 'id' => 'تاریخ ساخت', 'name' => 'نام', 'title' => 'عنوان']])
+@include('admin.partials.list-filter', ['action' => route('admin.records', $type), 'filters' => ['status' => ['label' => 'وضعیت', 'options' => $status], 'language' => ['label' => 'زبان', 'options' => $locales]], 'sorts' => ['record_date' => 'تاریخ', 'id' => 'تاریخ ساخت', 'name' => 'نام', 'title' => 'عنوان']])
 <table class="adm-table">
   <thead><tr><th>نام</th><th>عنوان</th><th>زبان</th><th>تاریخ</th><th>وضعیت</th></tr></thead>
   <tbody>
@@ -23,7 +23,7 @@
       <td><span class="adm-badge adm-badge-{{ $record->status->value }}">{{ $status[$record->status->value] }}</span></td>
     </tr>
   @empty
-    <tr><td colspan="5">این مجموعه رکوردی ندارد.</td></tr>
+    <tr><td colspan="5">رکوردی از این نوع نیست.</td></tr>
   @endforelse
   </tbody>
 </table>

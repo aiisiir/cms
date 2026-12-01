@@ -15,7 +15,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('categories', function (Blueprint $t) {
-            $t->comment('One category tree per site; records, pages and modules use the leaves, whatever their collection.');
+            $t->comment('One category tree per site; records, pages and modules use the leaves, whatever their type.');
             $t->id();
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
             $t->unsignedBigInteger('parent_id')->nullable();

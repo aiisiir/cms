@@ -84,7 +84,7 @@ class MediaTest extends TestCase
     public function test_deleting_everywhere_trashes_the_file_and_the_purge_removes_file_and_copies(): void
     {
         $asset = MediaStore::store(UploadedFile::fake()->image('a.png', 400, 300));
-        $record = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n']);
+        $record = Record::create(['type' => 'news', 'name' => 'n']);
         $record->syncAttachments([$asset->id]);
         $this->get($asset->url().'?w=100');
 
@@ -105,10 +105,10 @@ class MediaTest extends TestCase
         $a = MediaStore::store(UploadedFile::fake()->image('a.png', 10, 10), ['title' => 'A', 'alt' => 'alt a']);
         $b = MediaStore::store(UploadedFile::fake()->image('b.png', 10, 10), ['title' => 'B']);
         $pdf = MediaStore::store(UploadedFile::fake()->createWithContent('d.pdf', "%PDF-1.4\n%%EOF\n"));
-        $record = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n', 'status' => 'published']);
+        $record = Record::create(['type' => 'news', 'name' => 'n', 'status' => 'published']);
         $record->syncAttachments([$b->id, $pdf->id, $a->id]);
 
-        $att = ModuleData::build($this->module(attrs: ['collection_id' => $record->collection_id]), $this->page('p'), 'jalali')['records'][0]['attachments'];
+        $att = ModuleData::build($this->module(), $this->page('p'), 'jalali')['records'][0]['attachments'];
 
         $this->assertSame(['B', 'A'], array_column($att['images'], 'title'));
         $this->assertSame('alt a', $att['images'][1]['alt']);
@@ -120,7 +120,7 @@ class MediaTest extends TestCase
     {
         $used = MediaStore::store(UploadedFile::fake()->image('a.png', 10, 10));
         $free = MediaStore::store(UploadedFile::fake()->image('b.png', 10, 10));
-        Record::create(['collection_id' => $this->collection()->id, 'name' => 'n'])->syncAttachments([$used->id]);
+        Record::create(['type' => 'news', 'name' => 'n'])->syncAttachments([$used->id]);
 
         $free->delete();
         $this->assertSame(1, MediaAsset::count());
@@ -139,10 +139,9 @@ class MediaTest extends TestCase
         $own = MediaStore::store(UploadedFile::fake()->image('own.png', 10, 10));
         $shared = MediaStore::store(UploadedFile::fake()->image('shared.png', 10, 10));
         $linked = MediaStore::store(UploadedFile::fake()->image('linked.png', 10, 10));
-        $c = $this->collection()->id;
-        $a = Record::create(['collection_id' => $c, 'name' => 'a']);
+        $a = Record::create(['type' => 'news', 'name' => 'a']);
         $a->syncAttachments([$own->id, $shared->id, $linked->id]);
-        Record::create(['collection_id' => $c, 'name' => 'b'])->syncAttachments([$shared->id]);
+        Record::create(['type' => 'news', 'name' => 'b'])->syncAttachments([$shared->id]);
         $this->page('p')->update(['content' => '<p><img src="/media/'.$linked->id.'/x.png"></p>']);
 
         $a->delete();
@@ -161,17 +160,17 @@ class MediaTest extends TestCase
         $a = MediaStore::store(UploadedFile::fake()->image('a.png', 10, 10));
         $b = MediaStore::store(UploadedFile::fake()->image('b.png', 10, 10));
         $pdf = MediaStore::store(UploadedFile::fake()->createWithContent('d.pdf', "%PDF-1.4\n%%EOF\n"));
-        $record = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n', 'status' => 'published']);
+        $record = Record::create(['type' => 'news', 'name' => 'n', 'status' => 'published']);
 
         $record->syncAttachments([$a->id, $b->id], featuredId: $b->id);
-        $att = ModuleData::build($this->module(attrs: ['collection_id' => $record->collection_id]), $this->page('p'), 'jalali')['records'][0]['attachments'];
+        $att = ModuleData::build($this->module(), $this->page('p'), 'jalali')['records'][0]['attachments'];
         $this->assertSame($b->id, $att['featured']['id']);
         $this->assertTrue($att['has_featured']);
         $this->assertSame('10x10', $att['featured']['dimension']);
         $this->assertSame(['png', 'image'], [$att['featured']['format'], $att['featured']['type']]);
 
         $record->syncAttachments([$a->id]); // no featured: the first image is NOT promoted
-        $this->assertFalse(ModuleData::build($this->module(attrs: ['collection_id' => $record->collection_id]), $this->page('q'), 'jalali')['records'][0]['attachments']['has_featured']);
+        $this->assertFalse(ModuleData::build($this->module(), $this->page('q'), 'jalali')['records'][0]['attachments']['has_featured']);
 
         foreach ([[[$a->id], $b->id], [[$pdf->id], $pdf->id]] as [$ids, $featured]) {
             try {

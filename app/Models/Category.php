@@ -6,7 +6,7 @@ use App\Models\Concerns\{Audited, BelongsToSite, IsTree};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Node of the site's one category tree; attach leaves with Taxonomy::categories(). Any collection may use any category. */
+/** Node of the site's one category tree; attach leaves with Taxonomy::categories(). Any record or module may use any category. */
 class Category extends Model
 {
     use Audited, BelongsToSite, IsTree;

@@ -3,14 +3,14 @@
 
     Called by : App\Http\Controllers\Admin\RecordAdminController::create() and edit()
     Posts to  : admin.records.store (new) or admin.records.update (existing); delete goes to admin.records.destroy.
-    Extends   : admin.layout.  Data: collection, record, locales, categoryOptions, categoryIds, mediaOptions, attachmentIds, featuredId, keywords, recordDate, publishAt, revisions.
+    Extends   : admin.layout.  Data: type, label, record, locales, categoryOptions, categoryIds, mediaOptions, attachmentIds, featuredId, keywords, recordDate, publishAt, revisions.
     Calls     : admin/partials/revisions; components/admin/picker (categories).  The textareas are escaped; the model sanitises content on save.
 --}}
 @extends('admin.layout')
-@section('title', $record->exists ? 'ویرایش رکورد' : 'رکورد جدید در '.$collection->title)
+@section('title', $record->exists ? 'ویرایش رکورد' : 'رکورد جدید: '.$label)
 @section('content')
 @if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
-<form method="post" action="{{ $record->exists ? route('admin.records.update', $record) : route('admin.records.store', $collection) }}" class="adm-card adm-form">
+<form method="post" action="{{ $record->exists ? route('admin.records.update', $record) : route('admin.records.store', $type) }}" class="adm-card adm-form">
   @csrf
   @if ($record->exists)@method('PUT')@endif
 
@@ -81,7 +81,7 @@
 
   <div class="adm-actions">
     <button type="submit" class="adm-btn">ذخیره</button>
-    <a href="{{ route('admin.records', $collection) }}">بازگشت</a>
+    <a href="{{ route('admin.records', $type) }}">بازگشت</a>
   </div>
 </form>
 

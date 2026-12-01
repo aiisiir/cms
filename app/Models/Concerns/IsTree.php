@@ -16,7 +16,7 @@ use InvalidArgumentException;
  */
 trait IsTree
 {
-    /** Columns that fence one tree from another (e.g. ['site_id'] or ['site_id', 'collection_id']). */
+    /** Columns that fence one tree from another (e.g. ['site_id']). */
     abstract protected function treeScope(): array;
 
     /**

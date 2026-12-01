@@ -5,32 +5,20 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Collections and records (design §5, decision D1).
+ * Records (design §5).
  *
- * Records belong to a named collection; modules display a collection. A collection that still has
- * records cannot be deleted (RESTRICT). Dates are stored Gregorian/UTC; the Jalali form is derived.
+ * Every record has a `type` (news, link, contact, richtext ...): the key of the module type that shows it.
+ * There are no collections: a module shows all records of its type in the page's language. Dates are stored Gregorian/UTC; the Jalali form is derived.
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('collections', function (Blueprint $t) {
-            $t->comment('Named lists of records, e.g. News or Footer links. Shared by any number of modules.');
-            $t->id();
-            $t->foreignId('site_id')->constrained()->cascadeOnDelete();
-            $t->string('type_key', 60)->comment('Kind of data the records hold, e.g. news, link, contact (free text; modules of ANY type may show any kind).');
-            $t->string('title');
-            $t->string('name', 100);
-            $t->timestamps();
-
-            $t->unique(['site_id', 'name']);
-        });
-
         Schema::create('records', function (Blueprint $t) {
-            $t->comment('Content items of any collection; one naming convention for all (title, name, summary, content, url, icon, date).');
+            $t->comment('Content items of every type; one naming convention for all (title, name, summary, content, url, icon, date).');
             $t->id();
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
-            $t->foreignId('collection_id')->constrained()->restrictOnDelete();
+            $t->string('type', 60)->comment('Kind of record = key of the module type that shows it (news, link, contact, richtext).');
             $t->string('language', 8)->comment('A record shows only on pages of the same language.');
             $t->foreignId('translation_group_id')->nullable()->constrained()->nullOnDelete();
             $t->string('title')->nullable()->comment('Optional display title; a view may hide or replace it.');
@@ -55,14 +43,13 @@ return new class extends Migration
             $t->foreign(['site_id', 'language'])->references(['site_id', 'code'])->on('locales')->restrictOnDelete();
             $t->unique(['site_id', 'language', 'slug']);
             $t->unique(['translation_group_id', 'language']);
-            // Serves the module query: one collection, one language, published, newest first.
-            $t->index(['collection_id', 'language', 'status', 'record_date']);
+            // Serves the module query: one type, one language, published, newest first.
+            $t->index(['type', 'language', 'status', 'record_date']);
         });
     }
 
     public function down(): void
     {
         Schema::dropIfExists('records');
-        Schema::dropIfExists('collections');
     }
 };

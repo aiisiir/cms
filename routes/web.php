@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, CategoryAdminController, ErrorLogController, RoleAdminController, UserAdminController, ModuleAdminController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, TrashController};
+use App\Http\Controllers\Admin\{DashboardController, CategoryAdminController, ErrorLogController, RoleAdminController, UserAdminController, ModuleAdminController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, TrashController};
 use App\Http\Controllers\{AssetController, MediaController, PageController};
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -39,14 +39,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         });
 
         Route::middleware('can:records.manage')->group(function (): void {
-            Route::get('collections', [CollectionAdminController::class, 'index'])->name('collections');
-            Route::post('collections', [CollectionAdminController::class, 'store'])->name('collections.store');
-            Route::get('collections/{collection}/edit', [CollectionAdminController::class, 'edit'])->whereNumber('collection')->name('collections.edit');
-            Route::put('collections/{collection}', [CollectionAdminController::class, 'update'])->whereNumber('collection')->name('collections.update');
-            Route::delete('collections/{collection}', [CollectionAdminController::class, 'destroy'])->whereNumber('collection')->name('collections.destroy');
-            Route::get('collections/{collection}/records', [RecordAdminController::class, 'index'])->whereNumber('collection')->name('records');
-            Route::get('collections/{collection}/records/create', [RecordAdminController::class, 'create'])->whereNumber('collection')->name('records.create');
-            Route::post('collections/{collection}/records', [RecordAdminController::class, 'store'])->whereNumber('collection')->name('records.store');
+            // {type} = a key of ModuleRegistry (news, link, ...): one record list per type.
+            Route::get('records/{type}', [RecordAdminController::class, 'index'])->where('type', '[a-z]+')->name('records');
+            Route::get('records/{type}/create', [RecordAdminController::class, 'create'])->where('type', '[a-z]+')->name('records.create');
+            Route::post('records/{type}', [RecordAdminController::class, 'store'])->where('type', '[a-z]+')->name('records.store');
             Route::get('records/{record}/edit', [RecordAdminController::class, 'edit'])->whereNumber('record')->name('records.edit');
             Route::put('records/{record}', [RecordAdminController::class, 'update'])->whereNumber('record')->name('records.update');
             Route::delete('records/{record}', [RecordAdminController::class, 'destroy'])->whereNumber('record')->name('records.destroy');

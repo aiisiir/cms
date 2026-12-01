@@ -3,7 +3,7 @@
 namespace App\Providers;
 
 use App\Auth\Permission;
-use App\Models\{Category, Collection, MediaAsset, Module, ModuleView, Page, Record, Role, Template, User};
+use App\Models\{Category, MediaAsset, Module, ModuleView, Page, Record, Role, Template, User};
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -42,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('admin-login', fn (Request $r) => Limit::perMinute(5)->by(mb_strtolower((string) $r->input('email')).'|'.$r->ip()));
 
         // Stable names for polymorphic rows (categorizables, revisions, audit_events) instead of class names.
-        Relation::enforceMorphMap(['page' => Page::class, 'record' => Record::class, 'category' => Category::class, 'collection' => Collection::class, 'user' => User::class, 'role' => Role::class, 'template' => Template::class, 'view' => ModuleView::class, 'module' => Module::class, 'media' => MediaAsset::class]);
+        Relation::enforceMorphMap(['page' => Page::class, 'record' => Record::class, 'category' => Category::class, 'user' => User::class, 'role' => Role::class, 'template' => Template::class, 'view' => ModuleView::class, 'module' => Module::class, 'media' => MediaAsset::class]);
 
         foreach (Permission::cases() as $permission) {
             Gate::define($permission->value, fn (User $user) => $user->hasPermission($permission));

@@ -16,7 +16,7 @@ use Illuminate\Support\Arr;
  * page     id, title, name, slug, url, language, content
  *          ([{MODULE_12}] inside any content is replaced by that module's HTML, see ModuleRenderer)  
  * records  list; each: id, record_title (optional), record_name (required), summary, content, icon, keywords[],
- *          link          ready href: the external source when the owner chose it, else /{page_lang}/{page_slug}/{record_slug}
+ *          link          ready href: the external source when the owner chose it, else /{page_lang}/{page_slug}/content/{module_id}/{record_slug}
  *          link_is_external, external_url (the source; empty unless the owner chose "external")
  *          record_slug, record_lang, page_slug, page_lang  (separate on purpose: build any link yourself)
  *          categories[] each: id, title, name (the leaf), root{id,title,name}, branches[{...}], leaf{...}, path ("A / B / C")
@@ -49,7 +49,7 @@ final class ModuleData
                 'settings' => $module->settings ?? [],
             ],
             'page' => ['id' => $page->id, 'title' => $page->title, 'name' => $page->name, 'slug' => $page->slug, 'url' => '/'.$page->language.'/'.$page->slug, 'language' => $page->language, 'content' => $expand ? $expand($page->content) : $page->content],
-            'records' => $records->values()->map(fn (Record $r, int $i) => self::record($r, $i, $count, $module->show_date, $calendar, $page, $tree, $expand))->all(),
+            'records' => $records->values()->map(fn (Record $r, int $i) => self::record($r, $i, $count, $module, $module->show_date, $calendar, $page, $tree, $expand))->all(),
             'has_records' => $count > 0,
             'count' => $count,
         ];
@@ -59,18 +59,15 @@ final class ModuleData
         return $data;
     }
 
-    /** @return Collection<int, Record> published records of the module's collection in the page's language */
+    /** @return Collection<int, Record> published records of the module's type in the page's language */
     private static function records(Module $module, Page $page): Collection
     {
-        if ($module->collection_id === null) {
-            return new Collection;
-        }
         [$column, $direction] = self::ORDERS[$module->settings['order'] ?? 'position'] ?? self::ORDERS['position'];
 
         $categoryIds = $module->categories()->pluck('categories.id')->all();
 
-        return Record::query()->forLanguage($page->language)->where('collection_id', $module->collection_id)
-            // Chosen categories are leaves; a record in ANY of them is shown. No choice = every record.
+        return Record::query()->forLanguage($page->language)->where('type', $module->type_key)
+            // Chosen categories are leaves; a record in ANY of them is shown. No choice = every record of the module's type.
             ->when($categoryIds !== [], fn ($q) => $q->whereHas('categories', fn ($c) => $c->whereIn('categories.id', $categoryIds)))
             ->with(['keywords', 'categories', 'attachments'])
             ->orderBy($column, $direction)->orderBy('id')
@@ -79,11 +76,11 @@ final class ModuleData
     }
 
     /** @return array<string, mixed> */
-    private static function record(Record $r, int $i, int $count, bool $showDate, string $calendar, Page $page, \Illuminate\Support\Collection $tree, ?\Closure $expand): array
+    private static function record(Record $r, int $i, int $count, Module $module, bool $showDate, string $calendar, Page $page, \Illuminate\Support\Collection $tree, ?\Closure $expand): array
     {
         $external = $r->link_mode === 'external' ? self::safeUrl($r->url) : null;
-        // The content page route arrives in 0.0.3; the href is final already.
-        $detail = '/'.$r->language.'/'.rawurlencode($page->slug).'/'.rawurlencode($r->slug);
+        // The content page route arrives in 0.0.3; the href is final already. The module is in the URL: each module owns its content page.
+        $detail = '/'.$r->language.'/'.rawurlencode($page->slug).'/content/'.$module->id.'/'.rawurlencode($r->slug);
 
         return [
             'id' => $r->id,

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Admin\{CategoryOptions, ListFilter};
 use App\Http\Controllers\Controller;
-use App\Models\{Collection, Module, ModuleView, Site};
+use App\Models\{Module, ModuleView};
 use App\Modules\ModuleRegistry;
 use App\Rendering\ModuleData;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -13,7 +13,7 @@ use Illuminate\Validation\{Rule, ValidationException};
 use Illuminate\View\View;
 
 /**
- * Modules: a type + a record source (collection, optional leaf-category filter) + a view. Where a module
+ * Modules: a type (it also names the records shown: all of that type in the page's language) + an optional leaf-category filter + a view. Where a module
  * appears is decided on each page's layout screen; this screen never touches placements.
  * Delete = trash (restorable); the message lists the pages it is placed on. Permission modules.manage.
  * Renders: resources/views/admin/modules/{index,form}.blade.php.
@@ -62,7 +62,6 @@ class ModuleAdminController extends Controller
         return view('admin.modules.form', [
             'module' => $module,
             'types' => array_keys(ModuleRegistry::all()),
-            'collections' => Collection::query()->orderBy('title')->get(['id', 'title']),
             'views' => ModuleView::query()->orderBy('title')->get(['id', 'title', 'module_type']),
             'schemas' => ModuleView::query()->whereNotNull('settings_schema')->get(['id', 'settings_schema']),
             'orders' => array_keys(ModuleData::ORDERS),
@@ -86,7 +85,6 @@ class ModuleAdminController extends Controller
             'is_enabled' => ['nullable', 'boolean'],
             'show_date' => ['nullable', 'boolean'],
             'record_limit' => ['nullable', 'integer', 'min:1', 'max:1000'],
-            'collection_id' => ['nullable', 'integer', Rule::exists('collections', 'id')->where('site_id', Site::defaultId())],
             'view_id' => ['nullable', 'integer', 'exists:views,id'],
             'order' => ['nullable', Rule::in(array_keys(ModuleData::ORDERS))],
             'icons' => ['nullable', 'string', 'max:2000'],
@@ -99,7 +97,7 @@ class ModuleAdminController extends Controller
             default => ['nullable', 'string', 'max:500'],
         }])->all());
         // A browser omits unchecked boxes and empty fields.
-        $data += ['title' => null, 'record_limit' => null, 'collection_id' => null, 'view_id' => null, 'categories' => []];
+        $data += ['title' => null, 'record_limit' => null, 'view_id' => null, 'categories' => []];
         foreach (['show_title', 'is_enabled', 'show_date'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }

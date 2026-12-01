@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{Module, Record};
+use App\Models\{Category, Module, Record};
 use App\Rendering\PageRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesSite;
@@ -16,15 +16,18 @@ class EmbeddingTest extends TestCase
     /** A richtext module whose single record holds $html. */
     private function text(string $title, string $html = ''): Module
     {
-        $c = $this->collection('c'.uniqid());
-        Record::create(['collection_id' => $c->id, 'name' => $title, 'status' => 'published', 'content' => $html]);
+        // Every text module reads its own record: a leaf category of its own keeps the richtext modules apart.
+        $cat = Category::create(['title' => $title, 'name' => 'c'.uniqid()]);
+        Record::create(['type' => 'richtext', 'name' => $title, 'status' => 'published', 'content' => $html])->syncCategories([$cat->id]);
+        $module = Module::create(['type_key' => 'richtext', 'title' => $title, 'show_title' => false]);
+        $module->syncCategories([$cat->id]);
 
-        return Module::create(['type_key' => 'richtext', 'title' => $title, 'collection_id' => $c->id, 'show_title' => false]);
+        return $module;
     }
 
     private function setText(Module $m, string $html): void
     {
-        Record::where('collection_id', $m->collection_id)->update(['content' => $html]);
+        Record::whereHas('categories', fn ($q) => $q->whereIn('categories.id', $m->categories()->pluck('categories.id')))->update(['content' => $html]);
     }
 
     private function render(Module $module): array
@@ -101,7 +104,7 @@ class EmbeddingTest extends TestCase
         $inner = $this->text('inner', '<p>INNER</p>');
         $page = $this->page('p', ['template_id' => $this->template('[{PART_a}]')->id, 'status' => 'published', 'content' => "[{MODULE_{$inner->id}}]"]);
         $view = \App\Models\ModuleView::create(['title' => 'V', 'name' => 'v', 'html' => '<div>{{{page.content}}}</div>']);
-        $this->place($page, Module::create(['type_key' => 'records', 'title' => 'host', 'view_id' => $view->id]), 'a');
+        $this->place($page, Module::create(['type_key' => 'news', 'title' => 'host', 'view_id' => $view->id]), 'a');
 
         $this->assertStringContainsString('<p>INNER</p>', app(PageRenderer::class)->render($page)['body']);
     }

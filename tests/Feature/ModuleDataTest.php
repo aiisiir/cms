@@ -13,9 +13,9 @@ class ModuleDataTest extends TestCase
 {
     use MakesSite, RefreshDatabase;
 
-    private function record(int $collection, string $title, array $attrs = []): Record
+    private function record(string $type, string $title, array $attrs = []): Record
     {
-        return Record::create(['collection_id' => $collection, 'name' => $title, 'title' => $title, 'status' => 'published', ...$attrs]);
+        return Record::create(['type' => $type, 'name' => $title, 'title' => $title, 'status' => 'published', ...$attrs]);
     }
 
     private function data(\App\Models\Module $module, string $language = 'fa', string $calendar = 'jalali'): array
@@ -25,26 +25,25 @@ class ModuleDataTest extends TestCase
         return ModuleData::build($module, $page, $calendar);
     }
 
-    public function test_only_published_records_of_the_page_language_and_collection_appear(): void
+    public function test_only_published_records_of_the_page_language_and_module_type_appear(): void
     {
         $this->site();
-        $news = $this->collection('news')->id;
-        $other = $this->collection('other')->id;
-        $this->record($news, 'fa-ok');
-        $this->record($news, 'en-hidden', ['language' => 'en']);
-        $this->record($news, 'draft-hidden', ['status' => 'draft']);
-        $this->record($other, 'other-hidden');
+        $this->record('news', 'fa-ok');
+        $this->record('news', 'en-hidden', ['language' => 'en']);
+        $this->record('news', 'draft-hidden', ['status' => 'draft']);
+        $this->record('link', 'other-hidden');
 
-        $data = $this->data($this->module(attrs: ['collection_id' => $news]));
+        $data = $this->data($this->module());
 
         $this->assertSame(['fa-ok'], array_column($data['records'], 'record_title'));
         $this->assertTrue($data['has_records']);
         $this->assertSame(1, $data['count']);
     }
 
-    public function test_a_module_without_a_collection_has_no_records(): void
+    public function test_a_module_without_records_of_its_type_has_none(): void
     {
         $this->site();
+        $this->record('link', 'other type');
 
         $data = $this->data($this->module());
 
@@ -55,12 +54,11 @@ class ModuleDataTest extends TestCase
     public function test_position_flags_limit_and_ordering(): void
     {
         $this->site();
-        $c = $this->collection()->id;
         foreach ([['a', '2026-01-01'], ['b', '2026-03-01'], ['c', '2026-02-01'], ['d', '2026-04-01']] as $i => [$t, $date]) {
-            $this->record($c, $t, ['record_date' => $date, 'position' => $i]);
+            $this->record('news', $t, ['record_date' => $date, 'position' => $i]);
         }
 
-        $byPosition = $this->data($this->module(attrs: ['collection_id' => $c, 'record_limit' => 3]));
+        $byPosition = $this->data($this->module(attrs: ['record_limit' => 3]));
         $this->assertSame(['a', 'b', 'c'], array_column($byPosition['records'], 'record_title'));
         $this->assertSame([1, 2, 3], array_column($byPosition['records'], 'position'));
         $this->assertSame([0, 1, 2], array_column($byPosition['records'], 'index'));
@@ -69,25 +67,24 @@ class ModuleDataTest extends TestCase
         $this->assertSame([true, false, true], array_column($byPosition['records'], 'is_odd'));
         $this->assertSame([false, true, false], array_column($byPosition['records'], 'is_even'));
 
-        $newest = $this->data($this->module(attrs: ['collection_id' => $c, 'settings' => ['order' => 'date_desc']]));
+        $newest = $this->data($this->module(attrs: ['settings' => ['order' => 'date_desc']]));
         $this->assertSame(['d', 'b', 'c', 'a'], array_column($newest['records'], 'record_title'));
 
-        $unknown = $this->data($this->module(attrs: ['collection_id' => $c, 'settings' => ['order' => 'drop table']]));
+        $unknown = $this->data($this->module(attrs: ['settings' => ['order' => 'drop table']]));
         $this->assertSame(['a', 'b', 'c', 'd'], array_column($unknown['records'], 'record_title'), 'unknown order falls back to position');
     }
 
     public function test_keywords_are_listed_and_the_category_tree_is_given_as_parts_and_as_one_path(): void
     {
         $this->site();
-        $c = $this->collection()->id;
         $news = Category::create(['title' => 'اخبار', 'name' => 'news']);
         $latest = Category::create(['title' => 'آخرین اخبار', 'name' => 'latest', 'parent_id' => $news->id]);
         $urgent = Category::create(['title' => 'اخبار فوری', 'name' => 'urgent', 'parent_id' => $latest->id]);
-        $r = $this->record($c, 'r');
+        $r = $this->record('news', 'r');
         $r->syncCategories([$urgent->id]);
         $r->syncKeywords(['door', 'window']);
 
-        $rec = $this->data($this->module(attrs: ['collection_id' => $c]))['records'][0];
+        $rec = $this->data($this->module())['records'][0];
 
         $this->assertEqualsCanonicalizing(['door', 'window'], $rec['keywords']);
         $cat = $rec['categories'][0];
@@ -100,17 +97,16 @@ class ModuleDataTest extends TestCase
     public function test_a_module_shows_records_of_any_chosen_leaf_category_and_all_records_without_a_choice(): void
     {
         $this->site();
-        $c = $this->collection()->id;
         $root = Category::create(['title' => 'News', 'name' => 'news']);
         $urgent = Category::create(['title' => 'Urgent', 'name' => 'urgent', 'parent_id' => $root->id]);
         $notices = Category::create(['title' => 'Notices', 'name' => 'notices', 'parent_id' => $root->id]);
         $top = Category::create(['title' => 'Top', 'name' => 'top', 'parent_id' => $root->id]);
         foreach (['urgent' => $urgent, 'notices' => $notices, 'top' => $top] as $title => $cat) {
-            $this->record($c, $title)->syncCategories([$cat->id]);
+            $this->record('news', $title)->syncCategories([$cat->id]);
         }
-        $this->record($c, 'none');
+        $this->record('news', 'none');
 
-        $module = $this->module(attrs: ['collection_id' => $c]);
+        $module = $this->module();
         $this->assertCount(4, $this->data($module)['records']);
 
         $module->syncCategories([$urgent->id, $notices->id]);
@@ -130,10 +126,9 @@ class ModuleDataTest extends TestCase
     public function test_slug_comes_from_the_title_then_the_name_and_a_taken_slug_gets_the_id(): void
     {
         $this->site();
-        $c = $this->collection()->id;
-        $a = $this->record($c, 'Big News', ['name' => 'x']);
-        $b = $this->record($c, 'Big News', ['name' => 'y']);
-        $byName = $this->record($c, 'z', ['title' => null, 'name' => 'Only Name']);
+        $a = $this->record('news', 'Big News', ['name' => 'x']);
+        $b = $this->record('news', 'Big News', ['name' => 'y']);
+        $byName = $this->record('news', 'z', ['title' => null, 'name' => 'Only Name']);
 
         $this->assertSame('big-news', $a->slug);
         $this->assertSame('big-news-'.$b->id, $b->fresh()->slug);
@@ -144,14 +139,13 @@ class ModuleDataTest extends TestCase
     public function test_date_exists_only_when_the_module_shows_dates_and_has_both_calendars(): void
     {
         $this->site();
-        $c = $this->collection()->id;
         // 2026-03-20 21:00 UTC is already 2026-03-21 00:30 in Tehran: Nowruz 1405.
-        $this->record($c, 'x', ['record_date' => '2026-03-20 21:00:00']);
+        $this->record('news', 'x', ['record_date' => '2026-03-20 21:00:00']);
 
-        $off = $this->data($this->module(attrs: ['collection_id' => $c, 'show_date' => false]));
+        $off = $this->data($this->module(attrs: ['show_date' => false]));
         $this->assertArrayNotHasKey('date', $off['records'][0]);
 
-        $on = $this->data($this->module(attrs: ['collection_id' => $c, 'show_date' => true]));
+        $on = $this->data($this->module(attrs: ['show_date' => true]));
         $date = $on['records'][0]['date'];
         $this->assertSame('2026-03-21', $date['gregorian']);
         $this->assertSame('1405/01/01', $date['jalali']);
@@ -159,7 +153,7 @@ class ModuleDataTest extends TestCase
         $this->assertSame(['jalali_year' => 1405, 'jalali_month' => 1, 'jalali_day' => 1, 'jalali_month_name' => 'فروردین'], array_intersect_key($date, array_flip(['jalali_year', 'jalali_month', 'jalali_day', 'jalali_month_name'])));
         $this->assertSame([2026, 3, 21], [$date['year'], $date['month'], $date['day']]);
 
-        $gregorian = $this->data($this->module(attrs: ['collection_id' => $c, 'show_date' => true]), 'en', 'gregorian');
+        $gregorian = $this->data($this->module(attrs: ['show_date' => true]), 'en', 'gregorian');
         $this->assertSame([], $gregorian['records'], 'the English page shows no Persian record');
     }
 
@@ -175,10 +169,9 @@ class ModuleDataTest extends TestCase
     public function test_json_is_valid_and_cannot_close_a_script_tag(): void
     {
         $this->site();
-        $c = $this->collection()->id;
-        $this->record($c, '</script><img src=x onerror=alert(1)> & "q"');
+        $this->record('news', '</script><img src=x onerror=alert(1)> & "q"');
 
-        $data = $this->data($this->module(attrs: ['collection_id' => $c]));
+        $data = $this->data($this->module());
 
         $this->assertStringNotContainsString('<', $data['json']);
         $this->assertSame('</script><img src=x onerror=alert(1)> & "q"', json_decode($data['json'], true)['records'][0]['record_title']);
@@ -198,16 +191,16 @@ class ModuleDataTest extends TestCase
     public function test_link_is_ready_and_its_parts_are_separate_fields(): void
     {
         $this->site();
-        $c = $this->collection()->id;
-        $this->record($c, 'Detail', ['name' => 'My post', 'url' => 'https://example.org/src', 'position' => 1]);
-        $this->record($c, 'External', ['url' => 'https://example.org/src', 'link_mode' => 'external', 'position' => 2]);
-        $this->record($c, 'Unsafe', ['url' => 'javascript:alert(1)', 'link_mode' => 'external', 'position' => 3]);
+        $this->record('news', 'Detail', ['name' => 'My post', 'url' => 'https://example.org/src', 'position' => 1]);
+        $this->record('news', 'External', ['url' => 'https://example.org/src', 'link_mode' => 'external', 'position' => 2]);
+        $this->record('news', 'Unsafe', ['url' => 'javascript:alert(1)', 'link_mode' => 'external', 'position' => 3]);
 
         $page = $this->page('news-page');
-        [$d, $e, $u] = ModuleData::build($this->module(attrs: ['collection_id' => $c]), $page, 'jalali')['records'];
+        $module = $this->module();
+        [$d, $e, $u] = ModuleData::build($module, $page, 'jalali')['records'];
 
         $this->assertSame(['My post', 'Detail', 'detail', 'fa', 'news-page', 'fa'], [$d['record_name'], $d['record_title'], $d['record_slug'], $d['record_lang'], $d['page_slug'], $d['page_lang']]);
-        $this->assertSame('/fa/news-page/detail', $d['link']);
+        $this->assertSame("/fa/news-page/content/{$module->id}/detail", $d['link']); // each module owns its content page
         $this->assertNull($d['external_url']);               // detail mode: the source is not offered
         $this->assertFalse($d['link_is_external']);
         $this->assertSame('https://example.org/src', $e['link']);
@@ -220,12 +213,12 @@ class ModuleDataTest extends TestCase
     public function test_the_jalali_day_is_stored_beside_the_gregorian_instant_and_follows_it(): void
     {
         $this->site();
-        $r = $this->record($this->collection()->id, 'x', ['record_date' => '2026-03-20 21:00:00']); // Tehran: 21 March 2026 = 1 Farvardin 1405
+        $r = $this->record('news', 'x', ['record_date' => '2026-03-20 21:00:00']); // Tehran: 21 March 2026 = 1 Farvardin 1405
 
         $this->assertSame('1405/01/01', $r->fresh()->record_date_jalali);
 
         $r->update(['record_date' => '2026-03-21 21:00:00']);
         $this->assertSame('1405/01/02', $r->fresh()->record_date_jalali);
-        $this->assertNotNull($this->record($this->collection('other')->id, 'now')->record_date_jalali, 'a record without a date gets today');
+        $this->assertNotNull($this->record('link', 'now')->record_date_jalali, 'a record without a date gets today');
     }
 }

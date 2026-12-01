@@ -9,14 +9,13 @@ use App\Models\Concerns\{Audited, TrashesAtomically, BelongsToSite, HasMedia, Re
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A content item of a collection. Shown only on pages of the same language and only when published. */
+/** A content item of one type (= the module type that shows it). Shown only on pages of the same language and only when published. */
 class Record extends Model
 {
     use TrashesAtomically, Audited, BelongsToSite, HasMedia, Revisable, SanitizesContent, Taxonomy, Translatable;
 
-    protected $fillable = ['site_id', 'collection_id', 'language', 'title', 'name', 'slug', 'summary', 'content', 'url', 'link_mode', 'icon', 'record_date', 'status', 'publish_at', 'position', 'extra', 'created_by', 'updated_by'];
+    protected $fillable = ['site_id', 'type', 'language', 'title', 'name', 'slug', 'summary', 'content', 'url', 'link_mode', 'icon', 'record_date', 'status', 'publish_at', 'position', 'extra', 'created_by', 'updated_by'];
 
     /** Same defaults as the table, so a model that was just created behaves like one loaded from the database. */
     protected $attributes = ['status' => 'draft', 'position' => 0, 'link_mode' => 'detail'];
@@ -70,11 +69,6 @@ class Record extends Model
     protected function casts(): array
     {
         return ['status' => Status::class, 'record_date' => 'datetime', 'publish_at' => 'datetime', 'extra' => 'array'];
-    }
-
-    public function collection(): BelongsTo
-    {
-        return $this->belongsTo(Collection::class);
     }
 
     /** What a page shows: published records of the page's language. */

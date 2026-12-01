@@ -17,19 +17,17 @@ class PublicPageTest extends TestCase
         return $this->page($slug, ['status' => 'published', ...$attrs]);
     }
 
-    private function news(string $title = 'Hello <b>world</b>'): int
+    private function news(string $title = 'Hello <b>world</b>'): void
     {
-        $c = $this->collection('news-'.uniqid())->id;
-        Record::create(['collection_id' => $c, 'name' => 'n', 'title' => $title, 'summary' => 'Sum', 'status' => 'published', 'url' => 'https://example.org/about', 'link_mode' => 'external']);
-
-        return $c;
+        Record::create(['type' => 'news', 'name' => 'n', 'title' => $title, 'summary' => 'Sum', 'status' => 'published', 'url' => 'https://example.org/about', 'link_mode' => 'external']);
     }
 
     public function test_modules_render_into_their_part_and_titles_are_escaped(): void
     {
         $this->site();
         $page = $this->published('home', ['template_id' => $this->template('<main>[{PART_hero}]</main><i>[{PART_side}]</i>')->id]);
-        $this->place($page, $this->module('Latest', ['collection_id' => $this->news()]), 'hero');
+        $this->news();
+        $this->place($page, $this->module('Latest', []), 'hero');
 
         $res = $this->get('/fa/home');
 
@@ -69,8 +67,8 @@ class PublicPageTest extends TestCase
         $this->site();
         $t = $this->template('[{PART_a}]')->id;
         $page = $this->published('home', ['template_id' => $t]);
-        $this->place($page, $this->module('Gone part', ['collection_id' => $this->news('X1')]), 'removed');
-        $this->place($page, $this->module('Disabled', ['collection_id' => $this->news('X2'), 'is_enabled' => false]), 'a');
+        $this->place($page, $this->module('Gone part', []), 'removed');
+        $this->place($page, $this->module('Disabled', ['is_enabled' => false]), 'a');
 
         $this->get('/fa/home')->assertOk()->assertDontSee('Gone part')->assertDontSee('Disabled');
 
@@ -193,12 +191,12 @@ class PublicPageTest extends TestCase
     public function test_a_custom_view_can_loop_test_conditions_use_flags_dates_and_json(): void
     {
         $this->site();
-        $c = $this->news('One');
-        Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'Two', 'status' => 'published', 'position' => 1]);
-        $view = ModuleView::create(['title' => 'Custom', 'name' => 'custom', 'module_type' => 'records', 'css' => '.x{color:red}', 'js' => 'console.log(1)', 'html' => '{{#records}}<i class="{{#is_first}}first{{/is_first}}{{#is_odd}} odd{{/is_odd}}">{{position}}:{{record_title}}{{#date}}|{{jalali}}{{/date}}</i>{{/records}}{{^has_records}}EMPTY{{/has_records}}<script type="application/json" id="d">{{{json}}}</script>']);
+        $this->news('One');
+        Record::create(['type' => 'news', 'name' => 'n', 'title' => 'Two', 'status' => 'published', 'position' => 1]);
+        $view = ModuleView::create(['title' => 'Custom', 'name' => 'custom', 'module_type' => 'news', 'css' => '.x{color:red}', 'js' => 'console.log(1)', 'html' => '{{#records}}<i class="{{#is_first}}first{{/is_first}}{{#is_odd}} odd{{/is_odd}}">{{position}}:{{record_title}}{{#date}}|{{jalali}}{{/date}}</i>{{/records}}{{^has_records}}EMPTY{{/has_records}}<script type="application/json" id="d">{{{json}}}</script>']);
         $page = $this->published('home', ['template_id' => $this->template('[{PART_a}]')->id]);
-        $this->place($page, $this->module('M', ['collection_id' => $c, 'view_id' => $view->id, 'show_date' => true]), 'a');
-        $this->place($page, $this->module('M2', ['collection_id' => $c, 'view_id' => $view->id]), 'a', 1);
+        $this->place($page, $this->module('M', ['view_id' => $view->id, 'show_date' => true]), 'a');
+        $this->place($page, $this->module('M2', ['view_id' => $view->id]), 'a', 1);
 
         $res = $this->get('/fa/home')->assertOk();
         $res->assertSee('<i class="first odd">1:One|', false)->assertSee('<i class="">2:Two</i>', false)->assertDontSee('EMPTY');
@@ -213,7 +211,8 @@ class PublicPageTest extends TestCase
         $bad = ModuleView::create(['title' => 'Bad', 'name' => 'bad', 'html' => '{{#records}}unclosed {{> missing}}']);
         $page = $this->published('home', ['template_id' => $this->template('<p>[{PART_a}]</p><p>[{PART_b}]</p>')->id]);
         $this->place($page, $this->module('Broken', ['view_id' => $bad->id]), 'a');
-        $this->place($page, $this->module('Fine', ['collection_id' => $this->news('Still here')]), 'b');
+        $this->news('Still here');
+        $this->place($page, $this->module('Fine', []), 'b');
 
         $this->get('/fa/home')->assertOk()->assertSee('Still here')->assertDontSee('unclosed');
     }
@@ -221,10 +220,9 @@ class PublicPageTest extends TestCase
     public function test_the_richtext_module_prints_sanitised_content_unescaped(): void
     {
         $this->site();
-        $c = $this->collection('about')->id;
-        Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'About', 'status' => 'published', 'content' => '<p>Hi <strong>there</strong></p><script>alert(1)</script>']);
+        Record::create(['type' => 'richtext', 'name' => 'n', 'title' => 'About', 'status' => 'published', 'content' => '<p>Hi <strong>there</strong></p><script>alert(1)</script>']);
         $page = $this->published('home', ['template_id' => $this->template('[{PART_a}]')->id]);
-        $this->place($page, Module::create(['type_key' => 'richtext', 'title' => 'T', 'collection_id' => $c]), 'a');
+        $this->place($page, Module::create(['type_key' => 'richtext', 'title' => 'T']), 'a');
 
         $this->get('/fa/home')->assertOk()->assertSee('<p>Hi <strong>there</strong></p>', false)->assertDontSee('alert(1)');
     }

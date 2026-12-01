@@ -17,7 +17,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('modules', function (Blueprint $t) {
-            $t->comment('Content blocks: a Module Registry type + a record source + a view + settings.');
+            $t->comment('Content blocks: a Module Registry type + a view + settings.');
             $t->id();
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
             $t->string('type_key', 60)->comment('Module Registry key (defined in code).');
@@ -27,8 +27,6 @@ return new class extends Migration
             $t->boolean('is_enabled')->default(true);
             $t->boolean('show_date')->default(false)->comment('Off: records get no date object, so {{#date}} prints nothing.');
             $t->unsignedInteger('record_limit')->nullable()->comment('Null = all matching records.');
-            // The source of the records. RESTRICT: a collection used by a module cannot vanish under it.
-            $t->foreignId('collection_id')->nullable()->constrained()->restrictOnDelete();
             // A deleted view makes the module fall back to its type's default view.
             $t->foreignId('view_id')->nullable()->constrained('views')->nullOnDelete();
             $t->json('settings')->nullable();
@@ -39,7 +37,7 @@ return new class extends Migration
         });
 
         Schema::create('module_categories', function (Blueprint $t) {
-            $t->comment('Categories a module filters its records by (leaf categories only; none = all records).');
+            $t->comment('Categories a module filters its records by (leaf categories only; none = all records of the module type).');
             $t->foreignId('module_id')->constrained()->cascadeOnDelete();
             $t->foreignId('category_id')->constrained()->cascadeOnDelete();
             $t->primary(['module_id', 'category_id']);

@@ -73,9 +73,8 @@ class RevisionsAndTranslationsTest extends TestCase
     public function test_records_translate_too_but_never_across_item_kinds(): void
     {
         $this->site();
-        $c = $this->collection()->id;
-        $fa = Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'fa']);
-        $en = Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'en', 'language' => 'en']);
+        $fa = Record::create(['type' => 'news', 'name' => 'n', 'title' => 'fa']);
+        $en = Record::create(['type' => 'news', 'name' => 'n', 'title' => 'en', 'language' => 'en']);
         $fa->linkTranslation($en);
         $this->assertSame(1, $fa->fresh()->alternates()->count());
     }

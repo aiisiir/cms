@@ -2,7 +2,7 @@
     Create / edit a module.
 
     Called by : App\Http\Controllers\Admin\ModuleAdminController::create()/edit()
-    Extends   : admin.layout.  Data: module, types, collections, views, schemas (views' settings_schema), orders, iconsText, categoryOptions, categoryIds, pages (where it is placed).
+    Extends   : admin.layout.  Data: module, types, views, schemas (views' settings_schema), orders, iconsText, categoryOptions, categoryIds, pages (where it is placed).
     Posts to  : admin.modules.store / .update / .destroy.  Calls: components/admin/picker (categories); copy button and [data-view-select] in public/admin/admin.js.
 --}}
 @extends('admin.layout')
@@ -24,9 +24,7 @@
   <label><input type="checkbox" name="show_title" value="1" @checked(old('show_title', $module->show_title))> نمایش عنوان</label>
   <label><input type="checkbox" name="is_enabled" value="1" @checked(old('is_enabled', $module->is_enabled))> فعال</label>
   <label><input type="checkbox" name="show_date" value="1" @checked(old('show_date', $module->show_date))> نمایش تاریخ رکوردها</label>
-  <label class="adm-field">مجموعهٔ رکوردها
-    <select name="collection_id"><option value="">—</option>@foreach ($collections as $c)<option value="{{ $c->id }}" @selected((int) old('collection_id', $module->collection_id) === $c->id)>{{ $c->title }}</option>@endforeach</select>@error('collection_id')<span class="adm-error">{{ $message }}</span>@enderror</label>
-  <x-admin.picker name="categories" label="فیلتر دسته‌بندی (هیچ‌کدام = همهٔ رکوردها؛ فقط دسته‌های انتهایی)" :options="$categoryOptions" :selected="old('categories', $categoryIds)" />
+  <x-admin.picker name="categories" label="فیلتر دسته‌بندی (هیچ‌کدام = همهٔ رکوردهای همین نوع به زبان صفحه؛ فقط دسته‌های انتهایی)" :options="$categoryOptions" :selected="old('categories', $categoryIds)" />
   @error('categories')<span class="adm-error">{{ $message }}</span>@enderror
   <label class="adm-field">حداکثر تعداد رکورد (خالی = همه)<input type="number" name="record_limit" min="1" max="1000" value="{{ old('record_limit', $module->record_limit) }}" dir="ltr">@error('record_limit')<span class="adm-error">{{ $message }}</span>@enderror</label>
   <label class="adm-field">نما
