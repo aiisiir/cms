@@ -84,7 +84,7 @@ class RecordAdminTest extends TestCase
         $this->post('/admin/records/news', $this->base());
         $r = Record::firstOrFail();
 
-        $this->delete("/admin/records/{$r->id}")->assertRedirect('/admin/records');
+        $this->delete("/admin/records/{$r->id}")->assertRedirect('/admin/records/news');
         $this->assertSame(0, Record::count());
 
         $this->actingAs($this->user('editor'))->get('/admin/records/news')->assertForbidden();

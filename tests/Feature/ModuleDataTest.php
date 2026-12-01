@@ -42,15 +42,16 @@ class ModuleDataTest extends TestCase
         $this->assertSame(1, $data['count']);
     }
 
-    public function test_a_module_without_categories_has_no_records(): void
+    public function test_a_module_without_categories_shows_every_record_of_its_type_in_the_page_language(): void
     {
         $this->site();
-        $this->record($this->category('news')->id, 'not-shown');
+        $this->record($this->category('news')->id, 'shown');
+        $this->record($this->category('news')->id, 'english', ['language' => 'en']);
+        Record::create(['type' => 'link', 'name' => 'link', 'title' => 'link', 'status' => 'published']);
 
-        $data = $this->data($this->module());
-
-        $this->assertSame([], $data['records']);
-        $this->assertFalse($data['has_records']);
+        $this->assertSame(['shown'], array_column($this->data($this->module())['records'], 'record_title'));
+        $this->assertSame(['link'], array_column($this->data($this->module(attrs: ['type_key' => 'link']))['records'], 'record_title'), 'a link module reads link records');
+        $this->assertSame(['english'], array_column($this->data($this->module(), 'en')['records'], 'record_title'));
     }
 
     public function test_position_flags_limit_and_ordering(): void
