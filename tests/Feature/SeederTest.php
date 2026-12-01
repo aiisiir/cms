@@ -20,6 +20,6 @@ class SeederTest extends TestCase
         $this->assertSame(1, User::count());
         $this->assertTrue(User::first()->isSuperAdmin());
         $this->assertSame(1, Role::where('key', Role::SUPER_ADMIN)->count());
-        $this->assertEqualsCanonicalizing(['preset-contact', 'preset-records', 'preset-richtext', 'preset-record_page'], ModuleView::where('is_preset', true)->pluck('name')->all());
+        $this->assertEqualsCanonicalizing(['preset-contact', 'preset-records', 'preset-richtext', 'preset-content', 'preset-archive', 'preset-print'], ModuleView::where('is_preset', true)->pluck('name')->all());
     }
 }

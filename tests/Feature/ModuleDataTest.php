@@ -84,11 +84,10 @@ class ModuleDataTest extends TestCase
         $news = Category::create(['title' => 'اخبار', 'name' => 'news']);
         $latest = Category::create(['title' => 'آخرین اخبار', 'name' => 'latest', 'parent_id' => $news->id]);
         $urgent = Category::create(['title' => 'اخبار فوری', 'name' => 'urgent', 'parent_id' => $latest->id]);
-        $r = $this->record($c, 'r');
-        $r->syncCategories([$urgent->id]);
+        $r = $this->record($urgent->id, 'r');
         $r->syncKeywords(['door', 'window']);
 
-        $rec = $this->data($this->module(attrs: ['category' => $c]))['records'][0];
+        $rec = $this->data($this->module(attrs: ['category' => $urgent->id]))['records'][0];
 
         $this->assertEqualsCanonicalizing(['door', 'window'], $rec['keywords']);
         $cat = $rec['categories'][0];
@@ -98,21 +97,20 @@ class ModuleDataTest extends TestCase
         $this->assertSame('urgent', $cat['leaf']['name']);
     }
 
-    public function test_a_module_shows_records_of_any_chosen_leaf_category_and_all_records_without_a_choice(): void
+    public function test_a_module_shows_records_of_any_chosen_leaf_category_and_none_without_a_choice(): void
     {
         $this->site();
-        $c = $this->category()->id;
         $root = Category::create(['title' => 'News', 'name' => 'news']);
         $urgent = Category::create(['title' => 'Urgent', 'name' => 'urgent', 'parent_id' => $root->id]);
         $notices = Category::create(['title' => 'Notices', 'name' => 'notices', 'parent_id' => $root->id]);
         $top = Category::create(['title' => 'Top', 'name' => 'top', 'parent_id' => $root->id]);
         foreach (['urgent' => $urgent, 'notices' => $notices, 'top' => $top] as $title => $cat) {
-            $this->record($c, $title)->syncCategories([$cat->id]);
+            $this->record($cat->id, $title);
         }
-        $this->record($c, 'none');
+        Record::create(['name' => 'none', 'title' => 'none', 'status' => 'published']); // in no category
 
-        $module = $this->module(attrs: ['category' => $c]);
-        $this->assertCount(4, $this->data($module)['records']);
+        $module = $this->module();
+        $this->assertSame([], $this->data($module)['records']);
 
         $module->syncCategories([$urgent->id, $notices->id]);
         $this->assertEqualsCanonicalizing(['urgent', 'notices'], array_column($this->data($module)['records'], 'record_title'));

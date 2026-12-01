@@ -260,7 +260,7 @@ class PublicPageTest extends TestCase
         $page = $this->published('news', ['template_id' => $this->template('<nav>[{PART_top}]</nav><main>[{RECORD}][{ARCHIVE}]</main><footer>[{PART_bottom}]</footer>')->id]);
         $list = $this->module('List', ['category' => $c->id, 'archive_enabled' => true, 'archive_per_page' => 2]);
         $this->place($page, $list, 'top');
-        $this->place($page, $this->module('Other', ['category' => $c->id]), 'bottom');
+        $this->place($page, $this->module('Other', ['category' => $this->category('misc')->id]), 'bottom');
         $r = $this->makeRecord($c->id, $record + ['language' => 'fa', 'name' => 'opening', 'title' => 'Opening', 'slug' => 'opening', 'status' => 'published', 'content' => '<p>Body</p>[{MODULE_999}]']);
 
         return [$page, $c, $r, $list];

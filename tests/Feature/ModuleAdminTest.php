@@ -54,9 +54,9 @@ class ModuleAdminTest extends TestCase
     public function test_the_chosen_views_settings_order_and_icons_are_validated_and_saved(): void
     {
         $schema = json_encode([['key' => 'columns', 'label' => 'Columns', 'type' => 'number', 'default' => 3], ['key' => 'dark', 'label' => 'Dark', 'type' => 'bool'], ['key' => 'size', 'label' => 'Size', 'type' => 'select', 'options' => ['s', 'm']]]);
-        $this->post('/admin/views', ['title' => 'Grid', 'name' => 'grid', 'html' => 'x', 'settings_schema' => $schema])->assertRedirect();
+        $this->post('/admin/views', ['title' => 'Grid', 'name' => 'grid', 'kind' => 'list', 'html' => 'x', 'settings_schema' => $schema])->assertRedirect();
         $view = ModuleView::where('name', 'grid')->firstOrFail();
-        $this->post('/admin/views', ['title' => 'Bad', 'name' => 'bad', 'html' => 'x', 'settings_schema' => '[{"key":"order","label":"x","type":"text"}]'])->assertSessionHasErrors('settings_schema');
+        $this->post('/admin/views', ['title' => 'Bad', 'name' => 'bad', 'kind' => 'list', 'html' => 'x', 'settings_schema' => '[{"key":"order","label":"x","type":"text"}]'])->assertSessionHasErrors('settings_schema');
 
         $this->post('/admin/modules', ['type_key' => 'records', 'view_id' => $view->id, 'settings' => ['columns' => 'abc']])->assertSessionHasErrors('settings.columns');
         $this->post('/admin/modules', ['type_key' => 'records', 'view_id' => $view->id, 'order' => 'date_desc', 'settings' => ['columns' => '4', 'dark' => 1, 'size' => 'm'], 'icons' => "fa-home\n/img/x.svg|off"])->assertSessionHasNoErrors();
