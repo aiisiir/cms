@@ -74,6 +74,7 @@
     <input type="checkbox" name="is_home" value="1" @checked(old('is_home', $page->is_home))> صفحهٔ اصلی این زبان
   </label>
 
+  @if ($page->exists)<p><a href="{{ route('admin.pages.preview', $page) }}" target="_blank">پیش‌نمایش صفحه (با هر وضعیتی)</a></p>@endif
   <div class="adm-actions">
     <button type="submit" class="adm-btn">ذخیره</button>
     @if ($page->exists)<a href="{{ route('admin.pages.layout', $page) }}">چیدمان ماژول‌ها</a>@endif

@@ -2,7 +2,7 @@
 
 namespace App\Rendering;
 
-use App\Models\{Locale, Page, Record, Template};
+use App\Models\{Locale, Module, Page, Record, Template};
 use App\Support\{AssetBundle, CspNonce, TemplateHead, TemplateParts};
 
 /**
@@ -23,10 +23,10 @@ final class PageRenderer
     /**
      * @return array{lang: string, dir: string, title: string, headHtml: string, endHtml: string, document: ?string, body: string, nonce: string, errors: list<array<string, mixed>>}
      */
-    public function render(Page $page, ?Record $record = null): array
+    public function render(Page $page, ?Record $record = null, ?Module $module = null, ?int $archivePage = null): array
     {
         // A page without a template gets the raw layout: just its own content in <main>.
-        $template = $page->template ?? new Template(['html' => '<main>[{PART_content}][{RECORD}]</main>']);
+        $template = $page->template ?? new Template(['html' => '<main>[{PART_content}][{RECORD}][{ARCHIVE}]</main>']);
         $locale = Locale::query()->where(['site_id' => $page->site_id, 'code' => $page->language])->first();
         $calendar = $locale?->calendar ?? 'gregorian';
 
@@ -42,8 +42,12 @@ final class PageRenderer
             $html === null || $parts[$placement->part_key] = ($parts[$placement->part_key] ?? '').$html;
         }
 
-        $recordHtml = $record ? $this->modules->renderRecord($record, $page, $calendar, $context) : null;
-        $body = TemplateParts::fill((string) $template->html, $parts, $recordHtml);
+        // A content page fills [{RECORD}] and an archive page [{ARCHIVE}], both with the views of the module they belong to.
+        $slots = [
+            'RECORD' => $record && $module ? $this->modules->renderRecord($module, $record, $page, $calendar, $context) : null,
+            'ARCHIVE' => $archivePage && $module ? $this->modules->renderArchive($module, $page, $calendar, $archivePage, $context) : null,
+        ];
+        $body = TemplateParts::fill((string) $template->html, $parts, array_filter($slots, fn ($h) => $h !== null));
         $nonce = $this->nonce->value;
         $viewCss = implode("\n", $context->css);
         $viewJs = implode("\n", $context->js);
@@ -76,6 +80,34 @@ final class PageRenderer
             'body' => $this->nonce->stamp($body),
             'nonce' => $nonce,
             'errors' => $context->errors,
+        ];
+    }
+
+    /**
+     * The print page of a record: the module's print view alone in a bare document (no template), kept out of search results.
+     *
+     * @return array{lang: string, dir: string, title: string, headHtml: string, endHtml: string, document: ?string, body: string, nonce: string, errors: list<array<string, mixed>>}
+     */
+    public function renderPrint(Page $page, Record $record, Module $module): array
+    {
+        $locale = Locale::query()->where(['site_id' => $page->site_id, 'code' => $page->language])->first();
+        $context = new RenderContext;
+        $body = $this->modules->renderRecord($module, $record, $page, $locale?->calendar ?? 'gregorian', $context, 'print') ?? '';
+
+        return $this->bare($page->language, $locale?->direction ?? 'ltr', $record->title ?: $record->name, $body, $context, '<meta name="robots" content="noindex">'."\n");
+    }
+
+    /** The shell variables for a bare page: only the given body, plus the context's css/js as bundles. */
+    public function bare(string $lang, string $dir, string $title, string $body, RenderContext $context, string $head = ''): array
+    {
+        $css = AssetBundle::url(implode("\n", $context->css), 'css');
+        $js = AssetBundle::url(implode("\n", $context->js), 'js');
+
+        return [
+            'lang' => $lang, 'dir' => $dir, 'title' => $title, 'document' => null,
+            'headHtml' => $head.($css ? '<link rel="stylesheet" href="'.$css."\">\n" : ''),
+            'endHtml' => $js ? '<script src="'.$js."\" defer></script>\n" : '',
+            'body' => $this->nonce->stamp($body), 'nonce' => $this->nonce->value, 'errors' => $context->errors,
         ];
     }
 

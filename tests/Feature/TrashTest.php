@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{Collection, Record, Role, User};
+use App\Models\{Record, Role, User};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesSite;
 use Tests\TestCase;
@@ -22,7 +22,7 @@ class TrashTest extends TestCase
 
     public function test_a_deleted_record_is_listed_restorable_and_purged_after_the_retention_period(): void
     {
-        $r = Record::create(['collection_id' => $this->collection()->id, 'name' => 'x', 'title' => 'Gone']);
+        $r = $this->makeRecord($this->category()->id, ['name' => 'x', 'title' => 'Gone']);
         $r->delete();
 
         $this->get('/admin/trash')->assertOk()->assertSee('Gone');

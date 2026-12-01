@@ -14,7 +14,7 @@ final class TemplateParts
     private const PATTERN = '/\[\{PART_([A-Za-z][A-Za-z0-9_]*)\}\]/';
 
     /** One pass over both kinds, so printed content is never scanned again for placeholders. */
-    private const FILL = '/\[\{(?:PART_([A-Za-z][A-Za-z0-9_]*)|(RECORD))\}\]/';
+    private const FILL = '/\[\{(?:PART_([A-Za-z][A-Za-z0-9_]*)|(RECORD|ARCHIVE))\}\]/';
 
     /**
      * @return list<string> distinct part names in order of first appearance
@@ -28,13 +28,14 @@ final class TemplateParts
 
     /**
      * Replaces every placeholder with the HTML rendered for that part.
-     * A part without an entry (no modules) becomes an empty string. `[{RECORD}]` is where a content page prints its
-     * record (empty on every other page).
+     * A part without an entry (no modules) becomes an empty string. `[{RECORD}]` and `[{ARCHIVE}]` are where a content page
+     * prints its record and an archive page its list (each empty on every other page).
      *
      * @param  array<string, string>  $renderedParts  part name => HTML
+     * @param  array<string, string>  $slots  RECORD / ARCHIVE => HTML
      */
-    public static function fill(string $html, array $renderedParts, ?string $record = null): string
+    public static function fill(string $html, array $renderedParts, array $slots = []): string
     {
-        return (string) preg_replace_callback(self::FILL, fn (array $m): string => ($m[2] ?? '') === 'RECORD' ? (string) $record : ($renderedParts[$m[1]] ?? ''), $html);
+        return (string) preg_replace_callback(self::FILL, fn (array $m): string => ($m[2] ?? '') !== '' ? (string) ($slots[$m[2]] ?? '') : ($renderedParts[$m[1]] ?? ''), $html);
     }
 }

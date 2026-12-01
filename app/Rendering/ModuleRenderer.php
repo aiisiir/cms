@@ -2,7 +2,7 @@
 
 namespace App\Rendering;
 
-use App\Models\{Module, Page, Record};
+use App\Models\{Module, ModuleView, Page, Record};
 use App\Modules\ModuleRegistry;
 use App\Support\Diag;
 use Mustache\Engine;
@@ -53,18 +53,44 @@ final class ModuleRenderer
     }
 
     /**
-     * Renders one record with its collection's content-page view (else the built-in one). Modules cannot be embedded in a
-     * record: [{MODULE_x}] in its text is removed. Returns null when the view is broken (logged like a module's).
+     * Renders ONE record with the module's content view or, for $kind 'print', its print view (else the built-in view of that
+     * kind). Modules cannot be embedded in a record: [{MODULE_x}] in its text is removed. Null when the view is broken (logged like a module's).
      */
-    public function renderRecord(Record $record, Page $page, string $calendar, RenderContext $context): ?string
+    public function renderRecord(Module $module, Record $record, Page $page, string $calendar, RenderContext $context, string $kind = 'content'): ?string
     {
-        $view = $record->collection->detailView;
         $clean = fn (?string $content) => $content === null ? null : preg_replace('/\[\{MODULE_\d+\}\]/', '', $content);
 
+        return $this->renderKind($module, $kind, fn () => ModuleData::forRecord($module, $record, $page, $calendar, $clean), $context, ['record_id' => $record->id, 'page_id' => $page->id]);
+    }
+
+    /** Renders page $number of the module's archive with its archive view (else the built-in one); the lazy script is added in lazy mode. */
+    public function renderArchive(Module $module, Page $page, string $calendar, int $number, RenderContext $context): ?string
+    {
+        $context->stack[] = $module->id;
         try {
-            $html = $this->mustache->render($view?->html ?? ModuleRegistry::recordPageHtml(), ModuleData::forRecord($record, $page, $calendar, $clean));
+            $html = $this->renderKind($module, 'archive', fn () => ModuleData::archive($module, $page, $calendar, $number, fn (?string $content) => $this->expand($content, $page, $calendar, $context)), $context, ['page_id' => $page->id]);
+        } finally {
+            array_pop($context->stack);
+        }
+        $html !== null && $module->archive_mode === 'lazy' && $context->js['archive-lazy'] = ModuleRegistry::lazyJs();
+
+        return $html;
+    }
+
+    /** The view a module uses for a kind: view (list), contentView, archiveView, printView; null = the built-in one. */
+    public static function viewOf(Module $module, string $kind): ?ModuleView
+    {
+        return $module->{['list' => 'view', 'content' => 'contentView', 'archive' => 'archiveView', 'print' => 'printView'][$kind]};
+    }
+
+    /** Mustache render of one kind of view with data built lazily (so a data error is caught and logged too). */
+    private function renderKind(Module $module, string $kind, \Closure $data, RenderContext $context, array $ids): ?string
+    {
+        $view = self::viewOf($module, $kind);
+        try {
+            $html = $this->mustache->render($view?->html ?? ModuleRegistry::kindHtml($kind), $data());
         } catch (Throwable $e) {
-            $context->errors[] = ['record_id' => $record->id, 'code' => Diag::report($e, ['record_id' => $record->id, 'page_id' => $page->id, 'view_id' => $view?->id])];
+            $context->errors[] = ['module_id' => $module->id, 'code' => Diag::report($e, $ids + ['module_id' => $module->id, 'view_id' => $view?->id])];
 
             return null;
         }

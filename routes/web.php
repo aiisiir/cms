@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{CollectionAdminController, DashboardController, CategoryAdminController, ErrorLogController, RoleAdminController, UserAdminController, ModuleAdminController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, TrashController};
+use App\Http\Controllers\Admin\{DashboardController, CategoryAdminController, ErrorLogController, RoleAdminController, UserAdminController, ModuleAdminController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, TrashController};
 use App\Http\Controllers\{AssetController, MediaController, PageController};
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -14,7 +14,10 @@ Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, Pr
     Route::get('/', [PageController::class, 'root'])->name('root');
     Route::get('/media/{id}/{file?}', [MediaController::class, 'show'])->whereNumber('id')->name('media');
     Route::get('/assets/{hash}.{ext}', [AssetController::class, 'show'])->where(['hash' => '[a-f0-9]{32}', 'ext' => 'css|js'])->name('asset');
-    Route::get('/{language}/{slug}/{recordSlug}', [PageController::class, 'record'])->where(['language' => '[a-z]{2,3}', 'slug' => '[^/]+', 'recordSlug' => '[^/]+'])->name('page.record');
+    $segment = ['language' => '[a-z]{2,3}', 'slug' => '[^/]+', 'recordSlug' => '[^/]+'];
+    Route::get('/{language}/{slug}/archive/{module}', [PageController::class, 'archive'])->where($segment + ['module' => '[0-9]+'])->name('page.archive');
+    Route::get('/{language}/{slug}/{recordSlug}/print', [PageController::class, 'print'])->where($segment)->name('page.print');
+    Route::get('/{language}/{slug}/{recordSlug}', [PageController::class, 'record'])->where($segment)->name('page.record');
     Route::get('/{language}/{slug?}', [PageController::class, 'show'])->where(['language' => '[a-z]{2,3}', 'slug' => '[^/]+'])->name('page');
 });
 
@@ -40,14 +43,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         });
 
         Route::middleware('can:records.manage')->group(function (): void {
-            Route::get('collections', [CollectionAdminController::class, 'index'])->name('collections');
-            Route::post('collections', [CollectionAdminController::class, 'store'])->name('collections.store');
-            Route::get('collections/{collection}/edit', [CollectionAdminController::class, 'edit'])->whereNumber('collection')->name('collections.edit');
-            Route::put('collections/{collection}', [CollectionAdminController::class, 'update'])->whereNumber('collection')->name('collections.update');
-            Route::delete('collections/{collection}', [CollectionAdminController::class, 'destroy'])->whereNumber('collection')->name('collections.destroy');
-            Route::get('collections/{collection}/records', [RecordAdminController::class, 'index'])->whereNumber('collection')->name('records');
-            Route::get('collections/{collection}/records/create', [RecordAdminController::class, 'create'])->whereNumber('collection')->name('records.create');
-            Route::post('collections/{collection}/records', [RecordAdminController::class, 'store'])->whereNumber('collection')->name('records.store');
+            Route::get('records', [RecordAdminController::class, 'index'])->name('records');
+            Route::get('records/create', [RecordAdminController::class, 'create'])->name('records.create');
+            Route::post('records', [RecordAdminController::class, 'store'])->name('records.store');
             Route::get('records/{record}/edit', [RecordAdminController::class, 'edit'])->whereNumber('record')->name('records.edit');
             Route::put('records/{record}', [RecordAdminController::class, 'update'])->whereNumber('record')->name('records.update');
             Route::delete('records/{record}', [RecordAdminController::class, 'destroy'])->whereNumber('record')->name('records.destroy');
@@ -90,6 +88,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{module}/edit', [ModuleAdminController::class, 'edit'])->name('.edit');
             Route::put('{module}', [ModuleAdminController::class, 'update'])->name('.update');
             Route::delete('{module}', [ModuleAdminController::class, 'destroy'])->name('.destroy');
+            Route::get('{module}/preview', [ModuleAdminController::class, 'preview'])->name('.preview');
         });
 
         Route::middleware('can:categories.manage')->prefix('categories')->whereNumber('category')->name('categories')->group(function (): void {
@@ -124,6 +123,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('pages', [PageAdminController::class, 'store'])->name('pages.store');
             Route::get('pages/{page}/edit', [PageAdminController::class, 'edit'])->whereNumber('page')->name('pages.edit');
             Route::put('pages/{page}', [PageAdminController::class, 'update'])->whereNumber('page')->name('pages.update');
+            Route::get('pages/{page}/preview', [PageAdminController::class, 'preview'])->whereNumber('page')->name('pages.preview');
             Route::delete('pages/{page}', [PageAdminController::class, 'destroy'])->whereNumber('page')->name('pages.destroy');
             Route::post('pages/{page}/revisions/{version}/restore', [PageAdminController::class, 'restore'])->whereNumber(['page', 'version'])->name('pages.restore');
 

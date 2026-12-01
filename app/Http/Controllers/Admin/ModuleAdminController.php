@@ -4,16 +4,16 @@ namespace App\Http\Controllers\Admin;
 
 use App\Admin\{CategoryOptions, ListFilter};
 use App\Http\Controllers\Controller;
-use App\Models\{Collection, Module, ModuleView, Site};
+use App\Models\{Module, ModuleView};
 use App\Modules\ModuleRegistry;
-use App\Rendering\ModuleData;
-use Illuminate\Http\{RedirectResponse, Request};
+use App\Rendering\{ModuleData, Preview};
+use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\{Auth, DB};
 use Illuminate\Validation\{Rule, ValidationException};
 use Illuminate\View\View;
 
 /**
- * Modules: a type + a record source (collection, optional leaf-category filter) + a view. Where a module
+ * Modules: a type + a record source (the chosen leaf categories) + views (list, content, archive, print). Where a module
  * appears is decided on each page's layout screen; this screen never touches placements.
  * Delete = trash (restorable); the message lists the pages it is placed on. Permission modules.manage.
  * Renders: resources/views/admin/modules/{index,form}.blade.php.
@@ -57,13 +57,21 @@ class ModuleAdminController extends Controller
         return redirect()->route('admin.modules')->with('status', 'ماژول به زباله‌دان رفت؛ جایگاه‌هایش در صفحه‌ها پنهان می‌ماند و با بازگردانی برمی‌گردد.');
     }
 
+    /** One kind of the module's views alone in a bare document (?kind=list|content|archive|print, ?record=id, ?page=n); saves nothing. */
+    public function preview(Request $request, Module $module, Preview $preview): Response
+    {
+        $kind = $request->query('kind', 'list');
+        abort_unless(in_array($kind, ModuleRegistry::VIEW_KINDS, true), 404);
+
+        return response()->view('site.document', $preview->module($module, $kind, $request->integer('record') ?: null, $request->integer('page', 1)));
+    }
+
     private function form(Module $module): View
     {
         return view('admin.modules.form', [
             'module' => $module,
             'types' => array_keys(ModuleRegistry::all()),
-            'collections' => Collection::query()->orderBy('title')->get(['id', 'title']),
-            'views' => ModuleView::query()->where(fn ($q) => $q->whereNull('module_type')->orWhere('module_type', '!=', ModuleRegistry::RECORD_PAGE))->orderBy('title')->get(['id', 'title', 'module_type']),
+            'views' => ModuleView::query()->orderBy('title')->get(['id', 'title', 'kind', 'module_type']),
             'schemas' => ModuleView::query()->whereNotNull('settings_schema')->get(['id', 'settings_schema']),
             'orders' => array_keys(ModuleData::ORDERS),
             'iconsText' => collect($module->icons ?? [])->map(fn ($i) => ($i['icon'] ?? '').(($i['enabled'] ?? true) ? '' : '|off'))->implode("\n"),
@@ -86,8 +94,13 @@ class ModuleAdminController extends Controller
             'is_enabled' => ['nullable', 'boolean'],
             'show_date' => ['nullable', 'boolean'],
             'record_limit' => ['nullable', 'integer', 'min:1', 'max:1000'],
-            'collection_id' => ['nullable', 'integer', Rule::exists('collections', 'id')->where('site_id', Site::defaultId())],
-            'view_id' => ['nullable', 'integer', 'exists:views,id'],
+            'view_id' => ['nullable', 'integer', Rule::exists('views', 'id')->where('kind', 'list')],
+            'content_view_id' => ['nullable', 'integer', Rule::exists('views', 'id')->where('kind', 'content')],
+            'archive_view_id' => ['nullable', 'integer', Rule::exists('views', 'id')->where('kind', 'archive')],
+            'print_view_id' => ['nullable', 'integer', Rule::exists('views', 'id')->where('kind', 'print')],
+            'archive_enabled' => ['nullable', 'boolean'],
+            'archive_mode' => ['nullable', Rule::in(['paged', 'lazy'])],
+            'archive_per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
             'order' => ['nullable', Rule::in(array_keys(ModuleData::ORDERS))],
             'icons' => ['nullable', 'string', 'max:2000'],
             'categories' => ['nullable', 'array'],
@@ -99,8 +112,8 @@ class ModuleAdminController extends Controller
             default => ['nullable', 'string', 'max:500'],
         }])->all());
         // A browser omits unchecked boxes and empty fields.
-        $data += ['title' => null, 'record_limit' => null, 'collection_id' => null, 'view_id' => null, 'categories' => []];
-        foreach (['show_title', 'is_enabled', 'show_date'] as $flag) {
+        $data += ['title' => null, 'record_limit' => null, 'view_id' => null, 'content_view_id' => null, 'archive_view_id' => null, 'print_view_id' => null, 'archive_mode' => 'paged', 'archive_per_page' => 20, 'categories' => []];
+        foreach (['show_title', 'is_enabled', 'show_date', 'archive_enabled'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
         $data['settings'] = collect($schema)->mapWithKeys(fn ($f) => [$f['key'] => $f['type'] === 'bool' ? $request->boolean("settings.{$f['key']}") : ($data['settings'][$f['key']] ?? $f['default'] ?? null)])->when($data['order'] ?? null, fn ($s, $o) => $s->put('order', $o))->all();

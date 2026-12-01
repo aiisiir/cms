@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  * - The copy is always a DRAFT with a fresh slug (<slug>-copy, -copy-2, ...): a copy must never go live by accident.
  * - Modules are SHARED by default (the copy points at the same module objects, which is what a shared
  *   footer/menu wants). Pass $cloneModules = true to give the copy its own independent modules.
- * - Records are never copied: modules keep showing the same collections.
+ * - Records are never copied: modules keep showing the same records.
  * - The copy is not part of any translation group (hreflang pairs are chosen by hand).
  * - Where it lands is decided like a move: inside / before / after $target (null = end of the root level).
  */

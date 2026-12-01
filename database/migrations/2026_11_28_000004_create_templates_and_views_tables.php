@@ -42,6 +42,7 @@ return new class extends Migration
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
             $t->string('title');
             $t->string('name', 100);
+            $t->string('kind', 10)->default('list')->comment('Which page of a module this view prints: list (home / ordinary pages), content (one record), archive, print.');
             $t->string('module_type', 60)->nullable()->comment('Module Registry key this view is made for; null = any module.');
             $t->boolean('is_preset')->default(false);
             $t->longText('html')->comment('Mustache markup; see the data convention in cms-next-requirements.md.');

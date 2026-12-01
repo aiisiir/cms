@@ -29,7 +29,10 @@ class DatabaseSeeder extends Seeder
             ModuleView::firstOrCreate(['site_id' => $site->id, 'name' => 'preset-'.$type->key], ['title' => $type->label.' (preset)', 'module_type' => $type->key, 'is_preset' => true, 'html' => $type->defaultViewHtml()]);
         }
 
-        ModuleView::firstOrCreate(['site_id' => $site->id, 'name' => 'preset-'.ModuleRegistry::RECORD_PAGE], ['title' => 'Content page (preset)', 'module_type' => ModuleRegistry::RECORD_PAGE, 'is_preset' => true, 'html' => ModuleRegistry::recordPageHtml()]);
+        // Built-in content / archive / print views of a module, to be duplicated and customised too.
+        foreach (['content', 'archive', 'print'] as $kind) {
+            ModuleView::firstOrCreate(['site_id' => $site->id, 'name' => 'preset-'.$kind], ['title' => ucfirst($kind).' (preset)', 'kind' => $kind, 'is_preset' => true, 'html' => ModuleRegistry::kindHtml($kind)]);
+        }
 
         $role = Role::firstOrCreate(['key' => Role::SUPER_ADMIN], ['name' => 'Super admin', 'is_system' => true]);
 

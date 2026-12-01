@@ -23,7 +23,7 @@ use Illuminate\Support\Arr;
  *          attachments{images[],files[],videos[],audios[],featured,has_*} (fields of a file: see attachments()), date{...} (only when the module shows dates),
  *          position (1-based), index (0-based), is_first, is_last, is_odd, is_even
  * flags    has_records, count
- * content page (ModuleData::forRecord): page, record (one item as above, with date), json
+ * content / print views (forRecord): module, page, record (one item as above, with date), json.  archive (archive): the list data + pagination
  * date     iso, gregorian, jalali, display (in the locale's calendar), year, month, day, month_name,
  *          jalali_year, jalali_month, jalali_day, jalali_month_name
  *
@@ -37,18 +37,69 @@ final class ModuleData
     /** @return array<string, mixed> */
     public static function build(Module $module, Page $page, string $calendar, ?\Closure $expand = null): array
     {
-        $records = self::records($module, $page);
+        return self::list($module, $page, $calendar, $expand, self::query($module, $page)->when($module->record_limit, fn ($q, $limit) => $q->limit($limit))->get());
+    }
+
+    /**
+     * Data of an archive view: the list data of ONE page of records plus `pagination`
+     * (current, last, total, per_page, is_lazy, has_prev, has_next, prev_url, next_url, pages[{n, url, is_current}]).
+     *
+     * @return array<string, mixed>
+     */
+    public static function archive(Module $module, Page $page, string $calendar, int $number, ?\Closure $expand = null): array
+    {
+        $query = self::query($module, $page);
+        $total = (clone $query)->count();
+        $perPage = max(1, $module->archive_per_page);
+        $last = self::archiveLastPage($module, $page);
+        $url = fn (int $n) => self::archiveUrl($module, $page).($n > 1 ? '?page='.$n : '');
+        $data = self::list($module, $page, $calendar, $expand, $query->forPage($number, $perPage)->get());
+        $data['pagination'] = [
+            'current' => $number, 'last' => $last, 'total' => $total, 'per_page' => $perPage, 'is_lazy' => $module->archive_mode === 'lazy',
+            'has_prev' => $number > 1, 'has_next' => $number < $last, 'prev_url' => $number > 1 ? $url($number - 1) : null, 'next_url' => $number < $last ? $url($number + 1) : null,
+            'pages' => array_map(fn (int $n) => ['n' => $n, 'url' => $url($n), 'is_current' => $n === $number], range(1, $last)),
+        ];
+        $data['json'] = json_encode(Arr::except($data, 'json'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+        return $data;
+    }
+
+    public static function archiveLastPage(Module $module, Page $page): int
+    {
+        return max(1, (int) ceil(self::query($module, $page)->count() / max(1, $module->archive_per_page)));
+    }
+
+    public static function archiveUrl(Module $module, Page $page): string
+    {
+        return '/'.$page->language.'/'.rawurlencode($page->slug).'/archive/'.$module->id;
+    }
+
+    /**
+     * Data of a content or print view: `module`, `page`, `record` (same fields as a list item, date always present) and `json`.
+     * $clean is applied to the page's and the record's content (a record page strips [{MODULE_x}]: modules are not allowed inside a record).
+     *
+     * @return array<string, mixed>
+     */
+    public static function forRecord(Module $module, Record $r, Page $page, string $calendar, \Closure $clean): array
+    {
+        $r->load(['keywords', 'categories', 'attachments']);
+        $tree = Category::query()->where('site_id', $page->site_id)->get()->keyBy('id');
+        $data = ['module' => self::moduleArray($module), 'page' => self::page($page, $clean), 'record' => self::record($r, 0, 1, true, $calendar, $page, $tree, $clean)];
+        $data['json'] = json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+        return $data;
+    }
+
+    /**
+     * @param  Collection<int, Record>  $records
+     * @return array<string, mixed>
+     */
+    private static function list(Module $module, Page $page, string $calendar, ?\Closure $expand, Collection $records): array
+    {
         $tree = Category::query()->where('site_id', $page->site_id)->get()->keyBy('id');
         $count = $records->count();
-
         $data = [
-            'module' => [
-                'id' => $module->id,
-                'title' => $module->title,
-                'show_title' => $module->show_title,
-                'icons' => array_values(array_filter($module->icons ?? [], fn ($i) => ($i['enabled'] ?? false) && ($i['icon'] ?? '') !== '')),
-                'settings' => $module->settings ?? [],
-            ],
+            'module' => self::moduleArray($module),
             'page' => self::page($page, $expand),
             'records' => $records->values()->map(fn (Record $r, int $i) => self::record($r, $i, $count, $module->show_date, $calendar, $page, $tree, $expand))->all(),
             'has_records' => $count > 0,
@@ -60,20 +111,16 @@ final class ModuleData
         return $data;
     }
 
-    /**
-     * Data of a content-page view: `page`, `record` (same fields as a list item, date always present) and `json`.
-     * $clean is applied to the page's and the record's content (the content page strips [{MODULE_x}]: modules are not allowed inside a record).
-     *
-     * @return array<string, mixed>
-     */
-    public static function forRecord(Record $r, Page $page, string $calendar, \Closure $clean): array
+    /** @return array<string, mixed> */
+    private static function moduleArray(Module $module): array
     {
-        $r->load(['keywords', 'categories', 'attachments']);
-        $tree = Category::query()->where('site_id', $page->site_id)->get()->keyBy('id');
-        $data = ['page' => self::page($page, $clean), 'record' => self::record($r, 0, 1, true, $calendar, $page, $tree, $clean)];
-        $data['json'] = json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-
-        return $data;
+        return [
+            'id' => $module->id,
+            'title' => $module->title,
+            'show_title' => $module->show_title,
+            'icons' => array_values(array_filter($module->icons ?? [], fn ($i) => ($i['enabled'] ?? false) && ($i['icon'] ?? '') !== '')),
+            'settings' => $module->settings ?? [],
+        ];
     }
 
     /** @return array<string, mixed> */
@@ -82,23 +129,17 @@ final class ModuleData
         return ['id' => $page->id, 'title' => $page->title, 'name' => $page->name, 'slug' => $page->slug, 'url' => '/'.$page->language.'/'.$page->slug, 'language' => $page->language, 'content' => $expand ? $expand($page->content) : $page->content];
     }
 
-    /** @return Collection<int, Record> published records of the module's collection in the page's language */
-    private static function records(Module $module, Page $page): Collection
+    /** Published records of the page's language in ANY of the module's categories (none chosen = none), in the module's order; not yet limited. */
+    public static function query(Module $module, Page $page): \Illuminate\Database\Eloquent\Builder
     {
-        if ($module->collection_id === null) {
-            return new Collection;
-        }
         [$column, $direction] = self::ORDERS[$module->settings['order'] ?? 'position'] ?? self::ORDERS['position'];
-
         $categoryIds = $module->categories()->pluck('categories.id')->all();
 
-        return Record::query()->forLanguage($page->language)->where('collection_id', $module->collection_id)
-            // Chosen categories are leaves; a record in ANY of them is shown. No choice = every record.
-            ->when($categoryIds !== [], fn ($q) => $q->whereHas('categories', fn ($c) => $c->whereIn('categories.id', $categoryIds)))
+        // whereIn on an empty list matches nothing, which is the rule for a module without categories.
+        return Record::query()->forLanguage($page->language)
+            ->whereHas('categories', fn ($c) => $c->whereIn('categories.id', $categoryIds))
             ->with(['keywords', 'categories', 'attachments'])
-            ->orderBy($column, $direction)->orderBy('id')
-            ->when($module->record_limit, fn ($q, $limit) => $q->limit($limit))
-            ->get();
+            ->orderBy($column, $direction)->orderBy('id');
     }
 
     /** @return array<string, mixed> */

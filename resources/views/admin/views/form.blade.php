@@ -2,7 +2,7 @@
     Create / edit a module view (super admin). A preset is shown read-only: duplicate it to change it.
 
     Called by : App\Http\Controllers\Admin\ViewAdminController::create()/edit()
-    Extends   : admin.layout.  Data: view, revisions, types, modules (for preview).
+    Extends   : admin.layout.  Data: view, revisions, types, kinds, modules (for preview).
     Posts to  : admin.views.store / .update / .destroy.  Includes: admin.partials.revisions.  Preview: admin.views.preview.
 --}}
 @extends('admin.layout')
@@ -16,6 +16,8 @@
   <fieldset @disabled($view->is_preset) class="adm-form">
     <label class="adm-field">عنوان<input name="title" value="{{ old('title', $view->title) }}" required maxlength="255">@error('title')<span class="adm-error">{{ $message }}</span>@enderror</label>
     <label class="adm-field">نام (انگلیسی)<input name="name" value="{{ old('name', $view->name) }}" required maxlength="100" dir="ltr">@error('name')<span class="adm-error">{{ $message }}</span>@enderror</label>
+    <label class="adm-field">نوع نما (list: چیدمان در صفحه‌ها؛ content: صفحهٔ محتوای یک رکورد؛ archive: آرشیو؛ print: چاپ یک رکورد)
+      <select name="kind" required>@foreach ($kinds as $k)<option value="{{ $k }}" @selected(old('kind', $view->kind ?? 'list') === $k)>{{ $k }}</option>@endforeach</select>@error('kind')<span class="adm-error">{{ $message }}</span>@enderror</label>
     <label class="adm-field">نوع ماژول
       <select name="module_type"><option value="">همه</option>@foreach ($types as $t)<option value="{{ $t }}" @selected(old('module_type', $view->module_type) === $t)>{{ $t }}</option>@endforeach</select></label>
     <label class="adm-field">Mustache<textarea name="html" class="adm-code" required>{{ old('html', $view->html) }}</textarea>@error('html')<span class="adm-error">{{ $message }}</span>@enderror</label>
@@ -29,6 +31,7 @@
 <form method="get" action="{{ route('admin.views.preview', $view) }}" target="_blank" class="adm-card adm-filter">
   <label class="adm-field">پیش‌نمایش نسخهٔ ذخیره‌شده با داده‌های ماژول
     <select name="module" required>@foreach ($modules as $m)<option value="{{ $m->id }}">#{{ $m->id }} {{ $m->title }} ({{ $m->type_key }})</option>@endforeach</select></label>
+  @if (in_array($view->kind, ['content', 'print'], true))<label class="adm-field">شناسهٔ رکورد (خالی = اولین رکورد ماژول)<input name="record" type="number" min="1" dir="ltr"></label>@endif
   <button type="submit" class="adm-btn">پیش‌نمایش</button>
 </form>
 @unless ($view->is_preset)

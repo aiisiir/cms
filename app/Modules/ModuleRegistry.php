@@ -12,25 +12,32 @@ use InvalidArgumentException;
  */
 final class ModuleRegistry
 {
-    /** View type of the content-page views (not a module type): they arrange ONE record on its own page (see ModuleRenderer::renderRecord). */
-    public const RECORD_PAGE = 'record_page';
+    /** What a view prints: a module in a page (list), one record (content, print) or all records paged (archive). */
+    public const VIEW_KINDS = ['list', 'content', 'archive', 'print'];
 
-    /** @return list<string> every value a view's module_type may have */
+    /** @return list<string> */
     public static function viewTypes(): array
     {
-        return [...array_keys(self::all()), self::RECORD_PAGE];
+        return array_keys(self::all());
     }
 
-    public static function recordPageHtml(): string
+    /** Built-in markup of a non-list kind (resources/module-views/{kind}.mustache); the list default belongs to the module type. */
+    public static function kindHtml(string $kind): string
     {
-        return (string) file_get_contents(resource_path('module-views/'.self::RECORD_PAGE.'.mustache'));
+        return (string) file_get_contents(resource_path("module-views/{$kind}.mustache"));
+    }
+
+    /** The script of lazy archives: loads the next page when the visitor reaches the end of the list. */
+    public static function lazyJs(): string
+    {
+        return (string) file_get_contents(resource_path('module-views/archive-lazy.js'));
     }
 
     /** @return array<string, ModuleType> keyed by type key */
     public static function all(): array
     {
         return [
-            // A list of records from a collection (news, links, FAQ, ...): title, summary, link, date.
+            // A list of records from the chosen categories (news, links, FAQ, ...): title, summary, link, date.
             'records' => new ModuleType('records', 'Record list', 'records'),
             // Contact channels (phone, fax, address, Telegram, ...): one record per channel; add a record to add a channel.
             // name = channel key, title = label, summary = the value, icon = its icon, url (link_mode external) = tel:/mailto:/https link.

@@ -7,7 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesSite;
 use Tests\TestCase;
 
-/** Panel: module form (type, collection, leaf-category filter, view), trash on delete. */
+/** Panel: module form (type, leaf categories, the four views, archive), trash on delete. */
 class ModuleAdminTest extends TestCase
 {
     use MakesSite, RefreshDatabase;
@@ -21,12 +21,11 @@ class ModuleAdminTest extends TestCase
 
     public function test_a_module_is_created_with_leaf_categories_and_its_type_cannot_change(): void
     {
-        $c = $this->collection();
         $root = Category::create(['title' => 'Root', 'name' => 'root']);
         $leaf = Category::create(['parent_id' => $root->id, 'title' => 'Leaf', 'name' => 'leaf']);
 
-        $this->post('/admin/modules', ['type_key' => 'records', 'title' => 'News', 'collection_id' => $c->id, 'categories' => [$root->id]])->assertSessionHasErrors('categories');
-        $this->post('/admin/modules', ['type_key' => 'records', 'title' => 'News', 'collection_id' => $c->id, 'categories' => [$leaf->id], 'record_limit' => 5, 'is_enabled' => 1])->assertRedirect();
+        $this->post('/admin/modules', ['type_key' => 'records', 'title' => 'News', 'categories' => [$root->id]])->assertSessionHasErrors('categories');
+        $this->post('/admin/modules', ['type_key' => 'records', 'title' => 'News', 'categories' => [$leaf->id], 'record_limit' => 5, 'is_enabled' => 1])->assertRedirect();
 
         $m = Module::firstOrFail();
         $this->assertSame([$leaf->id], $m->categories()->pluck('categories.id')->all());
@@ -44,11 +43,11 @@ class ModuleAdminTest extends TestCase
         $this->get('/admin/trash')->assertSee('Gone');
     }
 
-    public function test_a_module_may_use_a_leaf_category_whatever_collection_it_reads(): void
+    public function test_a_module_may_use_any_leaf_category(): void
     {
         $leaf = Category::create(['title' => 'News', 'name' => 'news']);
 
-        $this->post('/admin/modules', ['type_key' => 'records', 'collection_id' => $this->collection('links')->id, 'categories' => [$leaf->id]])->assertSessionHasNoErrors();
+        $this->post('/admin/modules', ['type_key' => 'records', 'categories' => [$leaf->id]])->assertSessionHasNoErrors();
         $this->assertSame([$leaf->id], Module::firstOrFail()->categories()->pluck('categories.id')->all());
     }
 
@@ -67,5 +66,27 @@ class ModuleAdminTest extends TestCase
         $this->assertSame([['icon' => 'fa-home', 'enabled' => true], ['icon' => '/img/x.svg', 'enabled' => false]], $m->icons);
         $this->get("/admin/modules/{$m->id}/edit")->assertSee('data-view-fields="'.$view->id.'"', false);
         $this->post('/admin/modules', ['type_key' => 'records', 'icons' => 'javascript:alert(1)'])->assertSessionHasErrors('icons');
+    }
+
+    public function test_each_view_slot_takes_only_a_view_of_its_kind_and_the_archive_settings_are_validated(): void
+    {
+        $leaf = Category::create(['title' => 'News', 'name' => 'news']);
+        $views = collect(['list', 'content', 'archive', 'print'])->mapWithKeys(fn ($k) => [$k => ModuleView::create(['title' => $k, 'name' => $k, 'kind' => $k, 'html' => 'x'])->id]);
+        $base = ['type_key' => 'records', 'categories' => [$leaf->id]];
+
+        $this->post('/admin/modules', $base + ['view_id' => $views['content']])->assertSessionHasErrors('view_id');
+        $this->post('/admin/modules', $base + ['archive_view_id' => $views['list']])->assertSessionHasErrors('archive_view_id');
+        $this->post('/admin/modules', $base + ['archive_per_page' => 101])->assertSessionHasErrors('archive_per_page');
+        $this->post('/admin/modules', $base + ['archive_mode' => 'infinite'])->assertSessionHasErrors('archive_mode');
+
+        $this->post('/admin/modules', $base + ['view_id' => $views['list'], 'content_view_id' => $views['content'], 'archive_view_id' => $views['archive'], 'print_view_id' => $views['print'], 'archive_enabled' => 1, 'archive_mode' => 'lazy', 'archive_per_page' => 12])->assertSessionHasNoErrors();
+        $m = Module::firstOrFail();
+        $this->assertSame([$views['content'], $views['archive'], $views['print'], true, 'lazy', 12], [$m->content_view_id, $m->archive_view_id, $m->print_view_id, $m->archive_enabled, $m->archive_mode, $m->archive_per_page]);
+
+        $this->get("/admin/modules/{$m->id}/edit")->assertOk()->assertSee('[{ARCHIVE}]', false);
+        foreach (['list', 'content', 'archive', 'print'] as $kind) {
+            $this->get("/admin/modules/{$m->id}/preview?kind={$kind}")->assertOk();
+        }
+        $this->get("/admin/modules/{$m->id}/preview?kind=nope")->assertNotFound();
     }
 }

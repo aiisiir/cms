@@ -4,17 +4,16 @@ namespace App\Http\Controllers\Admin;
 
 use App\Admin\{ListFilter, RevisionList};
 use App\Http\Controllers\Controller;
-use App\Models\{Locale, Module, ModuleView, Page, Site};
+use App\Models\{Module, ModuleView, Site};
 use App\Modules\ModuleRegistry;
-use App\Rendering\{ModuleRenderer, RenderContext};
-use App\Support\CspNonce;
+use App\Rendering\Preview;
 use Illuminate\Http\{RedirectResponse, Request, Response};
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\{Rule, ValidationException};
 use Illuminate\View\View;
 
 /**
- * Module views («نما»: Mustache + css + js). Super admin only (views.manage): this is code.
+ * Module views («نما»: Mustache + css + js; kinds list / content / archive / print). Super admin only (views.manage): this is code.
  * Presets ship with the CMS: they can be duplicated but not edited or deleted.
  * List/search (also over the markup), create, edit with history, duplicate, delete, preview with a chosen module.
  * Renders: resources/views/admin/views/{index,form}.blade.php.
@@ -23,9 +22,9 @@ class ViewAdminController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = ListFilter::apply(ModuleView::query(), $request, ['title', 'name', 'html', 'css', 'js'], ['module_type' => ModuleRegistry::viewTypes()], ['id', 'title', 'name']);
+        $query = ListFilter::apply(ModuleView::query(), $request, ['title', 'name', 'html', 'css', 'js'], ['kind' => ModuleRegistry::VIEW_KINDS, 'module_type' => ModuleRegistry::viewTypes()], ['id', 'title', 'name']);
 
-        return view('admin.views.index', ['views' => $query->paginate(30)->withQueryString(), 'types' => ModuleRegistry::viewTypes()]);
+        return view('admin.views.index', ['views' => $query->paginate(30)->withQueryString(), 'types' => ModuleRegistry::viewTypes(), 'kinds' => ModuleRegistry::VIEW_KINDS]);
     }
 
     public function create(): View
@@ -63,7 +62,7 @@ class ViewAdminController extends Controller
         if ($view->is_preset) {
             return back()->withErrors(['delete' => 'نمای آماده حذف نمی‌شود.']);
         }
-        $modules = Module::withTrashed()->where('view_id', $view->id)->get();
+        $modules = Module::withTrashed()->where(fn ($q) => $q->where('view_id', $view->id)->orWhere('content_view_id', $view->id)->orWhere('archive_view_id', $view->id)->orWhere('print_view_id', $view->id))->get();
         if ($modules->isNotEmpty()) {
             return back()->withErrors(['delete' => 'حذف نمی‌شود، چون این ماژول‌ها از آن استفاده می‌کنند: '.$modules->map(fn ($m) => ($m->title ?: '#'.$m->id).($m->trashed() ? ' (در زباله‌دان)' : ''))->implode('، ').'.']);
         }
@@ -79,22 +78,13 @@ class ViewAdminController extends Controller
         return back()->with('status', "نسخهٔ {$version} بازگردانده شد.");
     }
 
-    /** The saved view printing a chosen module's data (?module=id), inside a bare document; saves nothing. */
-    public function preview(Request $request, ModuleView $view, ModuleRenderer $renderer, CspNonce $nonce): Response
+    /** The saved view printing a chosen module's data (?module=id, and ?record=id for a content/print view), inside a bare document; saves nothing. */
+    public function preview(Request $request, ModuleView $view, Preview $preview): Response
     {
         $module = Module::query()->findOrFail($request->query('module'));
-        $module->setRelation('view', $view);
-        $language = Site::query()->whereKey(Site::defaultId())->value('default_language');
-        $page = new Page(['site_id' => Site::defaultId(), 'language' => $language, 'name' => 'preview', 'slug' => 'preview']);
-        $context = new RenderContext;
-        $body = $renderer->render($module, $page, Locale::query()->where(['site_id' => Site::defaultId(), 'code' => $language])->value('calendar') ?? 'gregorian', $context);
+        $module->setRelation(['list' => 'view', 'content' => 'contentView', 'archive' => 'archiveView', 'print' => 'printView'][$view->kind], $view);
 
-        return response()->view('site.document', [
-            'lang' => $language, 'dir' => 'ltr', 'title' => $view->title, 'document' => null,
-            'headHtml' => '<style nonce="'.$nonce->value.'">'.implode("\n", $context->css).'</style>', 'endHtml' => '<script nonce="'.$nonce->value.'">'.implode("\n", $context->js).'</script>',
-            'body' => $body ?? '<p>نما خطا داد؛ کد خطا در «خطاها» ثبت شد: '.e(collect($context->errors)->pluck('code')->implode(', ')).'</p>',
-            'nonce' => $nonce->value, 'errors' => $context->errors,
-        ]);
+        return response()->view('site.document', $preview->module($module, $view->kind, $request->integer('record') ?: null, $request->integer('page', 1)));
     }
 
     private function form(ModuleView $view): View
@@ -103,6 +93,7 @@ class ViewAdminController extends Controller
             'view' => $view,
             'revisions' => $view->exists ? RevisionList::for($view) : [],
             'types' => ModuleRegistry::viewTypes(),
+            'kinds' => ModuleRegistry::VIEW_KINDS,
             'modules' => Module::query()->orderBy('id')->get(['id', 'title', 'type_key']),
         ]);
     }
@@ -112,6 +103,7 @@ class ViewAdminController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9][a-z0-9_-]*$/', Rule::unique('views', 'name')->where('site_id', Site::defaultId())->ignore($view->id)],
+            'kind' => ['required', Rule::in(ModuleRegistry::VIEW_KINDS)],
             'module_type' => ['nullable', Rule::in(ModuleRegistry::viewTypes())],
             'html' => ['required', 'string'],
             'css' => ['nullable', 'string'],

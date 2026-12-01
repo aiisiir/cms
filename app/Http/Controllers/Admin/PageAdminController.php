@@ -52,6 +52,12 @@ class PageAdminController extends Controller
         return $this->form($page);
     }
 
+    /** The page as visitors would see it, whatever its status (an editor checks a draft before publishing); saves nothing. */
+    public function preview(Page $page, \App\Rendering\PageRenderer $renderer): \Illuminate\Http\Response
+    {
+        return response()->view('site.document', $renderer->render($page->load('template')));
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $page = $this->save($request, new Page);

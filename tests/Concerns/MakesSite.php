@@ -2,7 +2,7 @@
 
 namespace Tests\Concerns;
 
-use App\Models\{Collection, Locale, Module, ModulePlacement, Page, Role, Site, Template, User};
+use App\Models\{Category, Locale, Module, ModulePlacement, Page, Record, Role, Site, Template, User};
 
 trait MakesSite
 {
@@ -20,9 +20,16 @@ trait MakesSite
         return Page::create(['title' => $slug, 'name' => $slug, 'slug' => $slug, ...$attrs]);
     }
 
-    protected function collection(string $name = 'news'): Collection
+    /** A leaf category: where records are put and what modules read. The same name gives the same category. */
+    protected function category(string $name = 'news'): Category
     {
-        return Collection::create(['type_key' => 'text', 'title' => $name, 'name' => $name]);
+        return Category::firstOrCreate(['name' => $name], ['title' => $name]);
+    }
+
+    /** A record placed in the category with this id. */
+    protected function makeRecord(int $categoryId, array $attrs = []): Record
+    {
+        return tap(Record::create($attrs), fn (Record $r) => $r->syncCategories([$categoryId]));
     }
 
     protected function user(string $roleKey, bool $active = true): User
@@ -37,9 +44,12 @@ trait MakesSite
         return Template::create(['title' => $name, 'name' => $name, 'html' => $html]);
     }
 
+    /** A module; the attribute `category` (an id) sets the category it reads. */
     protected function module(string $title = 'Block', array $attrs = []): Module
     {
-        return Module::create(['type_key' => 'records', 'title' => $title, ...$attrs]);
+        $category = \Illuminate\Support\Arr::pull($attrs, 'category');
+
+        return tap(Module::create(['type_key' => 'records', 'title' => $title, ...$attrs]), fn (Module $m) => $category && $m->syncCategories([$category]));
     }
 
     protected function place(Page $page, Module $module, string $part, int $position = 0): ModulePlacement

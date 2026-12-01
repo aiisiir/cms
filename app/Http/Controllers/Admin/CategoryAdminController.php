@@ -10,7 +10,7 @@ use Illuminate\Validation\{Rule, ValidationException};
 use Illuminate\View\View;
 
 /**
- * Categories: the site's one tree. Only leaves can be given to content or chosen by a module; any collection and any
+ * Categories: the site's one tree. Only leaves can be given to content or chosen by a module; any record and any
  * module may use any leaf. A category in use (content or module filters) cannot be deleted.
  * Permission categories.manage.  Renders: resources/views/admin/categories/{index,form}.blade.php.
  */

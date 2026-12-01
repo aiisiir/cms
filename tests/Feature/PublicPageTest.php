@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{Module, ModuleView, Page, Record};
+use App\Models\{Category, Module, ModuleView, Page, Record};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MakesSite;
 use Tests\TestCase;
@@ -19,8 +19,8 @@ class PublicPageTest extends TestCase
 
     private function news(string $title = 'Hello <b>world</b>'): int
     {
-        $c = $this->collection('news-'.uniqid())->id;
-        Record::create(['collection_id' => $c, 'name' => 'n', 'title' => $title, 'summary' => 'Sum', 'status' => 'published', 'url' => 'https://example.org/about', 'link_mode' => 'external']);
+        $c = $this->category('news-'.uniqid())->id;
+        $this->makeRecord($c, ['name' => 'n', 'title' => $title, 'summary' => 'Sum', 'status' => 'published', 'url' => 'https://example.org/about', 'link_mode' => 'external']);
 
         return $c;
     }
@@ -29,7 +29,7 @@ class PublicPageTest extends TestCase
     {
         $this->site();
         $page = $this->published('home', ['template_id' => $this->template('<main>[{PART_hero}]</main><i>[{PART_side}]</i>')->id]);
-        $this->place($page, $this->module('Latest', ['collection_id' => $this->news()]), 'hero');
+        $this->place($page, $this->module('Latest', ['category' => $this->news()]), 'hero');
 
         $res = $this->get('/fa/home');
 
@@ -69,8 +69,8 @@ class PublicPageTest extends TestCase
         $this->site();
         $t = $this->template('[{PART_a}]')->id;
         $page = $this->published('home', ['template_id' => $t]);
-        $this->place($page, $this->module('Gone part', ['collection_id' => $this->news('X1')]), 'removed');
-        $this->place($page, $this->module('Disabled', ['collection_id' => $this->news('X2'), 'is_enabled' => false]), 'a');
+        $this->place($page, $this->module('Gone part', ['category' => $this->news('X1')]), 'removed');
+        $this->place($page, $this->module('Disabled', ['category' => $this->news('X2'), 'is_enabled' => false]), 'a');
 
         $this->get('/fa/home')->assertOk()->assertDontSee('Gone part')->assertDontSee('Disabled');
 
@@ -194,11 +194,11 @@ class PublicPageTest extends TestCase
     {
         $this->site();
         $c = $this->news('One');
-        Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'Two', 'status' => 'published', 'position' => 1]);
+        $this->makeRecord($c, ['name' => 'n', 'title' => 'Two', 'status' => 'published', 'position' => 1]);
         $view = ModuleView::create(['title' => 'Custom', 'name' => 'custom', 'module_type' => 'records', 'css' => '.x{color:red}', 'js' => 'console.log(1)', 'html' => '{{#records}}<i class="{{#is_first}}first{{/is_first}}{{#is_odd}} odd{{/is_odd}}">{{position}}:{{record_title}}{{#date}}|{{jalali}}{{/date}}</i>{{/records}}{{^has_records}}EMPTY{{/has_records}}<script type="application/json" id="d">{{{json}}}</script>']);
         $page = $this->published('home', ['template_id' => $this->template('[{PART_a}]')->id]);
-        $this->place($page, $this->module('M', ['collection_id' => $c, 'view_id' => $view->id, 'show_date' => true]), 'a');
-        $this->place($page, $this->module('M2', ['collection_id' => $c, 'view_id' => $view->id]), 'a', 1);
+        $this->place($page, $this->module('M', ['category' => $c, 'view_id' => $view->id, 'show_date' => true]), 'a');
+        $this->place($page, $this->module('M2', ['category' => $c, 'view_id' => $view->id]), 'a', 1);
 
         $res = $this->get('/fa/home')->assertOk();
         $res->assertSee('<i class="first odd">1:One|', false)->assertSee('<i class="">2:Two</i>', false)->assertDontSee('EMPTY');
@@ -213,7 +213,7 @@ class PublicPageTest extends TestCase
         $bad = ModuleView::create(['title' => 'Bad', 'name' => 'bad', 'html' => '{{#records}}unclosed {{> missing}}']);
         $page = $this->published('home', ['template_id' => $this->template('<p>[{PART_a}]</p><p>[{PART_b}]</p>')->id]);
         $this->place($page, $this->module('Broken', ['view_id' => $bad->id]), 'a');
-        $this->place($page, $this->module('Fine', ['collection_id' => $this->news('Still here')]), 'b');
+        $this->place($page, $this->module('Fine', ['category' => $this->news('Still here')]), 'b');
 
         $this->get('/fa/home')->assertOk()->assertSee('Still here')->assertDontSee('unclosed');
     }
@@ -221,10 +221,10 @@ class PublicPageTest extends TestCase
     public function test_the_richtext_module_prints_sanitised_content_unescaped(): void
     {
         $this->site();
-        $c = $this->collection('about')->id;
-        Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'About', 'status' => 'published', 'content' => '<p>Hi <strong>there</strong></p><script>alert(1)</script>']);
+        $c = $this->category('about')->id;
+        $this->makeRecord($c, ['name' => 'n', 'title' => 'About', 'status' => 'published', 'content' => '<p>Hi <strong>there</strong></p><script>alert(1)</script>']);
         $page = $this->published('home', ['template_id' => $this->template('[{PART_a}]')->id]);
-        $this->place($page, Module::create(['type_key' => 'richtext', 'title' => 'T', 'collection_id' => $c]), 'a');
+        $this->place($page, $this->module('T', ['type_key' => 'richtext', 'category' => $c]), 'a');
 
         $this->get('/fa/home')->assertOk()->assertSee('<p>Hi <strong>there</strong></p>', false)->assertDontSee('alert(1)');
     }
@@ -252,17 +252,18 @@ class PublicPageTest extends TestCase
         $this->get('/assets/'.str_repeat('a', 32).'.php')->assertNotFound();
     }
 
-    private function contentPage(array $record = [], ?array $detailView = null): array
+    /** @return array{0: Page, 1: Category, 2: Record, 3: Module} a page "news" whose module "List" reads the category news; the record "opening" is in it */
+    private function contentPage(array $record = []): array
     {
         $this->site();
-        $c = $this->collection('news');
-        $detailView && $c->update(['detail_view_id' => ModuleView::create($detailView)->id]);
-        $page = $this->published('news', ['template_id' => $this->template('<nav>[{PART_top}]</nav><main>[{RECORD}]</main><footer>[{PART_bottom}]</footer>')->id]);
-        $this->place($page, $this->module('List', ['collection_id' => $c->id]), 'top');
-        $this->place($page, $this->module('Other', ['collection_id' => $c->id]), 'bottom');
-        $r = Record::create($record + ['collection_id' => $c->id, 'language' => 'fa', 'name' => 'opening', 'title' => 'Opening', 'slug' => 'opening', 'status' => 'published', 'content' => '<p>Body</p>[{MODULE_999}]']);
+        $c = $this->category('news');
+        $page = $this->published('news', ['template_id' => $this->template('<nav>[{PART_top}]</nav><main>[{RECORD}][{ARCHIVE}]</main><footer>[{PART_bottom}]</footer>')->id]);
+        $list = $this->module('List', ['category' => $c->id, 'archive_enabled' => true, 'archive_per_page' => 2]);
+        $this->place($page, $list, 'top');
+        $this->place($page, $this->module('Other', ['category' => $c->id]), 'bottom');
+        $r = $this->makeRecord($c->id, $record + ['language' => 'fa', 'name' => 'opening', 'title' => 'Opening', 'slug' => 'opening', 'status' => 'published', 'content' => '<p>Body</p>[{MODULE_999}]']);
 
-        return [$page, $c, $r];
+        return [$page, $c, $r, $list];
     }
 
     public function test_a_content_page_prints_the_record_where_the_template_says_and_nowhere_else(): void
@@ -280,25 +281,68 @@ class PublicPageTest extends TestCase
         $this->get('/fa/news')->assertOk()->assertDontSee('cms-record-page');
     }
 
-    public function test_a_collections_own_content_view_arranges_the_record(): void
+    public function test_the_modules_own_content_and_print_views_arrange_the_record(): void
     {
-        $this->contentPage([], ['title' => 'D', 'name' => 'd', 'module_type' => 'record_page', 'html' => '<section>{{record.record_name}}|{{record.date.jalali}}|{{page.slug}}</section>', 'css' => '.d{x:1}']);
+        [, , $r, $list] = $this->contentPage();
+        $content = ModuleView::create(['title' => 'D', 'name' => 'd', 'kind' => 'content', 'html' => '<section>{{record.record_name}}|{{record.date.jalali}}|{{page.slug}}|{{module.id}}</section>', 'css' => '.d{x:1}']);
+        $print = ModuleView::create(['title' => 'P', 'name' => 'p', 'kind' => 'print', 'html' => '<aside>{{record.record_title}}</aside>']);
+        $list->update(['content_view_id' => $content->id, 'print_view_id' => $print->id]);
 
         $html = $this->get('/fa/news/opening')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('~<section>opening\|\d{4}/\d\d/\d\d\|news</section>~', $html);
+        $this->assertMatchesRegularExpression('~<section>opening\|\d{4}/\d\d/\d\d\|news\|'.$list->id.'</section>~', $html);
         $this->assertSame('.d{x:1}', $this->bundle($html, 'css'));
+
+        $printed = $this->get('/fa/news/opening/print')->assertOk()->getContent();
+        $this->assertStringContainsString('<aside>Opening</aside>', $printed);
+        $this->assertStringContainsString('<meta name="robots" content="noindex">', $printed);
+        $this->assertStringNotContainsString('<nav>', $printed, 'the print page has no template around it');
     }
 
-    public function test_only_published_detail_records_of_a_collection_on_that_page_have_a_content_page(): void
+    public function test_only_published_detail_records_of_a_category_a_module_of_that_page_reads_have_a_content_page(): void
     {
         [$page, $c] = $this->contentPage();
-        Record::create(['collection_id' => $c->id, 'language' => 'fa', 'name' => 'd', 'slug' => 'draft', 'status' => 'draft']);
-        Record::create(['collection_id' => $c->id, 'language' => 'fa', 'name' => 'e', 'slug' => 'ext', 'status' => 'published', 'link_mode' => 'external', 'url' => 'https://x.test']);
-        Record::create(['collection_id' => $this->collection('other')->id, 'language' => 'fa', 'name' => 'o', 'slug' => 'foreign', 'status' => 'published']);
+        $this->makeRecord($c->id, ['language' => 'fa', 'name' => 'd', 'slug' => 'draft', 'status' => 'draft']);
+        $this->makeRecord($c->id, ['language' => 'fa', 'name' => 'e', 'slug' => 'ext', 'status' => 'published', 'link_mode' => 'external', 'url' => 'https://x.test']);
+        $this->makeRecord($this->category('other')->id, ['language' => 'fa', 'name' => 'o', 'slug' => 'foreign', 'status' => 'published']);
         $this->published('empty', ['template_id' => $page->template_id]);
 
-        foreach (['/fa/news/draft', '/fa/news/ext', '/fa/news/foreign', '/fa/news/missing', '/fa/empty/opening', '/en/news/opening', '/fa/nothing/opening'] as $url) {
+        foreach (['/fa/news/draft', '/fa/news/ext', '/fa/news/foreign', '/fa/news/missing', '/fa/empty/opening', '/en/news/opening', '/fa/nothing/opening', '/fa/news/draft/print', '/fa/news/foreign/print'] as $url) {
             $this->get($url)->assertNotFound();
         }
+    }
+
+    public function test_the_archive_pages_the_records_and_answers_404_outside_the_range_or_when_off(): void
+    {
+        [, $c, , $list] = $this->contentPage();
+        foreach (['R2', 'R3', 'R4', 'R5'] as $i => $t) {
+            $this->makeRecord($c->id, ['language' => 'fa', 'name' => $t, 'title' => $t, 'status' => 'published', 'position' => $i + 1]);
+        }
+        $url = "/fa/news/archive/{$list->id}";
+
+        $first = $this->get($url)->assertOk()->getContent();
+        $this->assertStringContainsString('data-archive-list', $first);
+        $this->assertStringContainsString('Opening', $first);
+        $this->assertStringContainsString('R2', $first);
+        $this->assertStringNotContainsString('R3', $first, '2 records per page');
+        $this->assertStringContainsString('href="'.$url.'?page=2"', $first);
+        $this->get($url.'?page=3')->assertOk()->assertSee('R5')->assertDontSee('R3');
+        foreach (['?page=4', '?page=0', '?page=x'] as $bad) {
+            $this->get($url.$bad)->assertNotFound();
+        }
+
+        $other = \App\Models\Module::where('title', 'Other')->firstOrFail();
+        $this->get("/fa/news/archive/{$other->id}")->assertNotFound();
+        $this->get('/fa/empty/archive/'.$list->id)->assertNotFound();
+    }
+
+    public function test_a_lazy_archive_adds_the_script_and_a_custom_archive_view_gets_the_pagination(): void
+    {
+        [, , , $list] = $this->contentPage();
+        $view = ModuleView::create(['title' => 'A', 'name' => 'a', 'kind' => 'archive', 'html' => '{{pagination.current}}/{{pagination.last}}/{{pagination.per_page}}/{{#pagination.is_lazy}}lazy{{/pagination.is_lazy}}']);
+        $list->update(['archive_mode' => 'lazy', 'archive_view_id' => $view->id]);
+
+        $html = $this->get("/fa/news/archive/{$list->id}")->assertOk()->getContent();
+        $this->assertStringContainsString('1/1/2/lazy', $html);
+        $this->assertStringContainsString('IntersectionObserver', $this->bundle($html, 'js'));
     }
 }

@@ -16,15 +16,15 @@ class EmbeddingTest extends TestCase
     /** A richtext module whose single record holds $html. */
     private function text(string $title, string $html = ''): Module
     {
-        $c = $this->collection('c'.uniqid());
-        Record::create(['collection_id' => $c->id, 'name' => $title, 'status' => 'published', 'content' => $html]);
+        $c = $this->category('c'.uniqid());
+        $this->makeRecord($c->id, ['name' => $title, 'status' => 'published', 'content' => $html]);
 
-        return Module::create(['type_key' => 'richtext', 'title' => $title, 'collection_id' => $c->id, 'show_title' => false]);
+        return $this->module($title, ['type_key' => 'richtext', 'category' => $c->id, 'show_title' => false]);
     }
 
     private function setText(Module $m, string $html): void
     {
-        Record::where('collection_id', $m->collection_id)->update(['content' => $html]);
+        Record::query()->whereHas('categories', fn ($q) => $q->whereIn('categories.id', $m->categories()->pluck('categories.id')))->update(['content' => $html]);
     }
 
     private function render(Module $module): array

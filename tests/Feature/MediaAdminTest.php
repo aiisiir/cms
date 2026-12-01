@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{Collection, MediaAsset, Module, Record, Role, User};
+use App\Models\{MediaAsset, Module, Record, Role, User};
 use App\Services\MediaStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\MakesSite;
 use Tests\TestCase;
 
-/** Panel: media library, record attachments, collection edit/delete, revision history. */
+/** Panel: media library, record attachments, revision history. */
 class MediaAdminTest extends TestCase
 {
     use MakesSite, RefreshDatabase;
@@ -53,7 +53,7 @@ class MediaAdminTest extends TestCase
     public function test_a_used_file_is_refused_unless_deleted_everywhere_on_purpose(): void
     {
         $a = MediaStore::store(UploadedFile::fake()->image('a.png', 10, 10));
-        $r = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n', 'title' => 'Uses it']);
+        $r = $this->makeRecord($this->category()->id, ['name' => 'n', 'title' => 'Uses it']);
         $r->syncAttachments([$a->id]);
 
         $this->delete("/admin/media/{$a->id}")->assertSessionHasErrors('delete');
@@ -75,7 +75,7 @@ class MediaAdminTest extends TestCase
     public function test_a_file_linked_inside_written_text_cannot_be_deleted_even_everywhere(): void
     {
         $a = MediaStore::store(UploadedFile::fake()->image('a.png', 10, 10));
-        $r = Record::create(['collection_id' => $this->collection()->id, 'name' => 'n', 'title' => 'Has text', 'content' => '<p><img src="/media/'.$a->id.'/a.png" alt=""></p>']);
+        $r = $this->makeRecord($this->category()->id, ['name' => 'n', 'title' => 'Has text', 'content' => '<p><img src="/media/'.$a->id.'/a.png" alt=""></p>']);
         $r->syncAttachments([$a->id]);
 
         $this->get("/admin/media/{$a->id}/edit")->assertSee('Has text');
@@ -88,10 +88,10 @@ class MediaAdminTest extends TestCase
     {
         $a = MediaStore::store(UploadedFile::fake()->image('a.png', 10, 10));
         $b = MediaStore::store(UploadedFile::fake()->image('b.png', 10, 10));
-        $c = $this->collection('news');
+        $c = $this->category('news');
         $base = ['name' => 'R', 'language' => 'fa', 'status' => 'draft', 'link_mode' => 'detail'];
 
-        $this->post("/admin/collections/{$c->id}/records", $base + ['attachments' => [$a->id, $b->id], 'featured_id' => $b->id])->assertSessionHasNoErrors();
+        $this->post('/admin/records', $base + ['attachments' => [$a->id, $b->id], 'featured_id' => $b->id])->assertSessionHasNoErrors();
         $r = Record::firstOrFail();
         $this->assertSame($b->id, (int) $r->attachments()->wherePivot('is_featured', true)->value('media_assets.id'));
 
@@ -101,8 +101,8 @@ class MediaAdminTest extends TestCase
 
     public function test_revisions_are_append_only_and_a_restore_adds_a_noted_version_from_the_panel(): void
     {
-        $c = $this->collection('news');
-        $r = Record::create(['collection_id' => $c->id, 'name' => 'v1', 'title' => 'One', 'status' => 'published']);
+        $c = $this->category('news');
+        $r = $this->makeRecord($c->id, ['name' => 'v1', 'title' => 'One', 'status' => 'published']);
         $r->update(['title' => 'Two']);
 
         $this->post("/admin/records/{$r->id}/revisions/1/restore")->assertRedirect();
@@ -115,7 +115,7 @@ class MediaAdminTest extends TestCase
 
     public function test_a_revision_cannot_be_deleted_one_by_one(): void
     {
-        $r = Record::create(['collection_id' => $this->collection()->id, 'name' => 'x']);
+        $r = $this->makeRecord($this->category()->id, ['name' => 'x']);
 
         $this->expectException(\LogicException::class);
         $r->revisions()->first()->delete();
@@ -123,10 +123,10 @@ class MediaAdminTest extends TestCase
 
     public function test_restoring_a_version_whose_slug_is_taken_opens_the_form_filled_with_it_and_asks_for_a_new_slug(): void
     {
-        $c = $this->collection()->id;
-        $r = Record::create(['collection_id' => $c, 'name' => 'n', 'title' => 'Old title', 'slug' => 'old-slug']);
+        $c = $this->category()->id;
+        $r = $this->makeRecord($c, ['name' => 'n', 'title' => 'Old title', 'slug' => 'old-slug']);
         $r->update(['title' => 'New title', 'slug' => 'new-slug']);
-        Record::create(['collection_id' => $c, 'name' => 'other', 'slug' => 'old-slug']);
+        $this->makeRecord($c, ['name' => 'other', 'slug' => 'old-slug']);
 
         $this->post("/admin/records/{$r->id}/revisions/1/restore")
             ->assertRedirect("/admin/records/{$r->id}/edit")
@@ -137,11 +137,11 @@ class MediaAdminTest extends TestCase
 
     public function test_lists_are_searched_filtered_and_sorted_with_wildcards_treated_as_text(): void
     {
-        $c = $this->collection()->id;
-        Record::create(['collection_id' => $c, 'name' => 'alpha', 'title' => '100% door']);
-        Record::create(['collection_id' => $c, 'name' => 'beta', 'title' => 'window', 'status' => 'published']);
+        $c = $this->category()->id;
+        $this->makeRecord($c, ['name' => 'alpha', 'title' => '100% door']);
+        $this->makeRecord($c, ['name' => 'beta', 'title' => 'window', 'status' => 'published']);
 
-        $url = "/admin/collections/{$c}/records";
+        $url = '/admin/records';
         $this->get($url.'?q=100%25')->assertSee('100% door')->assertDontSee('window');
         $this->get($url.'?q=%25')->assertSee('100% door')->assertDontSee('window');
         $this->get($url.'?status=published')->assertSee('window')->assertDontSee('100% door');
@@ -161,22 +161,5 @@ class MediaAdminTest extends TestCase
 
         $this->getJson('/admin/media/picker?kind=image')->assertOk()->assertJsonCount(1)->assertJsonPath('0.url', $img->controllerUrl())->assertJsonPath('0.kind', 'image');
         $this->getJson('/admin/media/picker')->assertJsonCount(2);
-    }
-
-    public function test_collections_are_renamed_freely_but_deleted_only_when_nothing_uses_them(): void
-    {
-        $c = $this->collection('news');
-        $this->put("/admin/collections/{$c->id}", ['title' => 'Renamed', 'name' => 'renamed', 'type_key' => 'news'])->assertSessionHasNoErrors();
-        Record::create(['collection_id' => $c->id, 'name' => 'x']);
-
-        $this->delete("/admin/collections/{$c->id}")->assertSessionHasErrors('delete');
-
-        Record::withTrashed()->get()->each->forceDelete();
-        Module::create(['type_key' => 'records', 'title' => 'm', 'collection_id' => $c->id]);
-        $this->delete("/admin/collections/{$c->id}")->assertSessionHasErrors('delete');
-
-        Module::withTrashed()->get()->each->forceDelete();
-        $this->delete("/admin/collections/{$c->id}")->assertRedirect('/admin/collections');
-        $this->assertNull(Collection::find($c->id));
     }
 }

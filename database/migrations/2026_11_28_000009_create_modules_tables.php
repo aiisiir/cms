@@ -17,7 +17,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('modules', function (Blueprint $t) {
-            $t->comment('Content blocks: a Module Registry type + a record source + a view + settings.');
+            $t->comment('Content blocks: a Module Registry type + a category source + views + settings.');
             $t->id();
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
             $t->string('type_key', 60)->comment('Module Registry key (defined in code).');
@@ -27,10 +27,15 @@ return new class extends Migration
             $t->boolean('is_enabled')->default(true);
             $t->boolean('show_date')->default(false)->comment('Off: records get no date object, so {{#date}} prints nothing.');
             $t->unsignedInteger('record_limit')->nullable()->comment('Null = all matching records.');
-            // The source of the records. RESTRICT: a collection used by a module cannot vanish under it.
-            $t->foreignId('collection_id')->nullable()->constrained()->restrictOnDelete();
-            // A deleted view makes the module fall back to its type's default view.
-            $t->foreignId('view_id')->nullable()->constrained('views')->nullOnDelete();
+            // The records of a module come from its categories (module_categories). A deleted view makes the module
+            // fall back to the built-in view of that kind.
+            $t->foreignId('view_id')->nullable()->constrained('views')->nullOnDelete()->comment('List view: how the records look wherever the module is placed (home, any ordinary page).');
+            $t->foreignId('content_view_id')->nullable()->constrained('views')->nullOnDelete()->comment('Content view: one record on its own page, /{lang}/{page}/{record}.');
+            $t->foreignId('archive_view_id')->nullable()->constrained('views')->nullOnDelete()->comment('Archive view: all records, paged or lazy, /{lang}/{page}/archive/{module}.');
+            $t->foreignId('print_view_id')->nullable()->constrained('views')->nullOnDelete()->comment('Print view: one record for printing, /{lang}/{page}/{record}/print.');
+            $t->boolean('archive_enabled')->default(false)->comment('Off: the archive URL answers 404.');
+            $t->enum('archive_mode', ['paged', 'lazy'])->default('paged')->comment('paged = numbered pages (?page=2); lazy = the next page loads as the visitor scrolls (falls back to paged without JS).');
+            $t->unsignedSmallInteger('archive_per_page')->default(20)->comment('Records per archive page.');
             $t->json('settings')->nullable();
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
@@ -39,7 +44,7 @@ return new class extends Migration
         });
 
         Schema::create('module_categories', function (Blueprint $t) {
-            $t->comment('Categories a module filters its records by (leaf categories only; none = all records).');
+            $t->comment('Categories a module filters its records by (leaf categories only; none chosen = the module shows no records).');
             $t->foreignId('module_id')->constrained()->cascadeOnDelete();
             $t->foreignId('category_id')->constrained()->cascadeOnDelete();
             $t->primary(['module_id', 'category_id']);

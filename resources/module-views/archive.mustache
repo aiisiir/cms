@@ -1,0 +1,23 @@
+{{! Default archive view: every record of the module, paged or lazy, printed where the template has [{ARCHIVE}].
+    Data (App\Rendering\ModuleData::archive): the list data (module, page, records ...) plus `pagination`:
+    current, last, total, per_page, is_lazy, has_prev, has_next, prev_url, next_url, pages[{n,url,is_current}].
+    For lazy mode keep the two data attributes: data-archive-list on the element that holds the items and
+    data-archive-next on the link to the next page; the script appends the next page's items by itself.
+    NOTE: a comment ends at the first closing double brace. }}
+<section class="cms-module cms-archive" id="module-{{module.id}}">
+  {{#module.show_title}}<h1 class="cms-module-title">{{module.title}}</h1>{{/module.show_title}}
+  <ul class="cms-record-list" data-archive-list>
+    {{#records}}
+    <li class="cms-record">
+      <a href="{{link}}"{{#link_is_external}} target="_blank" rel="noopener noreferrer"{{/link_is_external}}>{{#record_title}}{{record_title}}{{/record_title}}{{^record_title}}{{record_name}}{{/record_title}}</a>
+      {{#date}}<time datetime="{{iso}}">{{display}}</time>{{/date}}
+      {{#summary}}<p>{{summary}}</p>{{/summary}}
+    </li>
+    {{/records}}
+  </ul>
+  <nav class="cms-pagination" aria-label="pagination">
+    {{#pagination.has_prev}}<a rel="prev" href="{{pagination.prev_url}}">&lsaquo;</a>{{/pagination.has_prev}}
+    {{#pagination.pages}}{{#is_current}}<span aria-current="page">{{n}}</span>{{/is_current}}{{^is_current}}<a href="{{url}}">{{n}}</a>{{/is_current}} {{/pagination.pages}}
+    {{#pagination.has_next}}<a rel="next" data-archive-next href="{{pagination.next_url}}">&rsaquo;</a>{{/pagination.has_next}}
+  </nav>
+</section>

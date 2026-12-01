@@ -18,7 +18,7 @@ class ModuleView extends Model
 
     protected $table = 'views';
 
-    protected $fillable = ['site_id', 'title', 'name', 'module_type', 'is_preset', 'html', 'css', 'js', 'settings_schema', 'created_by', 'updated_by'];
+    protected $fillable = ['site_id', 'title', 'name', 'kind', 'module_type', 'is_preset', 'html', 'css', 'js', 'settings_schema', 'created_by', 'updated_by'];
 
     protected function casts(): array
     {
