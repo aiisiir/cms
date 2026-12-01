@@ -319,13 +319,16 @@ class PublicPageTest extends TestCase
         }
         $url = "/fa/news/archive/{$list->id}";
 
+        // The page's other parts (the list module in "top") show every record, so look only inside the archive list.
+        $items = fn (string $html) => \Illuminate\Support\Str::between($html, 'data-archive-list', '</ul>');
         $first = $this->get($url)->assertOk()->getContent();
-        $this->assertStringContainsString('data-archive-list', $first);
-        $this->assertStringContainsString('Opening', $first);
-        $this->assertStringContainsString('R2', $first);
-        $this->assertStringNotContainsString('R3', $first, '2 records per page');
+        $this->assertStringContainsString('Opening', $items($first));
+        $this->assertStringContainsString('R2', $items($first));
+        $this->assertStringNotContainsString('R3', $items($first), '2 records per page');
         $this->assertStringContainsString('href="'.$url.'?page=2"', $first);
-        $this->get($url.'?page=3')->assertOk()->assertSee('R5')->assertDontSee('R3');
+        $third = $items($this->get($url.'?page=3')->assertOk()->getContent());
+        $this->assertStringContainsString('R5', $third);
+        $this->assertStringNotContainsString('R3', $third);
         foreach (['?page=4', '?page=0', '?page=x'] as $bad) {
             $this->get($url.$bad)->assertNotFound();
         }
