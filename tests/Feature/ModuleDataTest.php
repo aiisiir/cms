@@ -207,7 +207,7 @@ class ModuleDataTest extends TestCase
         $this->assertSame('https://example.org/src', $e['external_url']);
         $this->assertTrue($e['link_is_external']);
         $this->assertNull($u['external_url']);               // javascript: is dropped
-        $this->assertSame('/fa/news-page/unsafe', $u['link']);
+        $this->assertSame("/fa/news-page/content/{$module->id}/unsafe", $u['link']);
     }
 
     public function test_the_jalali_day_is_stored_beside_the_gregorian_instant_and_follows_it(): void
