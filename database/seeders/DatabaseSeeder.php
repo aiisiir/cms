@@ -2,7 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\{Locale, ModuleView, Role, Site, User};
+use App\Enums\Status;
+use App\Models\{Locale, ModuleView, Page, Role, Site, User};
 use App\Modules\ModuleRegistry;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +11,7 @@ use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
-    /** Idempotent: safe to run again. Creates the site, its two starter locales, one preset view per module type, the super admin role and the first admin. */
+    /** Idempotent: safe to run again. Creates the site, its two starter locales, one preset view per module type, the super admin role, the first admin and a plain "hello" home page (no template) so the site shows something until the real one is built. */
     public function run(): void
     {
         // All-or-nothing: a half-seeded installation (site without locales or admin) is worse than none.
@@ -27,6 +28,14 @@ class DatabaseSeeder extends Seeder
         // One preset view per module type: copies of the built-in default views, to be duplicated and customised.
         foreach (ModuleRegistry::all() as $type) {
             ModuleView::firstOrCreate(['site_id' => $site->id, 'name' => 'preset-'.$type->key], ['title' => $type->label.' (preset)', 'module_type' => $type->key, 'is_preset' => true, 'html' => $type->defaultViewHtml()]);
+        }
+
+        // Only when the language has no home page yet: never overwrites or duplicates a real one.
+        if (! Page::where(['site_id' => $site->id, 'language' => 'fa', 'is_home' => true])->exists()) {
+            Page::firstOrCreate(['site_id' => $site->id, 'language' => 'fa', 'slug' => 'home'], [
+                'title' => 'Hello', 'name' => 'Home', 'is_home' => true, 'status' => Status::Published,
+                'content' => '<div dir="ltr" lang="en"><h1>Hello</h1><p>Welcome to the AI era.</p><p>Powered proudly using AI — webnamasaz</p></div>',
+            ]);
         }
 
         $role = Role::firstOrCreate(['key' => Role::SUPER_ADMIN], ['name' => 'Super admin', 'is_system' => true]);
