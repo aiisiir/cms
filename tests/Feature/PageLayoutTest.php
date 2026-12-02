@@ -93,4 +93,35 @@ class PageLayoutTest extends TestCase
         $this->assertSame('b', $x->fresh()->part_key, 'the refused request changed nothing');
         $this->putJson("/admin/pages/{$page->id}/layout", ['order' => ['nope' => [$x->id]]])->assertStatus(422);
     }
+
+    public function test_content_and_archive_layouts_are_the_home_layout_until_made_independent_and_can_be_reset(): void
+    {
+        $this->signIn();
+        $page = $this->page2();
+        $m = $this->module(attrs: ['title' => 'Shared']);
+        $this->place($page, $m, 'a');
+        $other = $this->template('[{PART_a}]|[{PART_z}]', 'content-tpl');
+
+        $this->get("/admin/pages/{$page->id}/layout/content")->assertOk()->assertSee('ساخت چیدمان مستقل');
+        $this->get("/admin/pages/{$page->id}/layout/nope")->assertNotFound();
+        $this->assertTrue($page->fresh()->isIndependent('home'));
+        $this->assertFalse($page->fresh()->isIndependent('content'));
+        $this->post("/admin/pages/{$page->id}/layout", ['module_id' => $m->id, 'part_key' => 'a', 'variant' => 'content'])->assertSessionHasErrors('part_key');
+
+        // Independent: its own template and a COPY of the home placements that fit it.
+        $this->post("/admin/pages/{$page->id}/layout/content/independent", ['template_id' => $other->id])->assertRedirect();
+        $page = $page->fresh();
+        $this->assertSame($other->id, $page->content_template_id);
+        $this->assertSame(1, ModulePlacement::where(['page_id' => $page->id, 'variant' => 'content', 'part_key' => 'a'])->count());
+        $this->assertSame(1, ModulePlacement::where(['page_id' => $page->id, 'variant' => 'home'])->count(), 'the home layout is untouched');
+
+        $this->post("/admin/pages/{$page->id}/layout", ['module_id' => $m->id, 'part_key' => 'z', 'variant' => 'content'])->assertSessionHasNoErrors();
+        $this->assertSame(1, ModulePlacement::where(['page_id' => $page->id, 'variant' => 'home'])->count());
+        $this->assertSame(['a', 'z'], ModulePlacement::where(['page_id' => $page->id, 'variant' => 'content'])->orderBy('part_key')->pluck('part_key')->all());
+
+        $this->delete("/admin/pages/{$page->id}/layout/content/independent")->assertRedirect();
+        $this->assertNull($page->fresh()->content_template_id);
+        $this->assertSame(0, ModulePlacement::where(['page_id' => $page->id, 'variant' => 'content'])->count());
+        $this->assertSame(1, ModulePlacement::where(['page_id' => $page->id, 'variant' => 'home'])->count());
+    }
 }

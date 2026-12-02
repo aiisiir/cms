@@ -132,6 +132,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
             Route::prefix('pages/{page}/layout')->whereNumber(['page', 'placement'])->name('pages.layout')->group(function (): void {
                 Route::get('/', [PageLayoutController::class, 'show']);
+                // The layouts of the content and archive pages of this page's modules.
+                Route::get('{variant}', [PageLayoutController::class, 'show'])->whereIn('variant', ['content', 'archive'])->name('.variant');
+                Route::post('{variant}/independent', [PageLayoutController::class, 'independent'])->whereIn('variant', ['content', 'archive'])->name('.independent');
+                Route::delete('{variant}/independent', [PageLayoutController::class, 'reset'])->whereIn('variant', ['content', 'archive'])->name('.reset');
                 Route::post('/', [PageLayoutController::class, 'store'])->name('.store');
                 Route::put('/', [PageLayoutController::class, 'reorder'])->name('.reorder');
                 Route::delete('{placement}', [PageLayoutController::class, 'destroy'])->name('.destroy');

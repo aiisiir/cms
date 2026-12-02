@@ -15,7 +15,10 @@ class ModulePlacement extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['page_id', 'part_key', 'module_id', 'position'];
+    /** Same default as the table, so a placement that was just created already knows its layout. */
+    protected $attributes = ['variant' => 'home'];
+
+    protected $fillable = ['page_id', 'part_key', 'module_id', 'variant', 'position'];
 
     public function page(): BelongsTo
     {
@@ -28,18 +31,18 @@ class ModulePlacement extends Model
     }
 
     /**
-     * Moves this placement to another part of the SAME page, at the end of that part. Used to rescue a
+     * Moves this placement to another part of the SAME page and layout, at the end of that part. Used to rescue a
      * module out of a part the template no longer has. The target part must exist in the page's template.
      */
     public function moveToPart(string $partKey): void
     {
         DB::transaction(function () use ($partKey): void {
-            $page = Page::query()->with('template')->lockForUpdate()->findOrFail($this->page_id);
-            if (! in_array($partKey, $page->template?->parts ?? [], true)) {
+            $page = Page::query()->lockForUpdate()->findOrFail($this->page_id);
+            if (! in_array($partKey, $page->templateFor($this->variant)?->parts ?? [], true)) {
                 throw new InvalidArgumentException("The page's template has no part named {$partKey}.");
             }
 
-            $this->update(['part_key' => $partKey, 'position' => (int) static::query()->where(['page_id' => $this->page_id, 'part_key' => $partKey])->max('position') + 1]);
+            $this->update(['part_key' => $partKey, 'position' => (int) static::query()->where(['page_id' => $this->page_id, 'variant' => $this->variant, 'part_key' => $partKey])->max('position') + 1]);
         });
     }
 }

@@ -30,6 +30,9 @@ return new class extends Migration
             $t->string('language', 8);
             // RESTRICT: a template in use cannot be deleted, or its pages would silently lose their layout.
             $t->foreignId('template_id')->nullable()->constrained()->restrictOnDelete();
+            // Own layouts of the content and archive pages of this page's modules. Null = they use the home layout (template + placements) as it is.
+            $t->foreignId('content_template_id')->nullable()->constrained('templates')->restrictOnDelete();
+            $t->foreignId('archive_template_id')->nullable()->constrained('templates')->restrictOnDelete();
             $t->foreignId('translation_group_id')->nullable()->constrained()->nullOnDelete();
             $t->string('title')->nullable()->comment('Optional. Page title for visitors; when empty the SEO title falls back to name.');
             $t->string('name', 160)->comment('Required identifier. Last fallback of the SEO title.');

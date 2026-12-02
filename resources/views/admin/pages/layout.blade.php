@@ -2,8 +2,9 @@
     Layout screen of one page: its template's parts (in template order) with the modules placed in them.
 
     Called by : App\Http\Controllers\Admin\PageLayoutController::show()
-    Extends   : admin.layout.  Data: page, layout (App\Admin\PageLayout::build), modules (id, title, type_key for the add form).
-    Posts to  : admin.pages.layout.store (add), .destroy (remove), .move (rescue a hidden module);
+    Extends   : admin.layout.  Data: page, variant (home|content|archive), independent, layout (App\Admin\PageLayout::build), modules (id, title, type_key for the add form), templates.
+    Tabs      : the page's three layouts. Content and archive (the pages of its modules) use the home layout until made independent (a template of their own + a copy of the home placements).
+    Posts to  : admin.pages.layout.store (add), .destroy (remove), .move (rescue a hidden module), .independent / .reset (content and archive tabs);
                 drag & drop in public/admin/admin.js saves through admin.pages.layout.reorder (PUT).
     Looks     : a module of a part the template lost is "ناپیدا" (faded); a disabled module is "غیرفعال" (dashed, struck title).
     Shortcode : the button copies [{MODULE_id}] (data-copy, handled by admin.js); the id is also printed as text.
@@ -14,11 +15,34 @@
 @if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
 @error('part_key')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
 
+<nav class="adm-tabs" aria-label="چیدمان‌های صفحه">
+  <a href="{{ route('admin.pages.layout', $page) }}" @class(['is-current' => $variant === 'home'])>خانه (خود صفحه)</a>
+  <a href="{{ route('admin.pages.layout.variant', [$page, 'content']) }}" @class(['is-current' => $variant === 'content'])>صفحهٔ محتوا</a>
+  <a href="{{ route('admin.pages.layout.variant', [$page, 'archive']) }}" @class(['is-current' => $variant === 'archive'])>صفحهٔ آرشیو</a>
+</nav>
+
+@if (! $independent)
+  <form method="post" action="{{ route('admin.pages.layout.independent', [$page, $variant]) }}" class="adm-card adm-form">
+    @csrf
+    <p>{{ $variant === 'content' ? 'صفحه‌های محتوای ماژول‌های این صفحه' : 'صفحه‌های آرشیو ماژول‌های این صفحه' }} اکنون عیناً از چیدمان «خانه» استفاده می‌کنند. برای چیدمان و قالب جدا، یک چیدمان مستقل بسازید؛ در آغاز کپی خانه است.</p>
+    <label class="adm-field">قالب
+      <select name="template_id" required>@foreach ($templates as $t)<option value="{{ $t->id }}" @selected($t->id === $page->template_id)>{{ $t->title }}</option>@endforeach</select>
+    </label>
+    <div class="adm-actions"><button type="submit" class="adm-btn">ساخت چیدمان مستقل</button></div>
+  </form>
+@else
+@if ($variant !== 'home')
+  <form method="post" action="{{ route('admin.pages.layout.reset', [$page, $variant]) }}" class="adm-card adm-form">@csrf @method('DELETE')
+    <p>این چیدمان مستقل است. با بازگشت، ماژول‌ها دست نمی‌خورند ولی چیدمان جدا حذف می‌شود و دوباره چیدمان خانه به‌کار می‌رود.</p>
+    <div class="adm-actions"><button type="submit" class="adm-btn adm-btn-danger">بازگشت به چیدمان خانه</button></div>
+  </form>
+@endif
+
 @if ($layout['partKeys'] === [])
   <p class="adm-card">این صفحه قالب ندارد (قالب خام)، پس بخشی برای چیدن ماژول نیست. در ویرایش صفحه یک قالب انتخاب کنید.</p>
 @endif
 
-<div class="adm-parts" data-sortable-url="{{ route('admin.pages.layout.reorder', $page) }}">
+<div class="adm-parts" data-sortable-url="{{ route('admin.pages.layout.reorder', $page) }}?variant={{ $variant }}">
   @foreach ($layout['parts'] as $key => $items)
     <section class="adm-card adm-part">
       <h2 class="adm-part-title" dir="ltr">{{ $key }}</h2>
@@ -42,6 +66,7 @@
 @if ($layout['partKeys'] !== [])
 <form method="post" action="{{ route('admin.pages.layout.store', $page) }}" class="adm-card adm-form">
   @csrf
+  <input type="hidden" name="variant" value="{{ $variant }}">
   <h2 class="adm-part-title">افزودن ماژول</h2>
   <label class="adm-field">ماژول
     <select name="module_id" required>
@@ -53,5 +78,6 @@
   </label>
   <div class="adm-actions"><button type="submit" class="adm-btn">افزودن</button></div>
 </form>
+@endif
 @endif
 @endsection

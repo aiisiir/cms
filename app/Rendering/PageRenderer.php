@@ -25,15 +25,18 @@ final class PageRenderer
      */
     public function render(Page $page, ?Record $record = null, ?Module $module = null, ?int $archivePage = null): array
     {
+        // The layout of this kind of page: a content or archive page uses the page's own layout for it, which is the home layout until the page has one of its own.
+        $variant = $record !== null ? 'content' : ($archivePage !== null ? 'archive' : 'home');
+        $framing = $page->templateFor($variant);
         // A page without a template gets the raw layout: just its own content in <main>.
-        $template = $page->template ?? new Template(['html' => '<main>[{PART_content}][{RECORD}][{ARCHIVE}]</main>']);
+        $template = $framing ?? new Template(['html' => '<main>[{PART_content}][{RECORD}][{ARCHIVE}]</main>']);
         $locale = Locale::query()->where(['site_id' => $page->site_id, 'code' => $page->language])->first();
         $calendar = $locale?->calendar ?? 'gregorian';
 
         $parts = [];
         $context = new RenderContext;
-        $page->template === null && $parts['content'] = (string) $this->modules->expand($page->content, $page, $calendar, $context);
-        foreach ($page->placements()->with('module.view')->get() as $placement) {
+        $framing === null && $parts['content'] = (string) $this->modules->expand($page->content, $page, $calendar, $context);
+        foreach ($page->placementsFor($variant)->with('module.view')->get() as $placement) {
             $module = $placement->module;
             if ($module === null || ! $module->is_enabled || ! in_array($placement->part_key, $template->parts, true)) {
                 continue;

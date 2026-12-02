@@ -40,6 +40,7 @@ final class PageCopier
                 ModulePlacement::create([
                     'page_id' => $copy->id,
                     'part_key' => $placement->part_key,
+                    'variant' => $placement->variant,
                     'module_id' => $cloneModules ? ($clones[$placement->module_id] ??= $this->cloneModule($placement->module)->id) : $placement->module_id,
                     'position' => $placement->position,
                 ]);

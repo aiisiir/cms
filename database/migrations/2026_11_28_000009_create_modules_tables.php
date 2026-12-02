@@ -56,10 +56,11 @@ return new class extends Migration
             $t->foreignId('page_id')->constrained()->cascadeOnDelete();
             $t->string('part_key', 60)->comment('Name after PART_ in the template, e.g. hero for [{PART_hero}].');
             $t->foreignId('module_id')->constrained()->cascadeOnDelete();
+            $t->string('variant', 10)->default('home')->comment('Which layout of the page: home (the page itself), content or archive (the pages of its modules; used only when the page has its own template for that variant).');
             $t->unsignedInteger('position')->default(0)->comment('Order inside the part, 0-based.');
 
             // No unique key on (page, part, module): the same module may appear several times in one part.
-            $t->index(['page_id', 'part_key', 'position']);
+            $t->index(['page_id', 'variant', 'part_key', 'position']);
         });
     }
 

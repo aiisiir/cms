@@ -351,4 +351,27 @@ class PublicPageTest extends TestCase
         $this->assertStringContainsString('1/1/2/lazy', $html);
         $this->assertStringContainsString('IntersectionObserver', $this->bundle($html, 'js'));
     }
+
+    public function test_content_and_archive_pages_use_their_own_template_and_parts_once_independent_else_the_home_layout(): void
+    {
+        [$page, , , $list] = $this->contentPage();
+        $own = $this->template('<aside>OWN</aside>[{PART_side}]<main>[{RECORD}][{ARCHIVE}]</main>', 'own');
+        $side = $this->module('Side', ['category' => $this->category('news')->id]);
+
+        // Not independent: the home layout (parts top/bottom of the page's template) frames them.
+        $this->get("/fa/news/content/{$list->id}/opening")->assertOk()->assertSee('<nav>', false)->assertDontSee('OWN');
+
+        $page->update(['content_template_id' => $own->id, 'archive_template_id' => $own->id]);
+        $this->place($page, $side, 'side')->update(['variant' => 'content']);
+
+        $content = $this->get("/fa/news/content/{$list->id}/opening")->assertOk()->getContent();
+        $this->assertStringContainsString('<aside>OWN</aside>', $content);
+        $this->assertStringContainsString('Side', $content, 'its own parts show the modules placed for the content layout');
+        $this->assertStringNotContainsString('<nav>', $content);
+
+        $archive = $this->get("/fa/news/archive/{$list->id}")->assertOk()->getContent();
+        $this->assertStringContainsString('<aside>OWN</aside>', $archive);
+        $this->assertStringNotContainsString('Side', $archive, 'the archive layout has no placements of its own yet');
+        $this->get('/fa/news')->assertOk()->assertSee('<nav>', false)->assertDontSee('OWN');
+    }
 }

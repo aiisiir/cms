@@ -5,7 +5,7 @@ namespace App\Admin;
 use App\Models\{ModulePlacement, Page};
 
 /**
- * What the layout screen shows for one page: the template's parts IN THE ORDER THEY APPEAR in the template,
+ * What the layout screen shows for one layout (variant) of a page: the template's parts IN THE ORDER THEY APPEAR in the template,
  * each with its modules in render order, plus the "hidden" placements whose part the template no longer has.
  * Disabled modules stay in their part but are flagged (the screen shows them differently).
  *
@@ -16,13 +16,13 @@ final class PageLayout
     /**
      * @return array{parts: array<string, list<array<string, mixed>>>, hidden: list<array<string, mixed>>, partKeys: list<string>}
      */
-    public static function build(Page $page): array
+    public static function build(Page $page, string $variant = 'home'): array
     {
-        $partKeys = $page->template?->parts ?? [];
+        $partKeys = $page->templateFor($variant)?->parts ?? [];
         $parts = array_fill_keys($partKeys, []);
         $hidden = [];
 
-        foreach ($page->placements()->with('module')->get() as $placement) {
+        foreach ($page->placements()->where('variant', $variant)->with('module')->get() as $placement) {
             if ($placement->module === null) {
                 continue; // the module is in the trash; its placement stays and comes back with it
             }
