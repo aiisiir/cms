@@ -46,6 +46,10 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
+    # /admin is also a real folder here (public/admin holds the panel's css/js/fonts). Apache answers a folder with 403
+    # (no index file, -Indexes), so the panel's address goes to the front controller first.
+    RewriteRule ^admin/?$ index.php [L]
+
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$
