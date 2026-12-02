@@ -27,7 +27,13 @@
 - `CMS_MEDIA_DISK`, `CMS_MEDIA_DELIVERY` (`controller|file`; `file` needs `php artisan storage:link`).
 
 ## Rich-text editor (Jodit)
-- Not vendored yet: put `jodit.min.js` and `jodit.min.css` (Jodit 4.x, MIT) in `public/admin/vendor/jodit/` (e.g. `npm i jodit`, copy from `node_modules/jodit/es2021/`). The CSP needs no change (same-origin files).
+- Run once locally (needs Node): `npm install && npm run editor:install` (`scripts/install-editor.mjs`). It copies the newest Jodit 4.x (MIT) build into `public/admin/vendor/jodit/`; commit that folder. Without it the editor does not load and the field stays a plain textarea. The CSP needs no change (same-origin files).
+
+## Release for a no-SSH host (Liara)
+- Local `.env` (`APP_ENV=local`): `php artisan migrate:fresh --seed`, then export the database as SQL. Import it on the host (phpMyAdmin).
+- `composer install --no-dev --optimize-autoloader`, then `php scripts/build-release.php` → `release.zip` (`app/` = project, `public_html/` = `public/`; no `.env`, tests, docs, uploads or bundles).
+- On the host: upload, extract, create `app/.env` from `.env.production.example`, make `storage/` and `bootstrap/cache` writable.
+- Afterwards run `composer install` locally with dev packages again before testing.
 
 - `storage/app/bundles` must be writable (css/js bundles of the pages are written there; old ones are pruned by `cms:purge-trash`). Serve `/assets/*` with gzip/brotli at the host.
 
