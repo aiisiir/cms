@@ -29,4 +29,13 @@ class CategoryAdminTest extends TestCase
         $this->delete("/admin/categories/{$leaf->id}")->assertSessionHasErrors('delete');
         $this->get('/admin/categories')->assertSee('Leaf');
     }
+
+    public function test_the_tree_offers_a_new_sub_category_with_its_parent_preselected(): void
+    {
+        $this->site();
+        $this->actingAs($this->user('superadmin'));
+        $root = Category::create(['title' => 'Root', 'name' => 'root', 'language' => 'fa']);
+
+        $this->get("/admin/categories/create?parent={$root->id}")->assertOk()->assertSee('value="'.$root->id.'" selected', false);
+    }
 }

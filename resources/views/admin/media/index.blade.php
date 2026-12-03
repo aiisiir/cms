@@ -11,7 +11,6 @@
 @extends('admin.layout')
 @section('title', 'رسانه')
 @section('content')
-@if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
 @error('upload')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
 @error('files')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
 @error('files.*')<p class="adm-error" role="alert">{{ $message }}</p>@enderror

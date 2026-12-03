@@ -4,7 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\{Locale, Page, Site, Template};
-use App\Admin\{CategoryOptions, ListFilter};
+use App\Admin\{CategoryOptions, ListFilter, Siblings};
+use App\Services\PageCopier;
 use App\Support\TemplateHead;
 use App\Support\Slug;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -30,10 +31,47 @@ class PageAdminController extends Controller
         if (ListFilter::active($request, $filters)) {
             $rows = ListFilter::apply(Page::query(), $request, ['name', 'title', 'slug'], $filters, ['id', 'name', 'title'])->limit(200)->get()->map(fn ($p) => [$p, 0])->all();
 
-            return view('admin.pages.index', ['rows' => $rows, 'locales' => $locales]);
+            return view('admin.pages.index', ['byParent' => collect([0 => collect($rows)->pluck(0)]), 'targets' => $this->tree(), 'locales' => $locales]);
         }
 
-        return view('admin.pages.index', ['rows' => $this->tree(), 'locales' => $locales]);
+        $pages = Page::query()->orderBy('position')->orderBy('id')->get();
+
+        return view('admin.pages.index', ['byParent' => $pages->groupBy(fn (Page $p) => $p->parent_id ?? 0), 'targets' => $this->tree(), 'locales' => $locales]);
+    }
+
+    /** Copy: the copy (always a draft) lands at the chosen place; modules stay shared unless "clone modules" is ticked. */
+    public function copy(Request $request, Page $page, PageCopier $copier): RedirectResponse
+    {
+        [$target, $mode] = $this->destination($request);
+        try {
+            $copy = $copier->copy($page, $target, $mode, $request->boolean('clone_modules'));
+        } catch (\InvalidArgumentException) {
+            return back()->withErrors(['transfer' => 'کپی در این جایگاه ممکن نیست.']);
+        }
+
+        return redirect()->route('admin.pages.edit', $copy)->with('status', 'کپی ساخته شد (پیش‌نویس).');
+    }
+
+    /** Move: refused when the target is the page itself or one of its sub-pages. */
+    public function move(Request $request, Page $page): RedirectResponse
+    {
+        [$target, $mode] = $this->destination($request);
+        try {
+            $page->moveTo($target, $mode);
+        } catch (\InvalidArgumentException) {
+            return back()->withErrors(['transfer' => 'صفحه را نمی‌توان زیر خودش یا زیرمجموعه‌اش گذاشت.']);
+        }
+
+        return redirect()->route('admin.pages')->with('status', 'صفحه جابه‌جا شد.');
+    }
+
+    /** @return array{0: ?Page, 1: string} the chosen target page (null = top level) and inside/before/after it */
+    private function destination(Request $request): array
+    {
+        $data = $request->validate(['target_id' => ['nullable', 'integer', 'exists:pages,id'], 'mode' => ['required', Rule::in(['inside', 'before', 'after'])]]);
+        $target = empty($data['target_id']) ? null : Page::findOrFail($data['target_id']);
+
+        return [$target, $target === null ? 'inside' : $data['mode']];
     }
 
     /** All pages as [Page, depth] rows in tree order. */
@@ -107,6 +145,7 @@ class PageAdminController extends Controller
             'headTags' => TemplateHead::tags(! $this->isSuper()),
             'keywords' => $page->exists ? $page->keywords()->pluck('word')->implode(', ') : '',
             'parents' => collect($this->tree())->reject(fn ($row) => $row[0]->id === $page->id),
+            'siblings' => Siblings::pages(),
         ]);
     }
 

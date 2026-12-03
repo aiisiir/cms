@@ -1,9 +1,9 @@
 {{--
-    Panel shell: header, navigation, flash area, content slot.
+    Panel shell: right-hand side menu (grouped, collapsible), top bar, flash area, content slot.
 
     Extended by : admin/dashboard, admin/pages/index (and every later panel screen) with @extends('admin.layout').
-    Calls       : public/admin/admin.js (small enhancements, loaded for every screen); no partials. Styles: public/admin/admin.css (design tokens only, no inline style).
-    Sections    : title (browser title), content.
+    Calls       : App\Admin\Navigation (the menu), <x-admin.icon>, public/admin/admin.js (small enhancements, loaded for every screen); no partials. Styles: public/admin/admin.css (design tokens only, no inline style).
+    Sections    : title (browser title), content, aside (optional list of similar items beside a form).
     The sign-out button is a POST form with @csrf: a link could be triggered from another site.
 --}}
 <!doctype html>
@@ -23,31 +23,57 @@
 <script src="/admin/editor.js" defer></script>
 </head>
 <body class="adm">
-<header class="adm-bar">
-  <strong class="adm-brand">پنل مدیریت</strong>
-  <nav class="adm-nav" aria-label="منوی اصلی">
-    <a href="{{ route('admin.dashboard') }}" @class(['is-current' => request()->routeIs('admin.dashboard')])>پیشخوان</a>
-    @can('records.manage')@foreach (\App\Modules\ModuleRegistry::all() as $t)<a href="{{ route('admin.records', $t->key) }}" @class(['is-current' => request()->routeIs('admin.records*') && (request()->route('type') ?? request()->route('record')?->type) === $t->key])>{{ $t->label }}</a>@endforeach @endcan
-    @can('media.manage')<a href="{{ route('admin.media') }}" @class(['is-current' => request()->routeIs('admin.media*')])>رسانه</a>@endcan
-    @can('pages.manage')<a href="{{ route('admin.pages') }}" @class(['is-current' => request()->routeIs('admin.pages')])>صفحه‌ها</a>@endcan
-    @can('categories.manage')<a href="{{ route('admin.categories') }}" @class(['is-current' => request()->routeIs('admin.categories*')])>دسته‌ها</a>@endcan
-    @can('users.manage')<a href="{{ route('admin.users') }}" @class(['is-current' => request()->routeIs('admin.users*')])>کاربران</a>@endcan
-    @can('roles.manage')<a href="{{ route('admin.roles') }}" @class(['is-current' => request()->routeIs('admin.roles*')])>نقش‌ها</a>@endcan
-    @can('modules.manage')<a href="{{ route('admin.modules') }}" @class(['is-current' => request()->routeIs('admin.modules*')])>ماژول‌ها</a>@endcan
-    @can('templates.manage')<a href="{{ route('admin.templates') }}" @class(['is-current' => request()->routeIs('admin.templates*')])>قالب‌ها</a>@endcan
-    @can('views.manage')<a href="{{ route('admin.views') }}" @class(['is-current' => request()->routeIs('admin.views*')])>نماها</a>@endcan
-    @can('diagnostics.view')<a href="{{ route('admin.errors') }}" @class(['is-current' => request()->routeIs('admin.errors*')])>خطاها</a>@endcan
-    <a href="{{ route('admin.trash') }}" @class(['is-current' => request()->routeIs('admin.trash')])>زباله‌دان</a>
-  </nav>
-  <form method="post" action="{{ route('admin.logout') }}" class="adm-user">
-    @csrf
-    <span>{{ auth()->user()->name }}</span>
-    <button type="submit" class="adm-btn adm-btn-quiet">خروج</button>
+<div class="adm-shell" data-shell>
+  <aside class="adm-side" id="adm-side" aria-label="منوی اصلی">
+    <div class="adm-side-head">
+      <strong class="adm-brand">پنل مدیریت</strong>
+      <button type="button" class="adm-iconbtn adm-collapse" data-collapse aria-label="جمع/باز کردن منو" title="جمع/باز کردن منو"><x-admin.icon name="panel-right-close" /></button>
+    </div>
+    <nav class="adm-nav">
+    @foreach (\App\Admin\Navigation::menu() as $entry)
+      @isset ($entry['items'])
+      <div class="adm-group @if ($entry['current']) is-open @endif" data-group>
+        <button type="button" class="adm-group-head" data-group-toggle aria-expanded="{{ $entry['current'] ? 'true' : 'false' }}" title="{{ $entry['label'] }}"><x-admin.icon :name="$entry['icon']" /><span class="adm-label">{{ $entry['label'] }}</span><x-admin.icon name="chevron-down" /></button>
+        <div class="adm-group-body">
+        @foreach ($entry['items'] as $item)
+          <a href="{{ $item['url'] }}" title="{{ $item['label'] }}" @class(['is-current' => $item['current']])><x-admin.icon :name="$item['icon']" /><span class="adm-label">{{ $item['label'] }}</span></a>
+        @endforeach
+        </div>
+      </div>
+      @else
+      <a class="adm-top-link" href="{{ $entry['url'] }}" title="{{ $entry['label'] }}" @class(['is-current' => \App\Admin\Navigation::isCurrent($entry)])><x-admin.icon :name="$entry['icon']" /><span class="adm-label">{{ $entry['label'] }}</span></a>
+      @endisset
+    @endforeach
+    </nav>
+  </aside>
+  <div class="adm-body">
+    <header class="adm-bar">
+      <button type="button" class="adm-iconbtn adm-menu-btn" data-menu-open aria-label="باز کردن منو" aria-controls="adm-side"><x-admin.icon name="menu" /></button>
+      <a class="adm-bar-link" href="/" target="_blank" rel="noopener"><x-admin.icon name="external-link" /><span>مشاهدهٔ سایت</span></a>
+      <form method="post" action="{{ route('admin.logout') }}" class="adm-user">
+        @csrf
+        <x-admin.icon name="user" /><span>{{ auth()->user()->name }}</span>
+        <button type="submit" class="adm-btn adm-btn-quiet"><x-admin.icon name="log-out" />خروج</button>
+      </form>
+    </header>
+    <main class="adm-main">
+      <h1 class="adm-title">@yield('title')</h1>
+      @if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
+      @hasSection ('aside')
+      <div class="adm-split"><div class="adm-split-main">@yield('content')</div><aside class="adm-split-aside" aria-label="موارد مشابه">@yield('aside')</aside></div>
+      @else
+      @yield('content')
+      @endif
+    </main>
+  </div>
+  <div class="adm-scrim" data-menu-close hidden></div>
+</div>
+<dialog class="adm-dialog" id="adm-confirm" aria-labelledby="adm-confirm-title">
+  <form method="dialog" class="adm-dialog-box">
+    <h2 id="adm-confirm-title" class="adm-part-title">تأیید</h2>
+    <p data-confirm-text></p>
+    <div class="adm-actions"><button type="submit" value="ok" class="adm-btn adm-btn-danger">بله، انجام شود</button><button type="submit" value="cancel" class="adm-btn adm-btn-quiet">انصراف</button></div>
   </form>
-</header>
-<main class="adm-main">
-  <h1 class="adm-title">@yield('title')</h1>
-  @yield('content')
-</main>
+</dialog>
 </body>
 </html>

@@ -1,10 +1,11 @@
 {
     "private": true,
-    "description": "Only used to download the self-hosted rich-text editor (Jodit, MIT). The site itself needs no Node at runtime.",
+    "description": "Only used to download the self-hosted rich-text editor (Jodit, MIT) and the icon sprite (Lucide, ISC). The site itself needs no Node at runtime.",
     "scripts": {
         "editor:install": "node scripts/install-editor.mjs"
     },
     "devDependencies": {
-        "jodit": "^4.15.0"
+        "jodit": "^4.15.0",
+        "lucide-static": "^0.468.0"
     }
 }

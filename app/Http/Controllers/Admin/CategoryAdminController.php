@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Admin\Siblings;
 use App\Models\{Category, Locale, Site};
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, DB};
@@ -18,14 +19,13 @@ class CategoryAdminController extends Controller
 {
     public function index(): View
     {
-        $byParent = Category::query()->orderBy('position')->orderBy('id')->get()->groupBy(fn (Category $c) => $c->parent_id ?? 0);
-
-        return view('admin.categories.index', ['rows' => $this->flatten($byParent, 0, 0)]);
+        return view('admin.categories.index', ['byParent' => Category::query()->orderBy('position')->orderBy('id')->get()->groupBy(fn (Category $c) => $c->parent_id ?? 0)]);
     }
 
-    public function create(): View
+    /** ?parent=<id> (the tree's "new sub-category") pre-selects the parent. */
+    public function create(Request $request): View
     {
-        return $this->form(new Category(['language' => Site::query()->whereKey(Site::defaultId())->value('default_language')]));
+        return $this->form(new Category(['language' => Site::query()->whereKey(Site::defaultId())->value('default_language'), 'parent_id' => $request->integer('parent') ?: null]));
     }
 
     public function store(Request $request): RedirectResponse
@@ -63,6 +63,7 @@ class CategoryAdminController extends Controller
             'category' => $category,
             'locales' => Locale::query()->where('site_id', Site::defaultId())->orderBy('code')->get(['code', 'name']),
             'parents' => Category::query()->where('id', '!=', $category->id ?? 0)->orderBy('title')->get(['id', 'title']),
+            'siblings' => Siblings::categories(),
         ]);
     }
 
@@ -91,16 +92,5 @@ class CategoryAdminController extends Controller
 
             return $category;
         });
-    }
-
-    private function flatten($byParent, int $parent, int $depth): array
-    {
-        $rows = [];
-        foreach ($byParent->get($parent, []) as $category) {
-            $rows[] = [$category, $depth];
-            $depth < 20 && array_push($rows, ...$this->flatten($byParent, $category->id, $depth + 1));
-        }
-
-        return $rows;
     }
 }

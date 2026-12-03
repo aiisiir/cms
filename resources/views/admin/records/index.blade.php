@@ -7,23 +7,23 @@
 @extends('admin.layout')
 @section('title', $label)
 @section('content')
-@if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
-<p class="adm-actions"><a class="adm-btn" href="{{ route('admin.records.create', $type) }}">رکورد جدید</a></p>
+<div class="adm-toolbar"><a class="adm-btn" href="{{ route('admin.records.create', $type) }}"><x-admin.icon name="plus" />رکورد جدید</a></div>
 @php($status = ['draft' => 'پیش‌نویس', 'published' => 'منتشرشده', 'scheduled' => 'زمان‌بندی‌شده', 'archived' => 'بایگانی'])
 @include('admin.partials.list-filter', ['action' => route('admin.records', $type), 'filters' => ['status' => ['label' => 'وضعیت', 'options' => $status], 'language' => ['label' => 'زبان', 'options' => $locales]], 'sorts' => ['record_date' => 'تاریخ', 'id' => 'تاریخ ساخت', 'name' => 'نام', 'title' => 'عنوان']])
 <table class="adm-table">
-  <thead><tr><th>نام</th><th>عنوان</th><th>زبان</th><th>تاریخ</th><th>وضعیت</th></tr></thead>
+  <thead><tr><th>نام</th><th>عنوان</th><th>زبان</th><th>تاریخ</th><th>وضعیت</th><th></th></tr></thead>
   <tbody>
   @forelse ($records as $record)
     <tr>
-      <td><a href="{{ route('admin.records.edit', $record) }}">{{ $record->name }}</a></td>
+      <td>{{ $record->name }}</td>
       <td>{{ $record->title }}</td>
       <td>{{ $record->language }}</td>
       <td dir="ltr">{{ $record->record_date_jalali }}</td>
       <td><span class="adm-badge adm-badge-{{ $record->status->value }}">{{ $status[$record->status->value] }}</span></td>
+      <td><a class="adm-btn-ghost" href="{{ route('admin.records.edit', $record) }}"><x-admin.icon name="pencil" />ویرایش</a></td>
     </tr>
   @empty
-    <tr><td colspan="5">رکوردی از این نوع نیست.</td></tr>
+    <tr><td colspan="6">رکوردی از این نوع نیست.</td></tr>
   @endforelse
   </tbody>
 </table>

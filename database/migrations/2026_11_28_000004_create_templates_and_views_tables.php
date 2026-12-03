@@ -32,8 +32,6 @@ return new class extends Migration
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
             $t->timestamps();
-
-            $t->unique(['site_id', 'name']);
         });
 
         Schema::create('views', function (Blueprint $t) {

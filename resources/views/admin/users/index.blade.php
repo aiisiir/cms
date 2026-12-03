@@ -8,18 +8,18 @@
 @extends('admin.layout')
 @section('title', 'کاربران')
 @section('content')
-@if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
-<p><a class="adm-btn" href="{{ route('admin.users.create') }}">کاربر جدید</a></p>
+<div class="adm-toolbar"><a class="adm-btn" href="{{ route('admin.users.create') }}"><x-admin.icon name="plus" />کاربر جدید</a></div>
 @include('admin.partials.list-filter', ['action' => route('admin.users'), 'filters' => ['role_id' => ['label' => 'نقش', 'options' => $roles], 'is_active' => ['label' => 'وضعیت', 'options' => ['1' => 'فعال', '0' => 'غیرفعال']]], 'sorts' => ['id' => 'تاریخ ساخت', 'name' => 'نام', 'last_login_at' => 'آخرین ورود']])
 <table class="adm-table">
-  <thead><tr><th>نام</th><th>ایمیل</th><th>نقش</th><th>وضعیت</th></tr></thead>
+  <thead><tr><th>نام</th><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th></th></tr></thead>
   <tbody>
   @foreach ($users as $u)
     <tr>
-      <td><a href="{{ route('admin.users.edit', $u) }}">{{ $u->name }}</a></td>
+      <td>{{ $u->name }}</td>
       <td dir="ltr">{{ $u->email }}</td>
       <td>{{ $u->role->name }}</td>
       <td>{{ $u->is_active ? 'فعال' : 'غیرفعال' }}</td>
+      <td><a class="adm-btn-ghost" href="{{ route('admin.users.edit', $u) }}"><x-admin.icon name="pencil" />ویرایش</a></td>
     </tr>
   @endforeach
   </tbody>

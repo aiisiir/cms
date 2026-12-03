@@ -29,7 +29,7 @@ class RecordAdminTest extends TestCase
     public function test_each_type_has_its_own_list_and_an_unknown_type_is_not_found(): void
     {
         $this->signIn();
-        $this->post('/admin/records/link', $this->base(['name' => 'Partner']))->assertSessionHasNoErrors();
+        $this->post('/admin/records/link', $this->base(['name' => 'Partner', 'url' => 'https://partner.test']))->assertSessionHasNoErrors();
         $this->post('/admin/records/news', $this->base(['name' => 'Story']))->assertSessionHasNoErrors();
 
         $this->assertSame(['link', 'news'], Record::orderBy('type')->pluck('type')->all());
@@ -100,5 +100,22 @@ class RecordAdminTest extends TestCase
         $this->assertSame(0, Record::count());
 
         $this->actingAs($this->user('editor'))->get('/admin/records/news')->assertForbidden();
+    }
+
+    public function test_a_link_record_needs_an_address_and_always_goes_there(): void
+    {
+        $this->signIn();
+        $this->post('/admin/records/link', $this->base(['name' => 'Partner']))->assertSessionHasErrors('url');
+        $this->post('/admin/records/link', $this->base(['name' => 'Partner', 'url' => 'https://partner.test']));
+
+        $this->assertSame('external', Record::firstOrFail()->link_mode);
+        $this->get('/admin/records/link/create')->assertOk()->assertDontSee('name="content"', false)->assertDontSee('name="link_mode"', false);
+    }
+
+    public function test_a_new_record_form_starts_published_and_saving_returns_to_an_empty_form(): void
+    {
+        $this->signIn();
+        $this->get('/admin/records/news/create')->assertOk()->assertSee('<option value="published" selected', false);
+        $this->post('/admin/records/news', $this->base(['name' => 'Story']))->assertRedirect('/admin/records/news/create');
     }
 }

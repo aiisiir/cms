@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Admin\{ListFilter, RevisionList};
+use App\Admin\{ListFilter, RevisionList, Siblings};
 use App\Http\Controllers\Controller;
 use App\Models\{Page, Site, Template};
 use App\Rendering\PageRenderer;
@@ -87,6 +87,7 @@ class TemplateAdminController extends Controller
     private function form(Template $template): View
     {
         return view('admin.templates.form', [
+            'siblings' => Siblings::templates(),
             'template' => $template,
             'revisions' => $template->exists ? RevisionList::for($template) : [],
             'headRows' => TemplateHead::toRows($template->head_items),
@@ -98,7 +99,7 @@ class TemplateAdminController extends Controller
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'name' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9][a-z0-9_-]*$/', Rule::unique('templates', 'name')->where('site_id', Site::defaultId())->ignore($template->id)],
+            'name' => ['required', 'string', 'max:100'],
             'mode' => ['required', Rule::in(Template::MODES)],
             'html' => ['required', 'string'],
             'head_items' => ['nullable', 'array', 'max:60'],

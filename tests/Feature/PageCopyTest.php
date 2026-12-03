@@ -98,4 +98,22 @@ class PageCopyTest extends TestCase
 
         $this->assertSame([$pagesBefore, $modulesBefore, $placementsBefore], [Page::count(), Module::count(), ModulePlacement::count()]);
     }
+
+    public function test_the_tree_dialogs_copy_and_move_to_a_chosen_place(): void
+    {
+        $this->site();
+        $this->actingAs($this->user('superadmin'));
+        $a = $this->page('a');
+        $b = $this->page('b');
+
+        $this->post("/admin/pages/{$a->id}/move", ['target_id' => $b->id, 'mode' => 'inside'])->assertRedirect('/admin/pages');
+        $this->assertSame($b->id, $a->fresh()->parent_id);
+        $this->post("/admin/pages/{$b->id}/move", ['target_id' => $a->id, 'mode' => 'inside'])->assertSessionHasErrors('transfer'); // into its own sub-page
+
+        $this->post("/admin/pages/{$a->id}/copy", ['target_id' => '', 'mode' => 'inside'])->assertRedirect();
+        $copy = Page::where('slug', 'a-copy')->firstOrFail();
+        $this->assertNull($copy->parent_id);
+        $this->assertSame(Status::Draft, $copy->status);
+        $this->get('/admin/pages')->assertOk()->assertSee('a-copy');
+    }
 }

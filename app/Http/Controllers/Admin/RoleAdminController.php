@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Auth\Permission;
+use App\Admin\Siblings;
 use App\Http\Controllers\Controller;
 use App\Models\{Role, User};
 use Illuminate\Http\RedirectResponse;
@@ -60,7 +61,8 @@ class RoleAdminController extends Controller
 
     private function form(Role $role): View
     {
-        return view('admin.roles.form', ['role' => $role, 'permissions' => Permission::assignable(), 'granted' => $role->exists ? $role->permissions->pluck('permission')->all() : []]);
+        return view('admin.roles.form', [
+            'siblings' => Siblings::roles(),'role' => $role, 'permissions' => Permission::assignable(), 'granted' => $role->exists ? $role->permissions->pluck('permission')->all() : []]);
     }
 
     private function save(Request $request, Role $role): Role

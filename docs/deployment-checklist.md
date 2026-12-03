@@ -26,6 +26,9 @@
 - `upload_max_filesize` and `post_max_size` must be at least `CMS_MEDIA_MAX_KB` (post_max_size a bit larger); `max_file_uploads` ≥ files per drag-and-drop batch; `memory_limit` must fit the largest image (`max_pixels` × ~5 bytes) while resizing.
 - `CMS_MEDIA_DISK`, `CMS_MEDIA_DELIVERY` (`controller|file`; `file` needs `php artisan storage:link`).
 
+## Icons (Lucide)
+- Same step as Jodit: `npm install && npm run editor:install` copies `sprite.svg` into `public/admin/vendor/lucide/` (ISC licence); commit that folder. Without it the panel works, just without pictures.
+
 ## Rich-text editor (Jodit)
 - Run once locally (needs Node): `npm install && npm run editor:install` (`scripts/install-editor.mjs`). It copies the newest Jodit 4.x (MIT) build into `public/admin/vendor/jodit/`; commit that folder. Without it the editor does not load and the field stays a plain textarea. The CSP needs no change (same-origin files).
 

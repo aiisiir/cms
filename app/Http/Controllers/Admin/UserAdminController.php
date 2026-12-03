@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Admin\ListFilter;
+use App\Admin\Siblings;
 use App\Http\Controllers\Controller;
 use App\Models\{Role, User};
 use Illuminate\Http\{RedirectResponse, Request};
@@ -52,7 +53,8 @@ class UserAdminController extends Controller
 
     private function form(User $user): View
     {
-        return view('admin.users.form', ['user' => $user, 'roles' => $this->assignableRoles()]);
+        return view('admin.users.form', [
+            'siblings' => Siblings::users(),'user' => $user, 'roles' => $this->assignableRoles()]);
     }
 
     /** Roles the signed-in user may hand out. */

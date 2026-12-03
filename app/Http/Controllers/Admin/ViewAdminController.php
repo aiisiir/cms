@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Admin\{ListFilter, RevisionList};
+use App\Admin\{ListFilter, RevisionList, Siblings};
 use App\Http\Controllers\Controller;
 use App\Models\{Locale, Module, ModuleView, Page, Site};
 use App\Modules\ModuleRegistry;
@@ -100,6 +100,7 @@ class ViewAdminController extends Controller
     private function form(ModuleView $view): View
     {
         return view('admin.views.form', [
+            'siblings' => Siblings::views(),
             'view' => $view,
             'revisions' => $view->exists ? RevisionList::for($view) : [],
             'types' => array_keys(ModuleRegistry::all()),
@@ -111,7 +112,7 @@ class ViewAdminController extends Controller
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'name' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9][a-z0-9_-]*$/', Rule::unique('views', 'name')->where('site_id', Site::defaultId())->ignore($view->id)],
+            'name' => ['required', 'string', 'max:100', Rule::unique('views', 'name')->where('site_id', Site::defaultId())->ignore($view->id)],
             'module_type' => ['nullable', Rule::in(array_keys(ModuleRegistry::all()))],
             'html' => ['required', 'string'],
             'css' => ['nullable', 'string'],

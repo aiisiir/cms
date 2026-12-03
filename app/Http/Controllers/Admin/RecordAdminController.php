@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Admin\{CategoryOptions, ListFilter, RevisionList};
+use App\Admin\{CategoryOptions, ListFilter, RevisionList, Siblings};
+use App\Enums\Status;
 use Illuminate\Database\UniqueConstraintViolationException;
 use App\Http\Controllers\Controller;
 use App\Modules\ModuleRegistry;
@@ -34,7 +35,7 @@ class RecordAdminController extends Controller
 
     public function create(string $type): View
     {
-        return $this->form($this->type($type), new Record(['language' => Site::query()->whereKey(Site::defaultId())->value('default_language')]));
+        return $this->form($this->type($type), new Record(['language' => Site::query()->whereKey(Site::defaultId())->value('default_language'), 'status' => Status::Published]));
     }
 
     public function edit(Record $record): View
@@ -46,7 +47,8 @@ class RecordAdminController extends Controller
     {
         $record = $this->save($request, $this->type($type), new Record);
 
-        return redirect()->route('admin.records.edit', $record)->with('status', 'رکورد ساخته شد.');
+        // A fresh, empty form (published by default) so the next record can be typed straight away.
+        return redirect()->route('admin.records.create', $type)->with('status', 'رکورد «'.($record->title ?: $record->name).'» ساخته شد.')->with('created', route('admin.records.edit', $record));
     }
 
     public function update(Request $request, Record $record): RedirectResponse
@@ -95,9 +97,9 @@ class RecordAdminController extends Controller
             'record' => $record,
             'locales' => Locale::query()->where('site_id', Site::defaultId())->orderBy('code')->get(),
             'categoryOptions' => CategoryOptions::leaves(),
-            // shortcut: the 300 newest files are offered; a searchable server-side picker comes when libraries grow.
-            'mediaOptions' => MediaAsset::query()->orderByDesc('id')->limit(300)->get(['id', 'name', 'title', 'kind', 'path'])->map(fn ($m) => ['id' => $m->id, 'label' => ($m->title ?: $m->name).' ('.$m->format().')', 'image' => $m->kind === 'image'])->all(),
-            'attachmentIds' => $record->exists ? $record->attachments()->pluck('media_assets.id')->all() : [],
+            'siblings' => Siblings::records($type),
+            // The attached files in their saved order (the library to add from is loaded by the browser from admin.media.picker).
+            'attached' => $record->exists ? $record->attachments->map(fn (MediaAsset $m) => ['id' => $m->id, 'name' => $m->title ?: $m->name, 'kind' => $m->kind, 'thumb' => $m->kind === 'image' ? $m->controllerUrl().'?w=200&h=200' : null])->all() : [],
             'featuredId' => $record->exists ? $record->attachments()->wherePivot('is_featured', true)->value('media_assets.id') : null,
             'categoryIds' => $record->exists ? $record->categories()->pluck('categories.id')->all() : [],
             'keywords' => $record->exists ? $record->keywords()->pluck('word')->implode(', ') : '',
@@ -117,8 +119,8 @@ class RecordAdminController extends Controller
             'slug' => ['nullable', 'string', 'max:160', Rule::unique('records', 'slug')->where(fn ($q) => $q->where('site_id', $site)->where('language', $request->input('language')))->ignore($record->id)],
             'summary' => ['nullable', 'string', 'max:5000'],
             'content' => ['nullable', 'string'],
-            'url' => ['nullable', 'string', 'max:2048', Rule::requiredIf($request->input('link_mode') === 'external')],
-            'link_mode' => ['required', Rule::in(['detail', 'external'])],
+            'url' => ['nullable', 'string', 'max:2048', Rule::requiredIf($type === 'link' || $request->input('link_mode') === 'external')],
+            'link_mode' => [$type === 'link' ? 'nullable' : 'required', Rule::in(['detail', 'external'])],
             'icon' => ['nullable', 'string', 'max:100'],
             'record_date' => ['nullable', 'date_format:'.self::FIELD_FORMAT],
             'status' => ['required', Rule::in(['draft', 'published', 'scheduled', 'archived'])],
@@ -130,12 +132,13 @@ class RecordAdminController extends Controller
             'attachments.*' => ['integer', 'exists:media_assets,id'],
             'featured_id' => ['nullable', 'integer'],
         ]);
-        $data += ['title' => null, 'slug' => null, 'summary' => null, 'content' => null, 'url' => null, 'icon' => null, 'record_date' => null, 'publish_at' => null, 'categories' => [], 'keywords' => null, 'attachments' => [], 'featured_id' => null];
+        $data += ['title' => null, 'slug' => null, 'summary' => null, 'content' => null, 'url' => null, 'icon' => null, 'record_date' => null, 'publish_at' => null, 'categories' => [], 'keywords' => null, 'attachments' => [], 'featured_id' => null, 'link_mode' => 'detail'];
 
         $tz = config('cms.display_timezone');
         foreach (['record_date', 'publish_at'] as $field) {
             $data[$field] = $data[$field] ? CarbonImmutable::createFromFormat(self::FIELD_FORMAT, $data[$field], $tz)->utc() : null;
         }
+        $type === 'link' && $data['link_mode'] = 'external'; // a link goes to its address, it has no page of its own
         $isNew = ! $record->exists;
         $data['slug'] ?: $data['slug'] = $record->slug; // empty on edit keeps the published URL; on create the model makes one
 

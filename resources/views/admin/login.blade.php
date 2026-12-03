@@ -2,7 +2,7 @@
     Sign-in form (the only panel screen without the shell).
 
     Called by : App\Http\Controllers\Admin\LoginController::form()
-    Posts to  : admin.login (LoginController::store). Calls: nothing.
+    Posts to  : admin.login (LoginController::store). Calls: public/admin/admin.js (show/hide password), <x-admin.icon>.
 --}}
 <!doctype html>
 <html lang="fa" dir="rtl">
@@ -22,9 +22,10 @@
     <input type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" dir="ltr">
   </label>
   <label class="adm-field">گذرواژه
-    <input type="password" name="password" required autocomplete="current-password" dir="ltr">
+    <span class="adm-reveal"><input id="login-password" type="password" name="password" required autocomplete="current-password" dir="ltr"><button type="button" class="adm-iconbtn" data-reveal="login-password" aria-label="نمایش گذرواژه" aria-pressed="false"><x-admin.icon name="eye" /></button></span>
   </label>
-  <button type="submit" class="adm-btn">ورود</button>
+  <button type="submit" class="adm-btn"><x-admin.icon name="log-in" />ورود</button>
 </form>
+<script src="/admin/admin.js" defer></script>
 </body>
 </html>

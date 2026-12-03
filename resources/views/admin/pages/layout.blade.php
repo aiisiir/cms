@@ -11,7 +11,10 @@
 @extends('admin.layout')
 @section('title', 'چیدمان: '.($page->title ?: $page->name))
 @section('content')
-@if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
+<div class="adm-toolbar">
+  <a class="adm-btn-ghost" href="{{ route('admin.pages.edit', $page) }}"><x-admin.icon name="pencil" />ویرایش صفحه</a>
+  <a class="adm-btn-ghost" href="{{ route('admin.pages') }}"><x-admin.icon name="list" />بازگشت به فهرست</a>
+</div>
 @error('part_key')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
 
 @if ($layout['partKeys'] === [])

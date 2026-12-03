@@ -75,7 +75,7 @@
     return doc.body.innerHTML;
   };
 
-  document.querySelectorAll('textarea[data-richtext]').forEach((area) => {
+  const start = (area) => {
     const editor = Jodit.make(area, {
       language: 'fa',
       direction: 'rtl',
@@ -84,12 +84,19 @@
       sourceEditor: 'area',
       askBeforePasteHTML: false,
       defaultActionOnPaste: 'insert_clear_html',
-      toolbarAdaptive: true,
+      toolbarAdaptive: false, // every button visible (wrapping onto more rows) so "insert from media" is never hidden behind a "more" menu
       buttons: ['source', '|', 'bold', 'italic', 'underline', 'strikethrough', '|', 'paragraph', 'ul', 'ol', 'quote', 'hr', '|',
         'link', 'insertMedia', 'table', '|', 'align', 'subscript', 'superscript', '|', 'undo', 'redo', 'eraser', 'fullsize'],
       resizer: { showSize: true, hideSizeTimeout: 1500, forImageChangeAttributes: true, min_width: 32, min_height: 32 },
       link: { openInNewTabCheckbox: true, noFollowCheckbox: false },
     });
     area.form.addEventListener('submit', () => { area.value = normalise(editor.value); });
+  };
+
+  /* An editor made inside a hidden tab measures 0 px wide (its toolbar collapses), so it starts when its tab is first shown. */
+  document.querySelectorAll('textarea[data-richtext]').forEach((area) => {
+    const panel = area.closest('[data-tab]');
+    if (!panel || !panel.hidden) return start(area);
+    new MutationObserver((_, watcher) => { if (!panel.hidden) { watcher.disconnect(); start(area); } }).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
   });
 })();

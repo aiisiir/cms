@@ -1,27 +1,19 @@
 {{--
-    Category tree (indented by depth).
+    Category tree: expand/collapse; right-click (or ⋯) a category for edit / new sub-category / delete.
 
     Called by : App\Http\Controllers\Admin\CategoryAdminController::index()
-    Extends   : admin.layout.  Data: rows = list of [Category, depth].
-    Links to  : admin.categories.create / .edit.
+    Extends   : admin.layout.  Data: byParent (categories grouped by parent id, 0 = top level).  Includes: admin.categories.node (recursive).
 --}}
 @extends('admin.layout')
 @section('title', 'دسته‌بندی‌ها')
 @section('content')
-@if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
-<p><a class="adm-btn" href="{{ route('admin.categories.create') }}">دستهٔ جدید</a></p>
-<table class="adm-table">
-  <thead><tr><th>دسته</th><th>نام</th><th>زبان</th></tr></thead>
-  <tbody>
-  @forelse ($rows as [$c, $depth])
-    <tr>
-      <td><span class="adm-indent-{{ min($depth, 6) }}"><a href="{{ route('admin.categories.edit', $c) }}">{{ $c->title }}</a></span></td>
-      <td dir="ltr">{{ $c->name }}</td>
-      <td dir="ltr">{{ $c->language }}</td>
-    </tr>
-  @empty
-    <tr><td colspan="3">دسته‌ای نیست.</td></tr>
-  @endforelse
-  </tbody>
-</table>
+<div class="adm-toolbar"><a class="adm-btn" href="{{ route('admin.categories.create') }}"><x-admin.icon name="plus" />دستهٔ جدید</a></div>
+@error('delete')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
+<div class="adm-card">
+  @if ($byParent->get(0, collect())->isEmpty())
+    <p>دسته‌ای نیست.</p>
+  @else
+    @include('admin.categories.node', ['categories' => $byParent->get(0), 'byParent' => $byParent])
+  @endif
+</div>
 @endsection

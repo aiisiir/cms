@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Admin\{CategoryOptions, ListFilter};
+use App\Admin\{CategoryOptions, ListFilter, Siblings};
 use App\Http\Controllers\Controller;
 use App\Models\{Module, ModuleView};
 use App\Modules\ModuleRegistry;
@@ -60,6 +60,7 @@ class ModuleAdminController extends Controller
     private function form(Module $module): View
     {
         return view('admin.modules.form', [
+            'siblings' => Siblings::modules(),
             'module' => $module,
             'types' => array_keys(ModuleRegistry::all()),
             'views' => ModuleView::query()->orderBy('title')->get(['id', 'title', 'module_type']),
