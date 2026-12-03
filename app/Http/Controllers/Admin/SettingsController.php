@@ -41,7 +41,7 @@ class SettingsController extends Controller
         ]);
 
         DB::transaction(function () use ($site, $data): void {
-            $site->update(['name' => $data['name'], 'domain' => $data['domain'] ?: null, 'default_language' => $data['default_language'], 'is_active' => ! empty($data['is_active'])]);
+            $site->update(['name' => $data['name'], 'domain' => $data['domain'] ?? null, 'default_language' => $data['default_language'], 'is_active' => ! empty($data['is_active'])]);
 
             foreach (Locale::where('site_id', $site->id)->get() as $locale) {
                 $row = $data['locales'][$locale->id] ?? null;
