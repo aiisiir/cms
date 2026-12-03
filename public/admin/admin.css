@@ -28,7 +28,7 @@
   --adm-side-w: 15rem;
   --adm-side-w-slim: 3.5rem;
   --adm-aside-w: 17rem;
-  --adm-ico: 1.25rem;
+  --adm-ico: 1.5rem;
   --adm-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.18);
   --adm-scrim: rgb(0 0 0 / 0.45);
   --adm-danger-soft: #fdecea;
@@ -59,7 +59,7 @@
 
 /* Shell: menu on the inline-start side (right in Persian), content beside it */
 .adm-shell { display: grid; grid-template-columns: var(--adm-side-w) minmax(0, 1fr); min-block-size: 100vh; }
-.adm-shell.is-slim { grid-template-columns: var(--adm-side-w-slim) minmax(0, 1fr); }
+.is-slim .adm-shell { grid-template-columns: var(--adm-side-w-slim) minmax(0, 1fr); }
 .adm-side { position: sticky; inset-block-start: 0; block-size: 100vh; overflow-y: auto; background: var(--adm-surface); border-inline-end: 1px solid var(--adm-line); }
 .adm-side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--adm-gap-s); padding: var(--adm-gap-s) var(--adm-gap); border-block-end: 1px solid var(--adm-line); }
 .adm-nav { display: grid; gap: 2px; padding: var(--adm-gap-s); }
@@ -69,14 +69,14 @@
 .adm-label { flex: 1; }
 .adm-group-head .adm-ico:last-child { transition: transform 0.15s; }
 .adm-group-body { display: grid; gap: 2px; padding-inline-start: var(--adm-indent); }
-.js .adm-group:not(.is-open) .adm-group-body { display: none; }
+.adm-group:not(.is-open) .adm-group-body { display: none; }
 .adm-group.is-open .adm-group-head .adm-ico:last-child { transform: rotate(180deg); }
 /* Slim (icon-only) menu */
-.adm-shell.is-slim .adm-label, .adm-shell.is-slim .adm-brand, .adm-shell.is-slim .adm-group-head .adm-ico:last-child { display: none; }
-.adm-shell.is-slim .adm-side-head { justify-content: center; padding-inline: 0; }
-.adm-shell.is-slim .adm-group-body { display: grid; padding-inline-start: 0; }
-.adm-shell.is-slim .adm-nav a, .adm-shell.is-slim .adm-group-head { justify-content: center; }
-.adm-shell.is-slim .adm-collapse .adm-ico { transform: scaleX(-1); }
+.is-slim .adm-shell .adm-label, .is-slim .adm-shell .adm-brand, .is-slim .adm-shell .adm-group-head .adm-ico:last-child { display: none; }
+.is-slim .adm-shell .adm-side-head { justify-content: center; padding-inline: 0; }
+.is-slim .adm-shell .adm-group-body { display: grid; padding-inline-start: 0; }
+.is-slim .adm-shell .adm-nav a, .is-slim .adm-shell .adm-group-head { justify-content: center; }
+.is-slim .adm-shell .adm-collapse .adm-ico { transform: scaleX(-1); }
 
 .adm-body { min-inline-size: 0; }
 .adm-bar { display: flex; align-items: center; gap: var(--adm-gap); padding: var(--adm-gap-s) var(--adm-gap); background: var(--adm-surface); border-block-end: 1px solid var(--adm-line); }
@@ -111,6 +111,8 @@
 .adm-tab[aria-selected="true"] { color: var(--adm-accent); border-block-end-color: var(--adm-accent); font-weight: 700; }
 .adm-tab.has-error { color: var(--adm-danger); }
 [data-tab][hidden] { display: none; }
+/* Before admin.js has built the tab bar only the first panel shows (no flash of every panel) */
+.js [data-tabs]:not(.is-ready) [data-tab] ~ [data-tab], .js [data-tabs]:not(.is-ready) > [data-tab] { display: none; }
 .adm-form-wide { max-inline-size: none; }
 .adm-form-wide input:not([type=checkbox]):not([type=radio]), .adm-form-wide select, .adm-form-wide textarea { inline-size: 100%; box-sizing: border-box; }
 
@@ -145,13 +147,13 @@
 
 /* Small screens: the menu slides in over the content */
 @media (max-width: 56rem) {
-  .adm-shell, .adm-shell.is-slim { grid-template-columns: minmax(0, 1fr); }
+  .adm-shell, .is-slim .adm-shell { grid-template-columns: minmax(0, 1fr); }
   .adm-side { position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 40; inline-size: min(var(--adm-side-w), 85vw); transform: translateX(100%); transition: transform 0.2s; box-shadow: var(--adm-shadow); }
   [dir="ltr"] .adm-side { transform: translateX(-100%); }
   .adm-shell.is-open .adm-side { transform: none; }
   .adm-shell.is-open .adm-scrim { display: block; position: fixed; inset: 0; z-index: 30; background: var(--adm-scrim); }
-  .adm-shell.is-slim .adm-label, .adm-shell.is-slim .adm-brand { display: initial; }
-  .adm-shell.is-slim .adm-nav a, .adm-shell.is-slim .adm-group-head { justify-content: flex-start; }
+  .is-slim .adm-shell .adm-label, .is-slim .adm-shell .adm-brand { display: initial; }
+  .is-slim .adm-shell .adm-nav a, .is-slim .adm-shell .adm-group-head { justify-content: flex-start; }
   .adm-collapse { display: none; }
   .adm-menu-btn { display: inline-grid; }
   .adm-split { grid-template-columns: minmax(0, 1fr); }
@@ -284,7 +286,7 @@
 .adm-nav a.is-current { background: var(--adm-accent); color: var(--adm-accent-text); }
 .adm-group.is-open > .adm-group-head { color: var(--adm-accent-text); }
 .adm-group-body { border-inline-start: 1px solid var(--adm-side-line); margin-inline-start: var(--adm-gap); padding-inline-start: var(--adm-gap-s); }
-.adm-shell.is-slim .adm-group-body { border: 0; margin: 0; padding: 0; }
+.is-slim .adm-shell .adm-group-body { border: 0; margin: 0; padding: 0; }
 .adm-bar { box-shadow: var(--adm-shadow-s); border-block-end: 0; }
 .adm-card, .adm-split-aside, .adm-table { border-color: transparent; box-shadow: var(--adm-shadow-s); }
 .adm-card { padding: calc(var(--adm-gap) * 1.5); }

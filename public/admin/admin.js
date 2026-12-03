@@ -130,14 +130,13 @@ document.querySelectorAll('[data-rows]').forEach((box) => {
   });
 });
 
-/* - Shell: .js marks that scripts run (groups can then fold). Menu groups toggle; the slim menu is remembered; on a phone
+/* - Shell: menu groups toggle; the slim menu is remembered; on a phone
      the menu opens as a drawer. Storage may be blocked, so every access is guarded. */
-document.documentElement.classList.add('js');
 const shell = document.querySelector('[data-shell]');
 if (shell) {
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
-  shell.classList.toggle('is-slim', store.get('adm-slim') === '1');
-  shell.querySelector('[data-collapse]').addEventListener('click', () => store.set('adm-slim', shell.classList.toggle('is-slim') ? '1' : '0'));
+  // the saved choice was already applied by shell-init.js (in <head>); here only the toggle
+  shell.querySelector('[data-collapse]').addEventListener('click', () => store.set('adm-slim', document.documentElement.classList.toggle('is-slim') ? '1' : '0'));
   shell.querySelectorAll('[data-group-toggle]').forEach((b) => b.addEventListener('click', () => {
     const open = b.closest('[data-group]').classList.toggle('is-open');
     b.setAttribute('aria-expanded', open);
@@ -152,7 +151,7 @@ if (shell) {
      error) opens. data-tab-icon adds a Lucide icon. Without scripts all panels stay visible. */
 document.querySelectorAll('[data-tabs]').forEach((box) => {
   const panels = [...box.querySelectorAll('[data-tab]')].filter((p) => p.closest('[data-tabs]') === box); // the form may sit between the box and its panels
-  if (panels.length < 2) return;
+  if (panels.length < 2) { box.classList.add('is-ready'); return; } // nothing to build: just show it
   const list = document.createElement('div');
   list.className = 'adm-tablist';
   list.setAttribute('role', 'tablist');
@@ -180,6 +179,7 @@ document.querySelectorAll('[data-tabs]').forEach((box) => {
   const wanted = panels.findIndex((p) => '#' + encodeURIComponent(p.dataset.tab) === location.hash);
   const failing = panels.findIndex((p) => p.querySelector('.adm-error'));
   show(failing >= 0 ? failing : Math.max(wanted, 0));
+  box.classList.add('is-ready');
 });
 
 /* - [data-reveal="inputId"] button: shows/hides a password while pressed on. */

@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="/admin/vendor/jodit/jodit.min.css">
 <script src="/admin/vendor/jodit/jodit.min.js" defer></script>
 @endif
+<script src="/admin/shell-init.js"></script>
 <script src="/admin/admin.js" defer></script>
 <script src="/admin/editor.js" defer></script>
 </head>
