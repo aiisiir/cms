@@ -19,11 +19,13 @@ class SettingsTest extends TestCase
         $fa = Locale::where('code', 'fa')->firstOrFail();
 
         $this->get('/admin/settings')->assertOk()->assertSee('تنظیمات سایت');
-        $this->put('/admin/settings', [
+        $response = $this->put('/admin/settings', [
             'name' => 'Expo', 'default_language' => 'fa', 'is_active' => 1,
             'locales' => [$fa->id => ['name' => 'فارسی', 'direction' => 'rtl', 'calendar' => 'jalali']], // not ticked "active", but it is the default: stays on
             'new' => ['code' => 'ar', 'name' => 'العربية', 'direction' => 'rtl', 'calendar' => 'gregorian'],
-        ])->assertSessionHasNoErrors();
+        ]);
+        $response->assertSessionHasNoErrors();
+        $this->assertTrue($response->isRedirect(), 'status '.$response->status().' '.($response->exception?->getMessage() ?? substr(strip_tags($response->getContent()), 0, 300)));
 
         $this->assertSame('Expo', Site::first()->name);
         $this->assertTrue($fa->fresh()->is_active);
