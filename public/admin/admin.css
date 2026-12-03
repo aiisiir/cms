@@ -5,17 +5,17 @@
 @font-face { font-family: Vazirmatn; src: url("fonts/Vazirmatn.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 :root {
-  --adm-bg: #f4f5f7;
+  --adm-bg: #f3f5fa;
   --adm-surface: #ffffff;
   --adm-text: #1b1f24;
   --adm-muted: #5b6470;
   --adm-line: #dde1e6;
-  --adm-accent: #1f5fbf;
+  --adm-accent: #2f5bea;
   --adm-accent-text: #ffffff;
   --adm-danger: #b3261e;
   --adm-ok: #1b7a43;
   --adm-warn: #946200;
-  --adm-radius: 8px;
+  --adm-radius: 10px;
   --adm-gap: 1rem;
   --adm-gap-s: 0.5rem;
   --adm-indent: 1.25rem;
@@ -32,11 +32,19 @@
   --adm-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.18);
   --adm-scrim: rgb(0 0 0 / 0.45);
   --adm-danger-soft: #fdecea;
-  --adm-accent-soft: #e8f0fc;
+  --adm-accent-soft: #eaefff;
   --adm-dialog-w: 34rem;
   --adm-main-w: 80rem;
   --adm-bp: 56rem;
   --adm-drag-opacity: 0.4;
+  --adm-side-bg: #1b2540;
+  --adm-side-text: #c7d0e6;
+  --adm-side-line: rgb(255 255 255 / 0.1);
+  --adm-side-hover: rgb(255 255 255 / 0.08);
+  --adm-shadow-s: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+  --adm-focus: 0 0 0 3px rgb(47 91 234 / 0.25);
+  --adm-hover-opacity: 0.88;
+  --adm-row-hover: #f7f9fe;
 }
 
 .adm { margin: 0; background: var(--adm-bg); color: var(--adm-text); font: var(--adm-size)/1.7 var(--adm-font); }
@@ -264,3 +272,34 @@
 .adm-perms { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--adm-gap-s); }
 .adm-hint { color: var(--adm-muted); }
 .adm-form-wide .adm-form, .adm-form-wide .adm-form-wide { max-inline-size: none; }
+
+/* Look: dark side menu, soft cards, clear focus (colours are the tokens above) */
+.adm-side { background: var(--adm-side-bg); border-inline-end: 0; color: var(--adm-side-text); }
+.adm-side-head { border-block-end-color: var(--adm-side-line); }
+.adm-brand { color: var(--adm-accent-text); font-size: var(--adm-size-l); letter-spacing: 0; }
+.adm-side .adm-iconbtn { color: var(--adm-side-text); }
+.adm-side .adm-iconbtn:hover, .adm-side .adm-iconbtn:focus-visible { background: var(--adm-side-hover); border-color: transparent; color: var(--adm-accent-text); }
+.adm-nav a, .adm-group-head { color: var(--adm-side-text); }
+.adm-nav a:hover, .adm-group-head:hover { background: var(--adm-side-hover); color: var(--adm-accent-text); }
+.adm-nav a.is-current { background: var(--adm-accent); color: var(--adm-accent-text); }
+.adm-group.is-open > .adm-group-head { color: var(--adm-accent-text); }
+.adm-group-body { border-inline-start: 1px solid var(--adm-side-line); margin-inline-start: var(--adm-gap); padding-inline-start: var(--adm-gap-s); }
+.adm-shell.is-slim .adm-group-body { border: 0; margin: 0; padding: 0; }
+.adm-bar { box-shadow: var(--adm-shadow-s); border-block-end: 0; }
+.adm-card, .adm-split-aside, .adm-table { border-color: transparent; box-shadow: var(--adm-shadow-s); }
+.adm-card { padding: calc(var(--adm-gap) * 1.5); }
+.adm-title { font-weight: 800; }
+.adm-part-title { font-weight: 700; }
+.adm-btn { box-shadow: var(--adm-shadow-s); font-weight: 600; transition: opacity 0.15s; }
+.adm-btn:hover { opacity: var(--adm-hover-opacity); }
+.adm-btn-ghost { box-shadow: var(--adm-shadow-s); transition: border-color 0.15s, color 0.15s; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focus-visible, .adm-btn-ghost:focus-visible { outline: none; box-shadow: var(--adm-focus); border-color: var(--adm-accent); }
+.adm-table th { background: var(--adm-bg); color: var(--adm-muted); font-weight: 700; }
+.adm-table tbody tr:hover, .adm-tree-row:hover { background: var(--adm-row-hover); }
+.adm-tree-row:hover, .adm-tree-row.is-ctx { background: var(--adm-accent-soft); }
+.adm-tab[aria-selected="true"] { border-block-end-width: 3px; }
+.adm-badge { background: var(--adm-bg); border-color: transparent; }
+.adm-badge-published { background: var(--adm-accent-soft); }
+.adm-dialog { box-shadow: var(--adm-shadow); }
+.adm-split-aside .adm-siblings li:hover { background: var(--adm-row-hover); }
+.adm-split-aside .adm-siblings li.is-current { background: var(--adm-accent-soft); font-weight: 700; }

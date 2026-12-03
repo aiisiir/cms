@@ -20,7 +20,7 @@ use Illuminate\Support\Arr;
  *          link_is_external, external_url (the source; empty unless the owner chose "external")
  *          record_slug, record_lang, page_slug, page_lang  (separate on purpose: build any link yourself)
  *          categories[] each: id, title, name (the leaf), root{id,title,name}, branches[{...}], leaf{...}, path ("A / B / C")
- *          attachments{images[],files[],videos[],audios[],featured,has_*} (fields of a file: see attachments()), date{...} (only when the module shows dates),
+ *          attachments{images[],files[],videos[],audios[],featured,cover,has_*} (fields of a file: see attachments()), date{...} (only when the module shows dates),
  *          position (1-based), index (0-based), is_first, is_last, is_odd, is_even
  * flags    has_records, count
  * date     iso, gregorian, jalali, display (in the locale's calendar), year, month, day, month_name,
@@ -131,7 +131,8 @@ final class ModuleData
             $item['is_featured'] && $featured = $item;
         }
 
-        return $groups + ['featured' => $featured, 'has_featured' => $featured !== null, 'has_images' => $groups['images'] !== [], 'has_files' => $groups['files'] !== [], 'has_videos' => $groups['videos'] !== [], 'has_audios' => $groups['audios'] !== []];
+        // cover: the featured image, else the first image: what a list shows beside the title.
+        return $groups + ['featured' => $featured, 'cover' => $featured ?? ($groups['images'][0] ?? null), 'has_featured' => $featured !== null, 'has_images' => $groups['images'] !== [], 'has_files' => $groups['files'] !== [], 'has_videos' => $groups['videos'] !== [], 'has_audios' => $groups['audios'] !== []];
     }
 
     /** @return array<string, mixed> a category with its whole chain: root, branches in between, leaf, and one merged path */

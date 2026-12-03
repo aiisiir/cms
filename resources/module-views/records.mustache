@@ -12,6 +12,7 @@
       {{! link is the ready href (external source or content page, as chosen in the panel). The same parts are
           also given separately: page_lang, page_slug, record_slug, record_name, record_title. Build your own link
           with them when it must sit on an image or button. }}
+      {{#attachments.cover}}<img class="cms-record-cover" src="{{controller_url}}?w=480&amp;h=320" alt="{{alt}}" width="480" height="320" loading="lazy">{{/attachments.cover}}
       <a href="{{link}}"{{#link_is_external}} target="_blank" rel="noopener noreferrer"{{/link_is_external}}>{{#record_title}}{{record_title}}{{/record_title}}{{^record_title}}{{record_name}}{{/record_title}}</a>
       {{#date}}<time datetime="{{iso}}">{{display}}</time>{{/date}}
       {{#summary}}<p>{{summary}}</p>{{/summary}}
