@@ -59,11 +59,11 @@ if (board) {
   };
 
   board.querySelectorAll('[data-placement][draggable]').forEach((li) => {
-    li.addEventListener('dragstart', () => { dragged = li; li.classList.add('is-dragging'); });
+    li.addEventListener('dragstart', (e) => { dragged = li; li.classList.add('is-dragging'); e.dataTransfer.setData('text/plain', 'placement'); });
     li.addEventListener('dragend', () => { li.classList.remove('is-dragging'); dragged = null; save(); });
     ['up', 'down'].forEach((dir) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'adm-btn adm-btn-quiet'; b.textContent = dir === 'up' ? '▲' : '▼';
+      b.type = 'button'; b.className = 'adm-iconbtn'; b.textContent = dir === 'up' ? '▲' : '▼';
       b.setAttribute('aria-label', dir === 'up' ? 'بالا' : 'پایین');
       b.addEventListener('click', () => {
         const other = dir === 'up' ? li.previousElementSibling : li.nextElementSibling;
@@ -80,8 +80,28 @@ if (board) {
       const after = [...ul.querySelectorAll('[data-placement]:not(.is-dragging)')].find((li) => e.clientY < li.getBoundingClientRect().top + li.offsetHeight / 2);
       after ? after.before(dragged) : ul.append(dragged);
     });
+    // A module type dragged from the palette: create a new module of that type in this part.
+    ul.addEventListener('drop', (e) => {
+      const t = e.dataTransfer.getData('text/plain');
+      const form = document.querySelector('[data-drop-form]');
+      if (!form || !t.startsWith('type:')) return;
+      e.preventDefault();
+      form.elements.part_key.value = ul.dataset.part;
+      form.elements.type_key.value = t.slice(5);
+      form.submit();
+    });
   });
+  document.querySelectorAll('[data-palette-type]').forEach((li) => li.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', 'type:' + li.dataset.paletteType)));
 }
+
+/* - [data-dialog-open="id"] opens that <dialog> (the gear of a module). [data-add-part="key"] opens the add dialog for that part. */
+document.querySelectorAll('[data-dialog-open]').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.dialogOpen).showModal()));
+document.querySelectorAll('[data-add-part]').forEach((b) => b.addEventListener('click', () => {
+  const d = document.getElementById('adm-add');
+  d.querySelectorAll('[name=part_key]').forEach((i) => { i.value = b.dataset.addPart; });
+  d.querySelector('[data-add-part-name]').textContent = b.dataset.addPart;
+  d.showModal();
+}));
 
 /* - [data-dropzone] (admin/media/index): drop or pick files, upload them one request each with fetch, then reload. */
 document.querySelectorAll('[data-dropzone]').forEach((zone) => {
@@ -117,16 +137,60 @@ if (viewSelect) {
   viewSelect.addEventListener('change', showGroup);
 }
 
-/* - [data-rows] (head items manager): "add item" clones the <template> with the next row number. */
-document.querySelectorAll('[data-rows]').forEach((box) => {
-  const add = box.querySelector('[data-row-add]');
+/* - [data-head-items] (components/admin/head-items): paste HTML tags -> rows; drag to reorder; remove. The pasted text is parsed
+     with DOMParser into an inert document (nothing runs, nothing loads) and only copied into form fields as plain values. */
+document.querySelectorAll('[data-head-items]').forEach((box) => {
+  const allowed = box.dataset.tags.split(',');
+  const list = box.querySelector('[data-head-list]');
   const template = box.querySelector('[data-row-template]');
-  if (!add || !template) return;
-  add.hidden = false; // without JS the button stays hidden and the page offers two empty rows
-  add.addEventListener('click', () => {
-    const next = box.querySelectorAll('[data-row]').length;
-    add.before(template.content.cloneNode(true));
-    box.querySelectorAll('[data-row]')[next].querySelectorAll('[name]').forEach((field) => { field.name = field.name.replace('__i__', next); });
+  const paste = box.querySelector('[data-head-paste]');
+  const note = box.querySelector('[data-head-note]');
+  const importBtn = box.querySelector('[data-head-import]');
+  const addBtn = box.querySelector('[data-row-add]');
+  let counter = Date.now(); // unique field index; the ORDER is the DOM order
+  let dragged = null;
+
+  const wire = (row) => {
+    row.querySelector('[data-row-remove]').addEventListener('click', () => row.remove());
+    row.addEventListener('dragstart', (e) => { if (e.target !== row) return; dragged = row; row.classList.add('is-dragging'); });
+    row.addEventListener('dragend', () => { row.classList.remove('is-dragging'); dragged = null; });
+  };
+  list.querySelectorAll('[data-row]').forEach(wire);
+  list.addEventListener('dragover', (e) => {
+    if (!dragged) return;
+    e.preventDefault();
+    const after = [...list.querySelectorAll('[data-row]:not(.is-dragging)')].find((r) => e.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2);
+    after ? after.before(dragged) : list.append(dragged);
+  });
+  // Dragging starts from the grip only, so selecting text in the fields still works.
+  list.addEventListener('mousedown', (e) => { const row = e.target.closest('[data-row]'); if (row) row.draggable = !!e.target.closest('.adm-ico'); });
+
+  const addRow = (tag, attrs, text) => {
+    const n = counter++;
+    const row = template.content.firstElementChild.cloneNode(true);
+    row.querySelectorAll('[name]').forEach((f) => { f.name = f.name.replace('__i__', n); });
+    row.querySelector('select').value = tag;
+    row.querySelector('input[type=text], input:not([type])').value = attrs;
+    row.querySelector('textarea').value = text;
+    wire(row); list.append(row);
+  };
+  const attrLine = (el) => [...el.attributes].map((a) => (a.value === '' ? a.name : a.name + '=' + (/^[^\s"]+$/.test(a.value) ? a.value : '"' + a.value + '"'))).join(' ');
+
+  importBtn.hidden = false; addBtn.hidden = false;
+  addBtn.addEventListener('click', () => addRow('', '', ''));
+  importBtn.addEventListener('click', () => {
+    const doc = new DOMParser().parseFromString('<!doctype html><html><head></head><body>' + paste.value + '</body></html>', 'text/html');
+    const found = [...doc.head.children, ...doc.body.children];
+    let added = 0; const skipped = [];
+    found.forEach((el) => {
+      const name = el.tagName.toLowerCase();
+      if (name === 'script' && /ld\+json/i.test(el.getAttribute('type') || '')) { allowed.includes('jsonld') ? (addRow('jsonld', '', el.textContent.trim()), added++) : skipped.push('JSON-LD'); return; }
+      if (!allowed.includes(name)) { skipped.push('<' + name + '>'); return; }
+      if (name === 'title' || name === 'style' || (name === 'script' && !el.hasAttribute('src'))) { addRow(name, name === 'script' ? attrLine(el) : '', el.textContent.trim()); added++; return; }
+      addRow(name, attrLine(el), ''); added++;
+    });
+    note.textContent = `${added} مورد افزوده شد.` + (skipped.length ? ` پشتیبانی/اجازه نشد: ${skipped.join('، ')}` : '');
+    if (added) paste.value = '';
   });
 });
 
@@ -295,7 +359,7 @@ document.querySelectorAll('[data-attachments]').forEach((box) => {
     li.querySelector('[data-attach-up]').addEventListener('click', () => li.previousElementSibling?.before(li));
     li.querySelector('[data-attach-down]').addEventListener('click', () => li.nextElementSibling?.after(li));
     li.querySelector('[data-attach-remove]').addEventListener('click', () => { li.remove(); sync(); });
-    li.addEventListener('dragstart', () => { dragged = li; li.classList.add('is-dragging'); });
+    li.addEventListener('dragstart', (e) => { dragged = li; li.classList.add('is-dragging'); e.dataTransfer.setData('text/plain', 'placement'); });
     li.addEventListener('dragend', () => { li.classList.remove('is-dragging'); dragged = null; });
   };
   list.querySelectorAll('.adm-attach-item').forEach(wire);

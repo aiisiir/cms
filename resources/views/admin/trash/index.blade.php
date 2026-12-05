@@ -13,7 +13,7 @@
 @foreach ($groups as $type => $group)
   <h2 class="adm-part-title">{{ $group['label'] }}</h2>
   <table class="adm-table">
-    <thead><tr><th>مورد</th><th>حذف شده در</th><th>مانده تا حذف نهایی</th><th></th></tr></thead>
+    <thead><tr><th>مورد</th><th>حذف شده در</th><th>مانده تا حذف نهایی</th><th>اقدامات</th></tr></thead>
     <tbody>
     @forelse ($group['items'] as $item)
       <tr>

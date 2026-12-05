@@ -2,7 +2,7 @@
     Create / edit a module.
 
     Called by : App\Http\Controllers\Admin\ModuleAdminController::create()/edit()
-    Extends   : admin.layout.  Data: module, types, views, schemas (views' settings_schema), orders, iconsText, categoryOptions, categoryIds, pages (where it is placed).
+    Extends   : admin.layout.  Data: module, types, views, schemas (views' settings_schema), orders, iconsText, categoryOptions, categoryIds, pageTree + placedIds (where it is placed).
     Posts to  : admin.modules.store / .update / .destroy.  Calls: admin/partials/{toolbar,form-foot,siblings}; components/admin/picker (categories); copy button and [data-view-select] in public/admin/admin.js.
 --}}
 @extends('admin.layout')
@@ -13,11 +13,11 @@
 @section('content')
 @include('admin.partials.toolbar', [
   'form' => 'module-form', 'back' => route('admin.modules'),
+  'links' => $module->exists ? [[route('admin.records', $module->type_key), 'list', 'رکوردهای این ماژول']] : [],
   'delete' => $module->exists ? [route('admin.modules.destroy', $module), 'ماژول به زباله‌دان می‌رود و تا '.config('cms.trash_days').' روز قابل بازگردانی است. ادامه می‌دهید؟'] : null,
 ])
 @if ($module->exists)
 <p>کد جاسازی در محتوا: <code dir="ltr">[{MODULE_{{ $module->id }}}]</code> <button type="button" class="adm-btn-ghost" data-copy="[{MODULE_{{ $module->id }}}]"><x-admin.icon name="copy" />کپی</button></p>
-<p>این ماژول در صفحه‌های زیر قرار دارد: @forelse ($pages as $p)<a href="{{ route('admin.pages.layout', $p) }}">{{ $p->title ?: $p->name }}</a>@if (! $loop->last)، @endif @empty هیچ‌جا @endforelse</p>
 @endif
 <div class="adm-card" data-tabs>
 <form method="post" id="module-form" action="{{ $module->exists ? route('admin.modules.update', $module) : route('admin.modules.store') }}" class="adm-form adm-form-wide">
@@ -63,6 +63,12 @@
     <x-admin.picker name="categories" label="فیلتر دسته‌بندی (هیچ‌کدام = همهٔ رکوردهای همین نوع به زبان صفحه؛ فقط دسته‌های انتهایی)" :options="$categoryOptions" :selected="old('categories', $categoryIds)" />
     @error('categories')<span class="adm-error">{{ $message }}</span>@enderror
   </div>
+  @if ($module->exists)
+  <div class="adm-form" data-tab="صفحه‌ها" data-tab-icon="file-text">
+    @if ($pageTree->isEmpty())<p>این ماژول هنوز در هیچ صفحه‌ای نیست. از «مدیریت چیدمان» هر صفحه اضافه‌اش کنید.</p>
+    @else @include('admin.modules.page-node', ['pages' => $pageTree->get(0, collect()), 'byParent' => $pageTree])@endif
+  </div>
+  @endif
   @include('admin.partials.form-foot', ['back' => route('admin.modules')])
 </form>
 </div>

@@ -85,9 +85,10 @@
       <textarea name="summary" rows="3">{{ old('summary', $record->summary) }}</textarea>
       @error('summary')<span class="adm-error">{{ $message }}</span>@enderror
     </label>
-    <label class="adm-field">محتوا
+    {{-- a div, not a <label>: a label hands every click inside the editor to the textarea and the selection is lost --}}
+    <div class="adm-editor"><span>محتوا</span>
       <textarea name="content" rows="14" data-richtext>{{ old('content', $record->content) }}</textarea>
-    </label>
+    </div>
   </div>
   @endunless
 

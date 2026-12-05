@@ -4,7 +4,7 @@
     Included by : the @section('aside') of the edit screens.  Data: title (heading), items (App\Admin\Siblings::*), current (id or null), create (URL, optional).
 --}}
 <h2 class="adm-part-title">{{ $title }}</h2>
-@isset ($create)<a class="adm-btn-ghost" href="{{ $create }}"><x-admin.icon name="plus" />جدید</a>@endisset
+@isset ($create)<a class="adm-btn-ghost adm-sib-new" href="{{ $create }}"><x-admin.icon name="plus" />جدید</a>@endisset
 <ul class="adm-siblings">
 @foreach ($items as $item)
   <li @class(['is-current' => ($current ?? null) === $item['id']])>

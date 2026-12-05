@@ -75,6 +75,19 @@
     return doc.body.innerHTML;
   };
 
+  /* Same list as config('cms.editor_colors') and public/content.css: the sanitiser keeps only these colours. */
+  const COLORS = ['1f2937', 'dc2626', 'ea580c', 'ca8a04', '16a34a', '0891b2', '2563eb', '7c3aed', 'db2777', '6b7280', 'ffffff'].map((c) => '#' + c);
+
+  /* Text direction of the current block (written as dir="rtl|ltr", which the sanitiser keeps). */
+  Jodit.defaultOptions.controls.direction = {
+    text: 'RTL/LTR', tooltip: 'جهت متن (چپ‌به‌راست / راست‌به‌چپ)',
+    exec: (editor) => {
+      const block = Jodit.modules.Dom.closest(editor.s.current(), ['p', 'h2', 'h3', 'h4', 'li', 'blockquote'], editor.editor);
+      if (block) block.setAttribute('dir', block.getAttribute('dir') === 'ltr' ? 'rtl' : 'ltr');
+      editor.synchronizeValues();
+    },
+  };
+
   const start = (area) => {
     const editor = Jodit.make(area, {
       language: 'fa',
@@ -85,8 +98,11 @@
       askBeforePasteHTML: false,
       defaultActionOnPaste: 'insert_clear_html',
       toolbarAdaptive: false, // every button visible (wrapping onto more rows) so "insert from media" is never hidden behind a "more" menu
-      buttons: ['source', '|', 'bold', 'italic', 'underline', 'strikethrough', '|', 'paragraph', 'ul', 'ol', 'quote', 'hr', '|',
-        'link', 'insertMedia', 'table', '|', 'align', 'subscript', 'superscript', '|', 'undo', 'redo', 'eraser', 'fullsize'],
+      colors: COLORS,
+      controls: { fontsize: { list: [12, 14, 18, 24, 32] }, font: { list: { 'sans-serif': 'Sans', serif: 'Serif', monospace: 'Mono' } } },
+      buttons: ['source', '|', 'bold', 'italic', 'underline', 'strikethrough', '|', 'font', 'fontsize', 'brush', 'paragraph', '|', 'ul', 'ol', 'quote', 'hr', '|',
+        'align', 'direction', 'indent', 'outdent', '|', 'link', 'insertMedia', 'table', '|', 'subscript', 'superscript', '|',
+        'cut', 'copy', 'paste', 'selectall', 'copyformat', 'find', '|', 'undo', 'redo', 'eraser', 'fullsize'],
       resizer: { showSize: true, hideSizeTimeout: 1500, forImageChangeAttributes: true, min_width: 32, min_height: 32 },
       link: { openInNewTabCheckbox: true, noFollowCheckbox: false },
     });

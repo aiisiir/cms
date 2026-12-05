@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Admin\{CategoryOptions, ListFilter, Siblings};
 use App\Http\Controllers\Controller;
-use App\Models\{Module, ModuleView};
+use App\Models\{Module, ModuleView, Page};
 use App\Modules\ModuleRegistry;
 use App\Rendering\ModuleData;
 use Illuminate\Http\{RedirectResponse, Request};
@@ -50,6 +50,24 @@ class ModuleAdminController extends Controller
         return back()->with('status', 'ذخیره شد.');
     }
 
+    /** The gear popup and on/off switch of the layout screen: only the fields sent change (categories and the view's own settings stay). */
+    public function quick(Request $request, Module $module): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['nullable', 'string', 'max:255'],
+            'show_title' => ['boolean'],
+            'is_enabled' => ['boolean'],
+            'show_date' => ['boolean'],
+            'record_limit' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'view_id' => ['nullable', 'integer', 'exists:views,id'],
+            'icons' => ['nullable', 'string', 'max:2000'],
+        ]);
+        array_key_exists('icons', $data) && $data['icons'] = $this->parseIcons((string) $data['icons']);
+        $module->update($data + ['updated_by' => Auth::id()]);
+
+        return back()->with('status', 'ماژول ذخیره شد.');
+    }
+
     public function destroy(Module $module): RedirectResponse
     {
         $module->delete();
@@ -69,8 +87,23 @@ class ModuleAdminController extends Controller
             'iconsText' => collect($module->icons ?? [])->map(fn ($i) => ($i['icon'] ?? '').(($i['enabled'] ?? true) ? '' : '|off'))->implode("\n"),
             'categoryOptions' => CategoryOptions::leaves(),
             'categoryIds' => $module->exists ? $module->categories()->pluck('categories.id')->all() : [],
-            'pages' => $module->exists ? $module->placements()->with('page:id,title,name')->get()->pluck('page')->filter()->unique('id') : collect(),
+            'pageTree' => $module->exists ? $this->pageTree($module) : collect(),
+            'placedIds' => $module->exists ? $module->placements()->pluck('page_id')->unique()->all() : [],
         ]);
+    }
+
+    /** The pages this module is placed on, each under its ancestors: [parent id (0 = top) => pages]. */
+    private function pageTree(Module $module): \Illuminate\Support\Collection
+    {
+        $all = Page::query()->get(['id', 'parent_id', 'title', 'name'])->keyBy('id');
+        $keep = [];
+        foreach ($module->placements()->pluck('page_id') as $id) {
+            for ($p = $all[$id] ?? null; $p && ! isset($keep[$p->id]); $p = $all[$p->parent_id] ?? null) {
+                $keep[$p->id] = true;
+            }
+        }
+
+        return $all->only(array_keys($keep))->groupBy(fn ($p) => $p->parent_id ?? 0);
     }
 
     /** Validates and writes the module, its settings and its category filter in ONE transaction. */

@@ -13,6 +13,7 @@
 @error('transfer')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
 @include('admin.partials.list-filter', ['action' => route('admin.pages'), 'sorts' => null, 'filters' => ['status' => ['label' => 'وضعیت', 'options' => $status], 'language' => ['label' => 'زبان', 'options' => $locales]]])
 <div class="adm-card">
+  <div class="adm-tree-head" aria-hidden="true"><span class="adm-tree-spacer"></span><span class="adm-tree-title">نام صفحه</span><span class="adm-tree-status">وضعیت</span><span class="adm-tree-meta">نشانی</span><span class="adm-tree-actions">اقدامات</span></div>
   @if ($byParent->get(0, collect())->isEmpty())
     <p>هنوز صفحه‌ای ساخته نشده است.</p>
   @else

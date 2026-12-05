@@ -31,7 +31,7 @@
       <label class="adm-field">قالب نما (Mustache)<textarea name="html" class="adm-code" required>{{ old('html', $view->html) }}</textarea>@error('html')<span class="adm-error">{{ $message }}</span>@enderror</label>
     </div>
     <div class="adm-form" data-tab="تنظیمات نما" data-tab-icon="settings">
-      <label class="adm-field">تنظیمات نما (JSON؛ در فرم ماژول نمایش داده می‌شود و در Mustache به‌شکل <bdi dir="ltr">{{ '{{settings.key}}' }}</bdi> است)<textarea name="settings_schema" class="adm-code" rows="6" placeholder='[{"key":"columns","label":"ستون‌ها","type":"number","default":3}]'>{{ old('settings_schema', $view->settings_schema ? json_encode($view->settings_schema, JSON_UNESCAPED_UNICODE) : '') }}</textarea>@error('settings_schema')<span class="adm-error">{{ $message }}</span>@enderror</label>
+      <label class="adm-field">تنظیمات نما (JSON؛ در فرم ماژول نمایش داده می‌شود و در Mustache به‌شکل <bdi dir="ltr">@{{settings.key}}</bdi> است)<textarea name="settings_schema" class="adm-code" rows="6" placeholder='[{"key":"columns","label":"ستون‌ها","type":"number","default":3}]'>{{ old('settings_schema', $view->settings_schema ? json_encode($view->settings_schema, JSON_UNESCAPED_UNICODE) : '') }}</textarea>@error('settings_schema')<span class="adm-error">{{ $message }}</span>@enderror</label>
     </div>
     <div class="adm-form" data-tab="CSS و JS" data-tab-icon="palette">
       <label class="adm-field">CSS<textarea name="css" class="adm-code">{{ old('css', $view->css) }}</textarea></label>

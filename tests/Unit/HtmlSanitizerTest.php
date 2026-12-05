@@ -54,4 +54,25 @@ class HtmlSanitizerTest extends TestCase
         $this->assertStringNotContainsString('onplay', $clean);
         $this->assertStringNotContainsString('evil.test', $clean);
     }
+
+    public function test_palette_colours_sizes_and_fonts_become_classes_and_everything_else_is_dropped(): void
+    {
+        $clean = HtmlSanitizer::clean('<p style="color: #DC2626; font-size: 24px; font-family: serif">a</p>'
+            .'<table><tr><td style="background-color: rgb(22, 163, 74)">b</td><td style="color: #123456; font-size: 99px; position: fixed">c</td></tr></table>');
+
+        $this->assertStringContainsString('class="c-dc2626 fs-24 ff-serif"', $clean);
+        $this->assertStringContainsString('class="bg-16a34a"', $clean);
+        $this->assertStringNotContainsString('style=', $clean);
+        $this->assertStringNotContainsString('123456', $clean);
+        $this->assertStringNotContainsString('position', $clean);
+    }
+
+    public function test_the_palette_is_the_same_in_config_stylesheet_and_editor(): void
+    {
+        foreach (config('cms.editor_colors') as $hex) {
+            $this->assertStringContainsString(".c-{$hex}{", file_get_contents(public_path('content.css')));
+            $this->assertStringContainsString(".bg-{$hex}{", file_get_contents(public_path('content.css')));
+            $this->assertStringContainsString("'{$hex}'", file_get_contents(public_path('admin/editor.js')));
+        }
+    }
 }

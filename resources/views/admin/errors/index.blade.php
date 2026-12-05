@@ -1,5 +1,5 @@
 {{--
-    Error log list. Search by reference code, class, message or path.
+    Error log list. Search by reference code, class, message or path; optional date range (?from, ?to).
 
     Called by : App\Http\Controllers\Admin\ErrorLogController::index()
     Extends   : admin.layout.  Data: errors (paginator).  Includes: admin.partials.list-filter.  Links to: admin.errors.show.
@@ -7,7 +7,7 @@
 @extends('admin.layout')
 @section('title', 'خطاها')
 @section('content')
-@include('admin.partials.list-filter', ['action' => route('admin.errors'), 'filters' => [], 'sorts' => null])
+@include('admin.partials.list-filter', ['action' => route('admin.errors'), 'filters' => [], 'sorts' => null, 'dates' => true])
 <table class="adm-table">
   <thead><tr><th>کد</th><th>زمان</th><th>خطا</th><th>نشانی</th></tr></thead>
   <tbody>

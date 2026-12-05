@@ -21,13 +21,12 @@
     <div class="adm-tree-row" data-ctx="{{ json_encode($menu, JSON_UNESCAPED_UNICODE) }}">
       @if ($kids->isNotEmpty())<button type="button" class="adm-tree-toggle" data-tree-toggle aria-label="باز/بسته"><x-admin.icon name="chevron-down" /></button>@else<span class="adm-tree-spacer"></span>@endif
       <a class="adm-tree-title" href="{{ route('admin.pages.edit', $page) }}">{{ $page->title ?: $page->name }}</a>
-      @if ($page->is_home)<span class="adm-badge">صفحهٔ اصلی</span>@endif
-      <span class="adm-badge adm-badge-{{ $page->status->value }}">{{ $status[$page->status->value] }}</span>
+      <span class="adm-tree-status">@if ($page->is_home)<span class="adm-badge">صفحهٔ اصلی</span> @endif<span class="adm-badge adm-badge-{{ $page->status->value }}">{{ $status[$page->status->value] }}</span></span>
       <span class="adm-tree-meta" dir="ltr">/{{ $page->language }}/{{ $page->slug }}</span>
       <span class="adm-tree-actions">
         <a class="adm-iconbtn" href="{{ $view }}" target="_blank" rel="noopener" title="مشاهدهٔ صفحه" aria-label="مشاهدهٔ صفحه"><x-admin.icon name="eye" /></a>
         <a class="adm-iconbtn" href="{{ route('admin.pages.layout', $page) }}" title="مدیریت چیدمان" aria-label="مدیریت چیدمان"><x-admin.icon name="layout-template" /></a>
-        <a class="adm-btn-ghost" href="{{ route('admin.pages.edit', $page) }}"><x-admin.icon name="pencil" />ویرایش</a>
+        <a class="adm-iconbtn" href="{{ route('admin.pages.edit', $page) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a>
         <button type="button" class="adm-iconbtn" data-ctx-open title="بیشتر" aria-label="بیشتر"><x-admin.icon name="ellipsis" /></button>
       </span>
     </div>

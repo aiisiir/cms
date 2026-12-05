@@ -15,7 +15,7 @@ final class Navigation
     /** @return list<array<string, mixed>> */
     public static function menu(): array
     {
-        $contentTypes = array_map(fn ($t) => ['label' => $t->label, 'icon' => self::typeIcon($t->key), 'url' => route('admin.records', $t->key), 'type' => $t->key, 'routes' => ['admin.records*']], ModuleRegistry::all());
+        $contentTypes = array_map(fn ($t) => ['label' => $t->label, 'icon' => $t->icon, 'url' => route('admin.records', $t->key), 'type' => $t->key, 'routes' => ['admin.records*']], ModuleRegistry::all());
 
         $menu = [
             ['label' => 'پیشخوان', 'icon' => 'layout-dashboard', 'url' => route('admin.dashboard'), 'routes' => ['admin.dashboard']],
@@ -73,10 +73,5 @@ final class Navigation
         }
 
         return ! isset($item['type']) || ($request->route('type') ?? $request->route('record')?->type) === $item['type'];
-    }
-
-    private static function typeIcon(string $key): string
-    {
-        return ['news' => 'newspaper', 'link' => 'link', 'contact' => 'mail', 'richtext' => 'type'][$key] ?? 'folder';
     }
 }

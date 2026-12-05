@@ -70,12 +70,12 @@ class CategoryAdminController extends Controller
     private function save(Request $request, Category $category): Category
     {
         $data = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:100'],
             'language' => ['required', Rule::exists('locales', 'code')->where('site_id', Site::defaultId())],
             'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
         ]);
         $data += ['parent_id' => null];
+        $data['title'] = $data['name']; // the title is not asked: it follows the name
 
         return DB::transaction(function () use ($data, $category): Category {
             $isNew = ! $category->exists;

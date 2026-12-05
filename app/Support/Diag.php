@@ -30,6 +30,7 @@ final class Diag
             $request = app()->runningInConsole() ? null : request();
             ErrorLog::create([
                 'code' => $code,
+                'created_at' => now(), // app clock (UTC), not the database server's local time
                 'class' => $e::class,
                 // A QueryException's own message repeats the bound values; the driver message does not.
                 'message' => mb_substr($e instanceof \Illuminate\Database\QueryException ? ($e->getPrevious()?->getMessage() ?? $e->getMessage()) : $e->getMessage(), 0, 2000),

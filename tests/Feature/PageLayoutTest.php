@@ -93,4 +93,37 @@ class PageLayoutTest extends TestCase
         $this->assertSame('b', $x->fresh()->part_key, 'the refused request changed nothing');
         $this->putJson("/admin/pages/{$page->id}/layout", ['order' => ['nope' => [$x->id]]])->assertStatus(422);
     }
+
+    public function test_a_new_module_is_created_in_the_part_toggled_edited_and_the_template_changed(): void
+    {
+        $this->signIn();
+        $page = $this->page2();
+
+        $this->post("/admin/pages/{$page->id}/layout", ['type_key' => 'link', 'part_key' => 'a'])->assertSessionHasNoErrors();
+        $this->post("/admin/pages/{$page->id}/layout", ['type_key' => 'nope', 'part_key' => 'a'])->assertSessionHasErrors('type_key');
+        $placement = ModulePlacement::where('page_id', $page->id)->firstOrFail();
+        $module = $placement->module;
+        $this->assertSame(['link', 'a'], [$module->type_key, $placement->part_key]);
+
+        $this->put("/admin/modules/{$module->id}/quick", ['is_enabled' => 0])->assertSessionHasNoErrors();
+        $this->assertFalse($module->fresh()->is_enabled);
+        $this->put("/admin/modules/{$module->id}/quick", ['title' => 'Links', 'show_title' => 0, 'record_limit' => 3, 'icons' => 'phone'])->assertSessionHasNoErrors();
+        $this->assertSame(['Links', false, 3, false], [$module->fresh()->title, $module->fresh()->show_title, $module->fresh()->record_limit, $module->fresh()->is_enabled], 'only the sent fields changed');
+
+        $other = $this->template('[{PART_z}]', 'other');
+        $this->put("/admin/pages/{$page->id}/layout/template", ['template_id' => $other->id])->assertSessionHasNoErrors();
+        $this->assertSame($other->id, $page->fresh()->template_id);
+        $this->get("/admin/pages/{$page->id}/layout")->assertOk()->assertSee('ناپیدا');
+    }
+
+    public function test_creating_a_module_from_the_layout_needs_the_modules_permission(): void
+    {
+        $this->site();
+        $role = Role::create(['key' => 'editor', 'name' => 'Editor']);
+        $role->permissions()->create(['permission' => 'pages.manage']);
+        $this->actingAs(User::create(['name' => 'E', 'email' => 'e@example.test', 'password' => 'secret-pass-123', 'role_id' => $role->id, 'is_active' => true]));
+        $page = $this->page2();
+
+        $this->post("/admin/pages/{$page->id}/layout", ['type_key' => 'news', 'part_key' => 'a'])->assertForbidden();
+    }
 }

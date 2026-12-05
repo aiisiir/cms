@@ -1,0 +1,6 @@
+/* Classes the rich-text sanitiser produces (App\Support\HtmlSanitizer). Link this file from the template's head items. */
+.ta-left{text-align:left}.ta-right{text-align:right}.ta-center{text-align:center}.ta-justify{text-align:justify}
+.c-1f2937{color:#1f2937}.c-dc2626{color:#dc2626}.c-ea580c{color:#ea580c}.c-ca8a04{color:#ca8a04}.c-16a34a{color:#16a34a}.c-0891b2{color:#0891b2}.c-2563eb{color:#2563eb}.c-7c3aed{color:#7c3aed}.c-db2777{color:#db2777}.c-6b7280{color:#6b7280}.c-ffffff{color:#ffffff}
+.bg-1f2937{background-color:#1f2937}.bg-dc2626{background-color:#dc2626}.bg-ea580c{background-color:#ea580c}.bg-ca8a04{background-color:#ca8a04}.bg-16a34a{background-color:#16a34a}.bg-0891b2{background-color:#0891b2}.bg-2563eb{background-color:#2563eb}.bg-7c3aed{background-color:#7c3aed}.bg-db2777{background-color:#db2777}.bg-6b7280{background-color:#6b7280}.bg-ffffff{background-color:#ffffff}
+.fs-12{font-size:12px}.fs-14{font-size:14px}.fs-18{font-size:18px}.fs-24{font-size:24px}.fs-32{font-size:32px}
+.ff-sans{font-family:sans-serif}.ff-serif{font-family:serif}.ff-mono{font-family:monospace}

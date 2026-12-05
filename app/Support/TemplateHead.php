@@ -15,6 +15,7 @@ use InvalidArgumentException;
  *   {"tag":"link","attrs":{"rel":"canonical","href":"/fa/x"}}   {"tag":"script","attrs":{"src":"/a.js","defer":true}}
  *   {"tag":"script","text":"var a=1"} (inline)       {"tag":"style","text":"p{}"}
  *   {"tag":"jsonld","text":"{\"@context\":..}"}      (structured data; must be valid JSON)
+ * An item switched off in the panel carries "enabled": false (kept, not printed).
  * Panel rows (fromRows/toRows) carry attributes as one line:  name=viewport content="width=device-width, initial-scale=1".
  * Only the tags/attributes below exist; href/src must be http(s) or site-relative; everything is escaped on output and
  * scripts/styles get the CSP nonce. Printed by App\Rendering\PageRenderer.
@@ -63,26 +64,29 @@ final class TemplateHead
                 continue;
             }
             $n = $i + 1;
+            $enabled = ! empty($row['enabled']);
             in_array($tag, self::tags($pageLevel), true) || throw new InvalidArgumentException("ردیف {$n}: این نوع آیتم اینجا مجاز نیست.");
-            $items[] = match ($tag) {
+            $item = match ($tag) {
                 'title' => $text !== '' ? ['tag' => 'title', 'text' => $text] : throw new InvalidArgumentException("ردیف {$n}: عنوان خالی است."),
                 'style' => self::code('style', $text, $attrs, $n),
                 'jsonld' => self::jsonld($text, $n),
                 'script' => $text !== '' ? self::code('script', $text, $attrs, $n) : ['tag' => 'script', 'attrs' => self::attributes('script', $attrs, $n, $pageLevel)],
                 default => ['tag' => $tag, 'attrs' => self::attributes($tag, $attrs, $n, $pageLevel)],
             };
+            $items[] = $enabled ? $item : $item + ['enabled' => false]; // "enabled" is stored only when switched off
         }
 
         return $items;
     }
 
-    /** Stored items -> panel rows (inverse of fromRows). @return list<array{tag: string, attrs: string, text: string}> */
+    /** Stored items -> panel rows (inverse of fromRows). @return list<array{tag: string, attrs: string, text: string, enabled: bool}> */
     public static function toRows(?array $items): array
     {
         return array_map(fn ($i) => [
             'tag' => $i['tag'],
             'attrs' => collect($i['attrs'] ?? [])->map(fn ($v, $k) => $v === true ? $k : $k.'='.(preg_match('/^[^\s"]+$/', $v) ? $v : '"'.$v.'"'))->implode(' '),
             'text' => $i['text'] ?? '',
+            'enabled' => $i['enabled'] ?? true,
         ], $items ?? []);
     }
 
@@ -103,6 +107,9 @@ final class TemplateHead
     {
         $out = ['title' => null, 'head' => '', 'end' => ''];
         foreach ($items ?? [] as $item) {
+            if (($item['enabled'] ?? true) === false) {
+                continue; // switched off in the panel: kept in the list, not printed
+            }
             $tag = $item['tag'];
             $attrs = collect($item['attrs'] ?? [])->map(fn ($v, $k) => $v === true ? $k : $k.'="'.e($v).'"')->implode(' ');
             if ($tag === 'title') {

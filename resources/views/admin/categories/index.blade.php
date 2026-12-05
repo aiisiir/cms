@@ -10,6 +10,7 @@
 <div class="adm-toolbar"><a class="adm-btn" href="{{ route('admin.categories.create') }}"><x-admin.icon name="plus" />دستهٔ جدید</a></div>
 @error('delete')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
 <div class="adm-card">
+  <div class="adm-tree-head" aria-hidden="true"><span class="adm-tree-spacer"></span><span class="adm-tree-title">عنوان</span><span class="adm-tree-meta">نام · زبان</span><span class="adm-tree-actions">اقدامات</span></div>
   @if ($byParent->get(0, collect())->isEmpty())
     <p>دسته‌ای نیست.</p>
   @else

@@ -11,7 +11,7 @@
 @php($status = ['draft' => 'پیش‌نویس', 'published' => 'منتشرشده', 'scheduled' => 'زمان‌بندی‌شده', 'archived' => 'بایگانی'])
 @include('admin.partials.list-filter', ['action' => route('admin.records', $type), 'filters' => ['status' => ['label' => 'وضعیت', 'options' => $status], 'language' => ['label' => 'زبان', 'options' => $locales]], 'sorts' => ['record_date' => 'تاریخ', 'id' => 'تاریخ ساخت', 'name' => 'نام', 'title' => 'عنوان']])
 <table class="adm-table">
-  <thead><tr><th>نام</th><th>عنوان</th><th>زبان</th><th>تاریخ</th><th>وضعیت</th><th></th></tr></thead>
+  <thead><tr><th>نام</th><th>عنوان</th><th>زبان</th><th>تاریخ</th><th>وضعیت</th><th>اقدامات</th></tr></thead>
   <tbody>
   @forelse ($records as $record)
     <tr>
@@ -20,7 +20,7 @@
       <td>{{ $record->language }}</td>
       <td dir="ltr">{{ $record->record_date_jalali }}</td>
       <td><span class="adm-badge adm-badge-{{ $record->status->value }}">{{ $status[$record->status->value] }}</span></td>
-      <td><a class="adm-btn-ghost" href="{{ route('admin.records.edit', $record) }}"><x-admin.icon name="pencil" />ویرایش</a></td>
+      <td><a class="adm-iconbtn" href="{{ route('admin.records.edit', $record) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a></td>
     </tr>
   @empty
     <tr><td colspan="6">رکوردی از این نوع نیست.</td></tr>

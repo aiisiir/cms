@@ -7,6 +7,13 @@ return [
      */
     'display_timezone' => env('CMS_DISPLAY_TIMEZONE', 'Asia/Tehran'),
 
+    /*
+     | Text and background colours the rich-text editor offers. CSP forbids inline styles, so the sanitiser turns a colour
+     | into the class c-<hex> / bg-<hex> and drops any other colour. Every colour needs its rule in public/content.css
+     | and its entry in public/admin/editor.js (a test keeps the three in step).
+     */
+    'editor_colors' => ['1f2937', 'dc2626', 'ea580c', 'ca8a04', '16a34a', '0891b2', '2563eb', '7c3aed', 'db2777', '6b7280', 'ffffff'],
+
     // Days a deleted page / record / module stays in the trash (restorable) before it and its history are purged.
     'trash_days' => (int) env('CMS_TRASH_DAYS', 30),
 

@@ -7,6 +7,7 @@ use App\Models\{Category, MediaAsset, Module, ModuleView, Page, Record, Role, Te
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -37,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
             URL::forceRootUrl((string) config('app.url'));
             URL::forceScheme('https');
         }
+
+        Paginator::defaultView('admin.partials.pagination'); // the only paginated screens are in the panel
 
         // Panel sign-in: 5 attempts a minute per e-mail+IP pair, so one account cannot be hammered and one IP cannot try many accounts quickly.
         RateLimiter::for('admin-login', fn (Request $r) => Limit::perMinute(5)->by(mb_strtolower((string) $r->input('email')).'|'.$r->ip()));

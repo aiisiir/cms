@@ -4,7 +4,7 @@
     Called by : App\Http\Controllers\Admin\PageAdminController::create() and edit()
     Posts to  : admin.pages.store (new) or admin.pages.update (existing)
     Extends   : admin.layout.  Data: page, locales, templates, parents (list of [Page, depth]), categoryOptions, categoryIds, keywords.
-    Calls     : admin/partials/{toolbar,form-foot,siblings,revisions}; components/admin/picker (searchable multiple choice). Tabs: [data-tabs] (admin.js).
+    Calls     : admin/partials/{toolbar,form-foot,siblings,revisions}; Tabs: [data-tabs] (admin.js).
     Notes     : a single select is used for every choice here (never a multiple select). The form never prints the
                 page content as raw HTML; the textarea is escaped, and the model sanitises the content on save.
 --}}
@@ -65,24 +65,20 @@
       </select>
       @error('parent_id')<span class="adm-error">{{ $message }}</span>@enderror
     </label>
+    <label class="adm-field">کلمات کلیدی (با ویرگول جدا کنید)
+      <input name="keywords" value="{{ old('keywords', $keywords) }}" maxlength="1000">
+    </label>
     <label class="adm-check">
       <input type="checkbox" name="is_home" value="1" @checked(old('is_home', $page->is_home))> صفحهٔ اصلی این زبان
     </label>
   </div>
 
   <div class="adm-form" data-tab="محتوا" data-tab-icon="type">
-    <label class="adm-field">محتوا (اختیاری)
+    {{-- a div, not a <label>: a label hands every click inside the editor to the textarea and the selection is lost --}}
+    <div class="adm-editor"><span>محتوا (اختیاری)</span>
       <textarea name="content" rows="14" data-richtext>{{ old('content', $page->content) }}</textarea>
       @error('content')<span class="adm-error">{{ $message }}</span>@enderror
-    </label>
-  </div>
-
-  <div class="adm-form" data-tab="دسته‌بندی‌ها" data-tab-icon="tag">
-    <x-admin.picker name="categories" label="دسته‌بندی‌ها (فقط دسته‌های انتهایی)" :options="$categoryOptions" :selected="old('categories', $categoryIds)" />
-    @error('categories')<span class="adm-error">{{ $message }}</span>@enderror
-    <label class="adm-field">کلمات کلیدی (با ویرگول جدا کنید)
-      <input name="keywords" value="{{ old('keywords', $keywords) }}" maxlength="1000">
-    </label>
+    </div>
   </div>
 
   <div class="adm-form" data-tab="سربرگ و سئو" data-tab-icon="globe">

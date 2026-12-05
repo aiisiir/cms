@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Admin\PageLayout;
 use App\Http\Controllers\Controller;
-use App\Models\{Module, ModulePlacement, Page, Site};
+use App\Models\{Module, ModulePlacement, ModuleView, Page, Template};
+use App\Modules\ModuleRegistry;
 use Illuminate\Http\{JsonResponse, RedirectResponse, Request};
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\{Auth, DB, Gate};
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -28,24 +30,44 @@ class PageLayoutController extends Controller
             'page' => $page,
             'layout' => PageLayout::build($page),
             'modules' => Module::query()->orderBy('title')->get(['id', 'title', 'type_key']),
+            'types' => ModuleRegistry::all(),
+            'views' => ModuleView::query()->orderBy('title')->get(['id', 'title', 'module_type']),
+            'templates' => Template::query()->orderBy('title')->get(['id', 'title']),
         ]);
     }
 
-    /** Adds a module at the end of a part. The same module may be added again (also to the same part). */
+    /**
+     * Puts a module at the end of a part: an existing one (module_id; the same module may be added again) or a NEW one
+     * of a chosen type (type_key; it is created here, with the type's defaults, so it needs modules.manage).
+     */
     public function store(Request $request, Page $page): RedirectResponse
     {
         $data = $request->validate([
             'part_key' => ['required', 'string'],
-            'module_id' => ['required', 'integer', 'exists:modules,id'],
+            'module_id' => ['required_without:type_key', 'nullable', 'integer', 'exists:modules,id'],
+            'type_key' => ['required_without:module_id', 'nullable', Rule::in(array_keys(ModuleRegistry::all()))],
         ]);
+        ($data['type_key'] ?? null) && Gate::authorize('modules.manage');
 
         DB::transaction(function () use ($page, $data): void {
             $page = Page::query()->with('template')->lockForUpdate()->findOrFail($page->id);
             in_array($data['part_key'], $page->template?->parts ?? [], true) || throw ValidationException::withMessages(['part_key' => 'این بخش در قالب صفحه نیست.']);
-            ModulePlacement::create($data + ['page_id' => $page->id, 'position' => (int) ModulePlacement::where(['page_id' => $page->id, 'part_key' => $data['part_key']])->max('position') + 1]);
+            $type = ($data['type_key'] ?? null) ? ModuleRegistry::get($data['type_key']) : null;
+            $moduleId = $type
+                ? Module::create(['type_key' => $type->key, 'title' => $type->label, 'record_limit' => $type->defaultLimit, 'created_by' => Auth::id(), 'updated_by' => Auth::id()])->id
+                : $data['module_id'];
+            ModulePlacement::create(['page_id' => $page->id, 'part_key' => $data['part_key'], 'module_id' => $moduleId, 'position' => (int) ModulePlacement::where(['page_id' => $page->id, 'part_key' => $data['part_key']])->max('position') + 1]);
         });
 
         return back()->with('status', 'ماژول اضافه شد.');
+    }
+
+    /** The template of this page, chosen on the layout screen (none = the raw layout). Placements of parts the new template lacks become "ناپیدا". */
+    public function template(Request $request, Page $page): RedirectResponse
+    {
+        $page->update($request->validate(['template_id' => ['nullable', 'integer', 'exists:templates,id']]));
+
+        return back()->with('status', 'قالب صفحه تغییر کرد.');
     }
 
     /**

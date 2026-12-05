@@ -44,7 +44,14 @@ final class PageLayout
             'module_id' => $m->id,
             'title' => $m->title,
             'type' => $m->type()->label,
+            'type_key' => $m->type_key,
+            'icon' => $m->type()->icon,
             'enabled' => $m->is_enabled,
+            'show_title' => $m->show_title,
+            'show_date' => $m->show_date,
+            'record_limit' => $m->record_limit,
+            'view_id' => $m->view_id,
+            'icons' => collect($m->icons ?? [])->map(fn ($i) => ($i['icon'] ?? '').(($i['enabled'] ?? true) ? '' : '|off'))->implode("\n"),
             'shortcode' => '[{MODULE_'.$m->id.'}]', // paste into any content to show this module there
         ];
     }

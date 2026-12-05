@@ -89,6 +89,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('/', [ModuleAdminController::class, 'store'])->name('.store');
             Route::get('{module}/edit', [ModuleAdminController::class, 'edit'])->name('.edit');
             Route::put('{module}', [ModuleAdminController::class, 'update'])->name('.update');
+            Route::put('{module}/quick', [ModuleAdminController::class, 'quick'])->name('.quick');
             Route::delete('{module}', [ModuleAdminController::class, 'destroy'])->name('.destroy');
         });
 
@@ -133,6 +134,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
                 Route::get('/', [PageLayoutController::class, 'show']);
                 Route::post('/', [PageLayoutController::class, 'store'])->name('.store');
                 Route::put('/', [PageLayoutController::class, 'reorder'])->name('.reorder');
+                Route::put('template', [PageLayoutController::class, 'template'])->name('.template');
                 Route::delete('{placement}', [PageLayoutController::class, 'destroy'])->name('.destroy');
                 Route::post('{placement}/move', [PageLayoutController::class, 'move'])->name('.move');
             });

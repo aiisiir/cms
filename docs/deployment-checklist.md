@@ -39,3 +39,9 @@
 - Afterwards run `composer install` locally with dev packages again before testing.
 
 - `storage/app/bundles` must be writable (css/js bundles of the pages are written there; old ones are pruned by `cms:purge-trash`). Serve `/assets/*` with gzip/brotli at the host.
+
+## Editor colours, sizes and fonts
+The sanitiser turns the editor's styles into classes (`c-<hex>`, `bg-<hex>`, `fs-<px>`, `ff-<name>`, `ta-<align>`). Link `public/content.css` from the template's head items, or the colours do not show on the site.
+
+## Error-log times
+Rows logged before this version carry the database server's local time, so they show 3:30 too late; new rows are correct.

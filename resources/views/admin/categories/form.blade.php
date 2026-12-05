@@ -6,7 +6,7 @@
     Posts to  : admin.categories.store / .update; delete: admin.categories.destroy (toolbar).
 --}}
 @extends('admin.layout')
-@section('title', $category->exists ? 'ویرایش دسته: '.$category->title : 'دستهٔ جدید')
+@section('title', $category->exists ? 'ویرایش دسته: '.$category->name : 'دستهٔ جدید')
 @section('aside')
 @include('admin.partials.siblings', ['title' => 'دسته‌ها', 'items' => $siblings, 'current' => $category->id, 'create' => route('admin.categories.create')])
 @endsection
@@ -19,7 +19,6 @@
 <form method="post" id="category-form" action="{{ $category->exists ? route('admin.categories.update', $category) : route('admin.categories.store') }}" class="adm-form adm-form-wide">
   @csrf @if ($category->exists) @method('PUT') @endif
   <div class="adm-form" data-tab="اطلاعات" data-tab-icon="tag">
-    <label class="adm-field">عنوان<input name="title" value="{{ old('title', $category->title) }}" required maxlength="255">@error('title')<span class="adm-error">{{ $message }}</span>@enderror</label>
     <label class="adm-field">نام<input name="name" value="{{ old('name', $category->name) }}" required maxlength="100">@error('name')<span class="adm-error">{{ $message }}</span>@enderror</label>
     <label class="adm-field">زبان<select name="language">@foreach ($locales as $l)<option value="{{ $l->code }}" @selected(old('language', $category->language) === $l->code)>{{ $l->name }}</option>@endforeach</select></label>
     <label class="adm-field">والد (خالی = ریشه)

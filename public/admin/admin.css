@@ -255,8 +255,11 @@
 
 /* Head items manager (components/admin/head-items) */
 .adm-head-items { display: grid; gap: var(--adm-gap-s); }
-.adm-head-row { display: grid; grid-template-columns: 11rem 1fr 1fr; gap: var(--adm-gap-s); align-items: start; }
-@media (max-width: 40rem) { .adm-head-row { grid-template-columns: 1fr; } }
+.adm-head-list { display: grid; gap: var(--adm-gap-s); margin: 0; padding: 0; list-style: none; }
+.adm-head-row { display: grid; grid-template-columns: auto auto 11rem minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--adm-gap-s); align-items: center; padding: var(--adm-gap-s); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); background: var(--adm-surface); }
+.adm-head-row > .adm-ico { cursor: grab; color: var(--adm-muted); }
+.adm-head-row.is-dragging { opacity: var(--adm-drag-opacity); }
+@media (max-width: 56rem) { .adm-head-row { grid-template-columns: auto auto minmax(0, 1fr) auto; } .adm-head-row input[name$="[attrs]"], .adm-head-row textarea { grid-column: 1 / -1; } }
 
 /* Attached files (components/admin/attachments) */
 .adm-attach { display: grid; gap: var(--adm-gap); }
@@ -305,3 +308,58 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 .adm-dialog { box-shadow: var(--adm-shadow); }
 .adm-split-aside .adm-siblings li:hover { background: var(--adm-row-hover); }
 .adm-split-aside .adm-siblings li.is-current { background: var(--adm-accent-soft); font-weight: 700; }
+
+/* Pagination, filter buttons */
+.adm-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--adm-gap-s); margin-block: var(--adm-gap); }
+.adm-pager-page { min-inline-size: 2rem; padding: var(--adm-gap-s); text-align: center; border: 1px solid var(--adm-line); border-radius: var(--adm-radius); background: var(--adm-surface); color: var(--adm-text); text-decoration: none; }
+.adm-pager-page:hover { border-color: var(--adm-accent); color: var(--adm-accent); }
+.adm-pager-page.is-current { background: var(--adm-accent); border-color: var(--adm-accent); color: var(--adm-accent-text); }
+.adm-pager .adm-iconbtn[aria-disabled] { opacity: 0.4; cursor: default; }
+.adm-pager .adm-iconbtn { border-color: var(--adm-line); background: var(--adm-surface); }
+.adm-btn .adm-ico, .adm-btn-ghost .adm-ico { vertical-align: middle; }
+.adm-btn-clear { background: var(--adm-bg); color: var(--adm-muted); box-shadow: none; }
+
+/* Tree columns + header row */
+.adm-tree-head { display: flex; align-items: center; gap: var(--adm-gap-s); padding: var(--adm-gap-s); margin-block-end: var(--adm-gap-s); background: var(--adm-bg); border-radius: var(--adm-radius); color: var(--adm-muted); font-weight: 700; }
+.adm-tree-head .adm-tree-title { font-weight: 700; color: var(--adm-muted); }
+.adm-tree-status { inline-size: 9rem; }
+.adm-tree-meta { inline-size: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-tree-actions { inline-size: 9.5rem; justify-content: flex-start; }
+@media (max-width: 56rem) {
+  .adm-tree-head { display: none; }
+  .adm-tree-status, .adm-tree-meta, .adm-tree-actions { inline-size: auto; }
+}
+
+/* Aside: air under the "new" button; one look for every icon button */
+.adm-sib-new { margin-block-end: var(--adm-gap); }
+.adm-iconbtn { border-color: var(--adm-line); background: var(--adm-surface); }
+.adm-side .adm-iconbtn { border-color: transparent; background: transparent; }
+.adm-table td .adm-iconbtn { vertical-align: middle; }
+
+/* Compact one-line tabs: scroll sideways on narrow screens (touch friendly) */
+.adm-tablist { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 0; }
+.adm-tablist::-webkit-scrollbar { display: none; }
+.adm-tab { flex: none; padding: 0.3rem var(--adm-gap-s); font-size: 0.875em; white-space: nowrap; }
+.adm-tab[aria-selected="true"] { border-block-end-width: 2px; }
+
+/* Plain tables with inputs (settings, languages) look like the forms */
+.adm-table input:not([type="checkbox"]):not([type="radio"]), .adm-table select { inline-size: 100%; min-inline-size: 7rem; box-sizing: border-box; padding: var(--adm-gap-s); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); background: var(--adm-surface); color: inherit; font: inherit; }
+
+/* Layout screen: part headers, module cards, palette */
+.adm-part-head { display: flex; align-items: center; justify-content: space-between; gap: var(--adm-gap-s); margin-block-end: var(--adm-gap-s); }
+.adm-part-head .adm-part-title { margin: 0; }
+.adm-slots { min-block-size: 3.5rem; padding: var(--adm-gap-s); border: 1px dashed var(--adm-line); border-radius: var(--adm-radius); align-content: start; }
+.adm-slot { position: relative; padding: var(--adm-gap-s) var(--adm-gap); padding-inline-start: calc(var(--adm-ico) + 2 * var(--adm-gap-s)); box-shadow: var(--adm-shadow-s); }
+.adm-slot-type { position: absolute; inset-block-start: var(--adm-gap-s); inset-inline-start: var(--adm-gap-s); display: grid; place-items: center; color: var(--adm-accent); }
+.adm-slot-title { flex: 1; min-inline-size: 6rem; }
+.adm-slot-actions { display: flex; align-items: center; gap: 2px; }
+.adm-palette { display: grid; gap: var(--adm-gap-s); margin: 0; padding: 0; list-style: none; }
+.adm-palette-item { display: flex; align-items: center; gap: var(--adm-gap-s); padding: var(--adm-gap-s); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); background: var(--adm-surface); color: var(--adm-text); cursor: grab; }
+.adm-palette-item:hover { border-color: var(--adm-accent); color: var(--adm-accent); }
+.adm-add-types { display: flex; flex-wrap: wrap; gap: var(--adm-gap-s); }
+.adm-tree-title.is-muted { color: var(--adm-muted); font-weight: 400; }
+
+/* Rich-text editor wrapper: not .adm-field (its input/textarea/select rules would restyle Jodit's own controls) */
+.adm-editor { display: grid; gap: var(--adm-gap-s); }
+.adm-editor .jodit-ui-group { flex-wrap: wrap; }
+.adm-editor .jodit-toolbar__box, .adm-editor .jodit-toolbar-editor-collection { block-size: auto; }

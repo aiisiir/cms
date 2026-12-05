@@ -11,7 +11,7 @@
 <div class="adm-toolbar"><a class="adm-btn" href="{{ route('admin.users.create') }}"><x-admin.icon name="plus" />کاربر جدید</a></div>
 @include('admin.partials.list-filter', ['action' => route('admin.users'), 'filters' => ['role_id' => ['label' => 'نقش', 'options' => $roles], 'is_active' => ['label' => 'وضعیت', 'options' => ['1' => 'فعال', '0' => 'غیرفعال']]], 'sorts' => ['id' => 'تاریخ ساخت', 'name' => 'نام', 'last_login_at' => 'آخرین ورود']])
 <table class="adm-table">
-  <thead><tr><th>نام</th><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th></th></tr></thead>
+  <thead><tr><th>نام</th><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th>اقدامات</th></tr></thead>
   <tbody>
   @foreach ($users as $u)
     <tr>
@@ -19,7 +19,7 @@
       <td dir="ltr">{{ $u->email }}</td>
       <td>{{ $u->role->name }}</td>
       <td>{{ $u->is_active ? 'فعال' : 'غیرفعال' }}</td>
-      <td><a class="adm-btn-ghost" href="{{ route('admin.users.edit', $u) }}"><x-admin.icon name="pencil" />ویرایش</a></td>
+      <td><a class="adm-iconbtn" href="{{ route('admin.users.edit', $u) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a></td>
     </tr>
   @endforeach
   </tbody>

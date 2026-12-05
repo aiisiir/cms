@@ -21,7 +21,7 @@
       <span class="adm-tree-meta">{{ $c->name }} · {{ $c->language }}</span>
       <span class="adm-tree-actions">
         <a class="adm-iconbtn" href="{{ route('admin.categories.create', ['parent' => $c->id]) }}" title="دستهٔ جدید داخل این" aria-label="دستهٔ جدید داخل این"><x-admin.icon name="plus" /></a>
-        <a class="adm-btn-ghost" href="{{ route('admin.categories.edit', $c) }}"><x-admin.icon name="pencil" />ویرایش</a>
+        <a class="adm-iconbtn" href="{{ route('admin.categories.edit', $c) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a>
         <button type="button" class="adm-iconbtn" data-ctx-open title="بیشتر" aria-label="بیشتر"><x-admin.icon name="ellipsis" /></button>
       </span>
     </div>
