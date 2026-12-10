@@ -221,4 +221,22 @@ class ModuleDataTest extends TestCase
         $this->assertSame('1405/01/02', $r->fresh()->record_date_jalali);
         $this->assertNotNull($this->record('link', 'now')->record_date_jalali, 'a record without a date gets today');
     }
+
+    public function test_attachments_are_not_queried_when_switched_off_and_the_inspect_view_lists_the_variables(): void
+    {
+        $this->site();
+        $this->record('news', 'First');
+        $module = $this->module();
+        $page = $this->page('q');
+
+        $module->update(['settings' => ['attachments' => false]]);
+        $off = ModuleData::build($module->fresh(), $page, 'jalali')['records'][0]['attachments'];
+        $this->assertSame([], $off['images']);
+        $this->assertFalse($off['has_images']);
+
+        $html = \App\Rendering\ModuleInspector::html(ModuleData::build($module->fresh(), $page, 'jalali'));
+        $this->assertStringContainsString('records.record_title', $html);
+        $this->assertStringContainsString('First', $html);
+        $this->assertStringNotContainsString('<script', $html);
+    }
 }

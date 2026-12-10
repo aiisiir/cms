@@ -51,7 +51,8 @@ final class PageCopier
         });
     }
 
-    private function cloneModule(Module $module): Module
+    /** A new module with the same settings and category filter (used for page copies and the layout screen's duplicate button). */
+    public function cloneModule(Module $module): Module
     {
         $clone = $module->replicate(['created_by', 'updated_by']);
         $clone->save();

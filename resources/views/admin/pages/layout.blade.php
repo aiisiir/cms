@@ -2,17 +2,16 @@
     Layout screen of one page: its template's parts (in template order) with the modules placed in them.
 
     Called by : App\Http\Controllers\Admin\PageLayoutController::show()
-    Extends   : admin.layout.  Data: page, layout (App\Admin\PageLayout::build), modules (existing, for "use an existing module"),
-                types (ModuleRegistry), views, templates.
-    Posts to  : admin.pages.layout.store (a new module of a type, or an existing one, into a part), .template (page template),
-                .destroy (take off this page), .move (rescue a hidden module), admin.modules.quick (gear popup, on/off).
-    Drag & drop (public/admin/admin.js): placements inside/between parts -> admin.pages.layout.reorder (PUT);
-                a type from the palette into a part -> the hidden [data-drop-form] (creates the module there).
-    Looks     : cards with the type's icon in a corner; "ناپیدا" = faded (the template lost the part); "غیرفعال" = dashed, struck title.
-    Shortcode : the copy button copies [{MODULE_id}] (data-copy).
+    Extends   : admin.layout.  Data: page, layout (App\Admin\PageLayout::build), modules (existing, for "insert an existing module"),
+                types (ModuleRegistry), views, templates (+ impact: template id => parts that would become "ناپیدا"), categoryOptions.
+    Posts to  : admin.pages.layout.store (new module of a type / existing module into a part), .template, .destroy, .move, .duplicate,
+                admin.modules.quick (gear popup, categories popup, on/off). Every form here is data-ajax: public/admin/layout.js sends it
+                with fetch and swaps the page content, so nothing reloads or jumps.
+    Drag & drop (layout.js): cards inside/between parts -> admin.pages.layout.reorder (PUT); a type from the palette into a part creates a module there.
 --}}
 @extends('admin.layout')
 @section('title', 'مدیریت چیدمان: '.($page->title ?: $page->name))
+@push('scripts')<script src="/admin/layout.js" defer></script>@endpush
 @can('modules.manage')
 @section('aside')
 <h2 class="adm-part-title">ماژول‌ها</h2>
@@ -28,17 +27,12 @@
 <div class="adm-toolbar">
   <a class="adm-btn-ghost" href="{{ route('admin.pages.edit', $page) }}"><x-admin.icon name="pencil" />ویرایش صفحه</a>
   <a class="adm-btn-ghost" href="{{ route('admin.pages') }}"><x-admin.icon name="list" />بازگشت به فهرست</a>
-  <form method="post" action="{{ route('admin.pages.layout.template', $page) }}" class="adm-inline adm-toolbar-end">
-    @csrf @method('PUT')
-    <select name="template_id" aria-label="قالب صفحه"><option value="">بدون قالب (خام)</option>@foreach ($templates as $t)<option value="{{ $t->id }}" @selected($page->template_id === $t->id)>{{ $t->title }}</option>@endforeach</select>
-    <button type="submit" class="adm-btn-ghost"><x-admin.icon name="layout-template" />تغییر قالب</button>
-  </form>
+  <span class="adm-toolbar-end adm-hint">قالب: <strong>{{ $page->template?->title ?? 'بدون قالب' }}</strong></span>
+  <button type="button" class="adm-btn-ghost" data-dialog-open="adm-templates"><x-admin.icon name="layout-template" />تغییر قالب</button>
 </div>
-@error('part_key')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
-@error('type_key')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
 
 @if ($layout['partKeys'] === [])
-  <p class="adm-card">این صفحه قالب ندارد (قالب خام)، پس بخشی برای چیدن ماژول نیست. از بالا یک قالب انتخاب کنید.</p>
+  <p class="adm-card">این صفحه قالب ندارد (قالب خام)، پس بخشی برای چیدن ماژول نیست. «تغییر قالب» را بزنید.</p>
 @endif
 
 <div class="adm-parts" data-sortable-url="{{ route('admin.pages.layout.reorder', $page) }}">
@@ -46,7 +40,10 @@
     <section class="adm-card adm-part">
       <div class="adm-part-head">
         <h2 class="adm-part-title" dir="ltr">{{ $key }}</h2>
-        <button type="button" class="adm-iconbtn" data-add-part="{{ $key }}" title="افزودن ماژول به این بخش" aria-label="افزودن ماژول به بخش {{ $key }}"><x-admin.icon name="plus" /></button>
+        <span class="adm-part-add">
+          @can('modules.manage')<button type="button" class="adm-btn-ghost" data-add-part="{{ $key }}" data-add-mode="new"><x-admin.icon name="plus" />ماژول جدید</button>@endcan
+          <button type="button" class="adm-btn-ghost" data-add-part="{{ $key }}" data-add-mode="existing"><x-admin.icon name="import" />درون‌گذاری ماژول</button>
+        </span>
       </div>
       <ul class="adm-slots" data-sortable data-part="{{ $key }}">
         @foreach ($items as $item)@include('admin.pages.partials.placement', ['item' => $item, 'page' => $page, 'hidden' => false])@endforeach
@@ -65,25 +62,47 @@
   </section>
 @endif
 
+<dialog class="adm-dialog" id="adm-templates" aria-labelledby="adm-templates-title">
+  <div class="adm-dialog-box">
+    <h2 class="adm-part-title" id="adm-templates-title">قالب این صفحه</h2>
+    <ul class="adm-template-list">
+      @foreach ($templates as $t)
+        <li>
+          <span>{{ $t->title }} @if ($t->id === $page->template_id)<span class="adm-badge">قالب فعلی</span>@endif</span>
+          <span class="adm-hint" dir="ltr">{{ implode(' · ', $t->parts ?? []) }}</span>
+          @if ($t->id !== $page->template_id)
+          <form method="post" action="{{ route('admin.pages.layout.template', $page) }}" data-ajax>
+            @csrf @method('PUT') <input type="hidden" name="template_id" value="{{ $t->id }}">
+            <button type="submit" class="adm-btn-ghost" @if ($impact[$t->id]) data-confirm="این قالب بخش‌های «{{ implode('، ', $impact[$t->id]) }}» را ندارد؛ ماژول‌های آن‌ها «ناپیدا» می‌شوند (حذف نمی‌شوند و با انتقال به بخش دیگر برمی‌گردند). قالب اعمال شود؟" @endif>اعمال به این صفحه</button>
+          </form>
+          @endif
+        </li>
+      @endforeach
+    </ul>
+    <div class="adm-actions"><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>بستن</button></div>
+  </div>
+</dialog>
+
 @if ($layout['partKeys'] !== [])
-<form method="post" action="{{ route('admin.pages.layout.store', $page) }}" data-drop-form hidden>@csrf <input name="part_key"><input name="type_key"></form>
 <dialog class="adm-dialog" id="adm-add" aria-labelledby="adm-add-title">
   <div class="adm-dialog-box">
     <h2 class="adm-part-title" id="adm-add-title">افزودن ماژول به بخش <bdi dir="ltr" data-add-part-name></bdi></h2>
     @can('modules.manage')
-    <form method="post" action="{{ route('admin.pages.layout.store', $page) }}" class="adm-add-types">
+    <form method="post" action="{{ route('admin.pages.layout.store', $page) }}" class="adm-add-types" data-ajax data-mode="new">
       @csrf <input type="hidden" name="part_key">
-      @foreach ($types as $type)<button type="submit" name="type_key" value="{{ $type->key }}" class="adm-btn-ghost"><x-admin.icon :name="$type->icon" />{{ $type->label }} (جدید)</button>@endforeach
+      @foreach ($types as $type)<button type="submit" name="type_key" value="{{ $type->key }}" class="adm-btn-ghost"><x-admin.icon :name="$type->icon" />{{ $type->label }}</button>@endforeach
     </form>
     @endcan
-    <form method="post" action="{{ route('admin.pages.layout.store', $page) }}" class="adm-form">
+    <form method="post" action="{{ route('admin.pages.layout.store', $page) }}" class="adm-form" data-ajax data-mode="existing">
       @csrf <input type="hidden" name="part_key">
-      <label class="adm-field">یا یک ماژول موجود
-        <select name="module_id" required>@foreach ($modules as $module)<option value="{{ $module->id }}">{{ $module->title }} ({{ $module->type_key }}) #{{ $module->id }}</option>@endforeach</select>
+      <label class="adm-field">ماژول موجود (همان ماژول، نه نسخهٔ جدید؛ تغییرش در همهٔ صفحه‌های دارای آن دیده می‌شود)
+        <select name="module_id" required>@foreach ($modules as $module)<option value="{{ $module->id }}">{{ $module->title }} · {{ $module->type_key }} · #{{ $module->id }}</option>@endforeach</select>
       </label>
-      <div class="adm-actions"><button type="submit" class="adm-btn">افزودن</button><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>انصراف</button></div>
+      <div class="adm-actions"><button type="submit" class="adm-btn">درون‌گذاری</button></div>
     </form>
+    <div class="adm-actions"><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>بستن</button></div>
   </div>
 </dialog>
+<form method="post" action="{{ route('admin.pages.layout.store', $page) }}" data-drop-form hidden>@csrf <input name="part_key"><input name="type_key"></form>
 @endif
 @endsection

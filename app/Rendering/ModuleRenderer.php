@@ -31,6 +31,9 @@ final class ModuleRenderer
         $context->stack[] = $module->id;
 
         try {
+            if ($module->settings['inspect'] ?? false) { // system view «مشاهده پارامترها»
+                return ModuleInspector::html(ModuleData::build($module, $page, $calendar));
+            }
             $html = $this->mustache->render(
                 $view?->html ?? $module->type()->defaultViewHtml(),
                 ModuleData::build($module, $page, $calendar, fn (?string $content) => $this->expand($content, $page, $calendar, $context)),

@@ -22,7 +22,7 @@
     <label class="adm-field">نام<input name="name" value="{{ old('name', $category->name) }}" required maxlength="100">@error('name')<span class="adm-error">{{ $message }}</span>@enderror</label>
     <label class="adm-field">زبان<select name="language">@foreach ($locales as $l)<option value="{{ $l->code }}" @selected(old('language', $category->language) === $l->code)>{{ $l->name }}</option>@endforeach</select></label>
     <label class="adm-field">والد (خالی = ریشه)
-      <select name="parent_id"><option value="">—</option>@foreach ($parents as $p)<option value="{{ $p->id }}" @selected((int) old('parent_id', $category->parent_id) === $p->id)>{{ $p->title }}</option>@endforeach</select>@error('parent_id')<span class="adm-error">{{ $message }}</span>@enderror</label>
+      <select name="parent_id"><option value="">—</option>@foreach ($parents as $p)<option value="{{ $p['id'] }}" @selected((int) old('parent_id', $category->parent_id) === $p['id'])>{{ $p['label'] }}</option>@endforeach</select>@error('parent_id')<span class="adm-error">{{ $message }}</span>@enderror</label>
   </div>
   @include('admin.partials.form-foot', ['back' => route('admin.categories')])
 </form>

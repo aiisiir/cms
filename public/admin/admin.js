@@ -1,6 +1,6 @@
 /* Panel enhancements. Loaded by resources/views/admin/layout.blade.php. Every feature also works without it.
    - [data-picker] (components/admin/picker): live search + removable chips for a list of checkboxes. */
-document.querySelectorAll('[data-picker]').forEach((box) => {
+window.admPickers = (root) => root.querySelectorAll('[data-picker]').forEach((box) => {
   const items = [...box.querySelectorAll('li[data-label]')];
   const chips = box.querySelector('[data-chips]');
   const search = box.querySelector('[data-search]');
@@ -23,6 +23,7 @@ document.querySelectorAll('[data-picker]').forEach((box) => {
   box.addEventListener('change', drawChips);
   drawChips();
 });
+window.admPickers(document); // layout.js calls it again for the pickers inside swapped content
 
 /* - [data-copy]: copies the given text (e.g. a module shortcode). navigator.clipboard needs https/localhost, so
      where it is missing or refuses, the old execCommand('copy') on a temporary textarea is tried. */
@@ -34,74 +35,13 @@ const copyText = async (text) => {
   box.select();
   try { return document.execCommand('copy'); } catch { return false; } finally { box.remove(); }
 };
-document.querySelectorAll('[data-copy]').forEach((button) => {
-  button.addEventListener('click', async () => {
-    const label = button.textContent;
-    button.textContent = (await copyText(button.dataset.copy)) ? 'کپی شد ✓' : 'کپی نشد';
-    setTimeout(() => { button.textContent = label; }, 1500);
-  });
+document.addEventListener('click', async (e) => {
+  const button = e.target.closest('[data-copy]');
+  if (!button) return;
+  const ok = await copyText(button.dataset.copy);
+  button.classList.add(ok ? 'is-done' : 'is-failed'); // the icon stays; CSS shows a tick or a cross next to it
+  setTimeout(() => button.classList.remove('is-done', 'is-failed'), 1500);
 });
-
-/* - [data-sortable] lists inside [data-sortable-url]: drag a module within or between parts, then save the whole
-     arrangement with one PUT. Keyboard users get the same through the up/down buttons added to every slot. */
-const board = document.querySelector('[data-sortable-url]');
-if (board) {
-  const lists = [...board.querySelectorAll('[data-sortable]')];
-  const token = document.querySelector('meta[name="csrf-token"]').content;
-  let dragged = null;
-
-  const save = () => {
-    const order = {};
-    lists.forEach((ul) => { order[ul.dataset.part] = [...ul.querySelectorAll('[data-placement]')].map((li) => Number(li.dataset.placement)); });
-    fetch(board.dataset.sortableUrl, { method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify({ order }) })
-      .then((r) => { if (!r.ok) throw new Error(); })
-      .catch(() => { alert('ذخیرهٔ چیدمان انجام نشد؛ صفحه را دوباره بارگذاری کنید.'); });
-  };
-
-  board.querySelectorAll('[data-placement][draggable]').forEach((li) => {
-    li.addEventListener('dragstart', (e) => { dragged = li; li.classList.add('is-dragging'); e.dataTransfer.setData('text/plain', 'placement'); });
-    li.addEventListener('dragend', () => { li.classList.remove('is-dragging'); dragged = null; save(); });
-    ['up', 'down'].forEach((dir) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'adm-iconbtn'; b.textContent = dir === 'up' ? '▲' : '▼';
-      b.setAttribute('aria-label', dir === 'up' ? 'بالا' : 'پایین');
-      b.addEventListener('click', () => {
-        const other = dir === 'up' ? li.previousElementSibling : li.nextElementSibling;
-        if (other) { dir === 'up' ? other.before(li) : other.after(li); save(); }
-      });
-      li.append(b);
-    });
-  });
-
-  lists.forEach((ul) => {
-    ul.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      if (!dragged) return;
-      const after = [...ul.querySelectorAll('[data-placement]:not(.is-dragging)')].find((li) => e.clientY < li.getBoundingClientRect().top + li.offsetHeight / 2);
-      after ? after.before(dragged) : ul.append(dragged);
-    });
-    // A module type dragged from the palette: create a new module of that type in this part.
-    ul.addEventListener('drop', (e) => {
-      const t = e.dataTransfer.getData('text/plain');
-      const form = document.querySelector('[data-drop-form]');
-      if (!form || !t.startsWith('type:')) return;
-      e.preventDefault();
-      form.elements.part_key.value = ul.dataset.part;
-      form.elements.type_key.value = t.slice(5);
-      form.submit();
-    });
-  });
-  document.querySelectorAll('[data-palette-type]').forEach((li) => li.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', 'type:' + li.dataset.paletteType)));
-}
-
-/* - [data-dialog-open="id"] opens that <dialog> (the gear of a module). [data-add-part="key"] opens the add dialog for that part. */
-document.querySelectorAll('[data-dialog-open]').forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.dialogOpen).showModal()));
-document.querySelectorAll('[data-add-part]').forEach((b) => b.addEventListener('click', () => {
-  const d = document.getElementById('adm-add');
-  d.querySelectorAll('[name=part_key]').forEach((i) => { i.value = b.dataset.addPart; });
-  d.querySelector('[data-add-part-name]').textContent = b.dataset.addPart;
-  d.showModal();
-}));
 
 /* - [data-dropzone] (admin/media/index): drop or pick files, upload them one request each with fetch, then reload. */
 document.querySelectorAll('[data-dropzone]').forEach((zone) => {
@@ -152,8 +92,10 @@ document.querySelectorAll('[data-head-items]').forEach((box) => {
 
   const wire = (row) => {
     row.querySelector('[data-row-remove]').addEventListener('click', () => row.remove());
+    // the row is draggable only while the grip is held, so text in its fields stays selectable
+    row.querySelector('[data-grip]').addEventListener('mousedown', () => { row.draggable = true; });
     row.addEventListener('dragstart', (e) => { if (e.target !== row) return; dragged = row; row.classList.add('is-dragging'); });
-    row.addEventListener('dragend', () => { row.classList.remove('is-dragging'); dragged = null; });
+    row.addEventListener('dragend', () => { row.classList.remove('is-dragging'); row.draggable = false; dragged = null; });
   };
   list.querySelectorAll('[data-row]').forEach(wire);
   list.addEventListener('dragover', (e) => {
@@ -211,6 +153,10 @@ if (shell) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') drawer(false); });
 }
 
+/* - Every panel form is validated by the server (Persian messages, error summary, the tab with the error opens): the browser's own
+     checks would stop on a field inside a hidden tab ("not focusable"). */
+document.querySelectorAll('form').forEach((f) => { f.noValidate = true; });
+
 /* - [data-tabs] (any form): every child with data-tab="Title" becomes a tab; the first one (or the first holding an
      error) opens. data-tab-icon adds a Lucide icon. Without scripts all panels stay visible. */
 document.querySelectorAll('[data-tabs]').forEach((box) => {
@@ -230,7 +176,7 @@ document.querySelectorAll('[data-tabs]').forEach((box) => {
       svg.append(use); tab.append(svg);
     }
     tab.append(panel.dataset.tab); // text node: never HTML
-    tab.classList.toggle('has-error', !!panel.querySelector('.adm-error'));
+    tab.classList.toggle('has-error', !!panel.querySelector('.adm-error:not(:empty)'));
     tab.addEventListener('click', () => show(i));
     return tab;
   });
@@ -241,9 +187,10 @@ document.querySelectorAll('[data-tabs]').forEach((box) => {
   list.append(...tabs);
   box.prepend(list);
   const wanted = panels.findIndex((p) => '#' + encodeURIComponent(p.dataset.tab) === location.hash);
-  const failing = panels.findIndex((p) => p.querySelector('.adm-error'));
+  const failing = panels.findIndex((p) => p.querySelector('.adm-error:not(:empty)'));
   show(failing >= 0 ? failing : Math.max(wanted, 0));
   box.classList.add('is-ready');
+  if (failing >= 0) panels[failing].querySelector('.adm-error:not(:empty)').closest('.adm-field, .adm-check')?.querySelector('input, select, textarea')?.focus();
 });
 
 /* - [data-reveal="inputId"] button: shows/hides a password while pressed on. */
@@ -340,18 +287,20 @@ addEventListener('scroll', closeCtx, true);
 document.querySelectorAll('[data-tree-toggle]').forEach((b) => b.addEventListener('click', () => b.closest('.adm-tree-item').classList.toggle('is-closed')));
 
 /* - [data-dialog-close]: closes the dialog around the button without submitting. */
-document.querySelectorAll('[data-dialog-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+document.addEventListener('click', (e) => e.target.closest('[data-dialog-close]')?.closest('dialog').close());
 
 /* - [data-attachments] (components/admin/attachments): sortable attached files with previews and a library to add from.
      The order of the <li> is the order submitted (attachments[]); a picked image can be the featured one (featured_id). */
 document.querySelectorAll('[data-attachments]').forEach((box) => {
   const list = box.querySelector('[data-attach-list]');
   const empty = box.querySelector('[data-attach-empty]');
-  const open = box.querySelector('[data-attach-open]');
   const library = box.querySelector('[data-attach-library]');
   const grid = box.querySelector('[data-attach-grid]');
   const search = box.querySelector('[data-attach-search]');
-  const kind = box.querySelector('[data-attach-kind]');
+  const confirm = box.querySelector('[data-attach-confirm]');
+  const note = box.querySelector('[data-attach-note]');
+  let kind = '';
+  const picked = new Map();
   const sync = () => { empty.hidden = list.children.length > 0; };
   let dragged = null;
 
@@ -392,21 +341,47 @@ document.querySelectorAll('[data-attachments]').forEach((box) => {
   };
 
   const load = async () => {
-    const res = await fetch(`${box.dataset.pickerUrl}?kind=${encodeURIComponent(kind.value)}&q=${encodeURIComponent(search.value)}`, { headers: { Accept: 'application/json' } });
+    const res = await fetch(`${box.dataset.pickerUrl}?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(search.value.trim())}`, { headers: { Accept: 'application/json' } });
     const items = res.ok ? await res.json() : [];
     grid.replaceChildren(...items.map((item) => {
+      const attached = !!list.querySelector(`[data-id="${item.id}"]`);
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'adm-media-pick-item';
+      b.type = 'button'; b.className = 'adm-media-pick-item'; b.disabled = attached; // already attached: shown, not selectable
+      b.setAttribute('aria-pressed', picked.has(item.id) ? 'true' : 'false');
       if (item.thumb) { const img = document.createElement('img'); img.src = item.thumb; img.alt = ''; b.append(img); } else { b.append(Object.assign(document.createElement('span'), { textContent: item.kind })); }
       b.append(Object.assign(document.createElement('span'), { textContent: item.name }));
-      b.addEventListener('click', () => add(item));
+      b.addEventListener('click', () => {
+        picked.has(item.id) ? picked.delete(item.id) : picked.set(item.id, item);
+        b.setAttribute('aria-pressed', picked.has(item.id) ? 'true' : 'false');
+        confirm.disabled = picked.size === 0;
+        confirm.lastChild.textContent = picked.size ? `افزودن ${picked.size} مورد` : 'افزودن انتخاب‌شده‌ها';
+      });
       return b;
     }));
     if (!items.length) grid.textContent = 'موردی پیدا نشد.';
   };
   let timer;
   search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 250); });
-  kind.addEventListener('change', load);
-  open.hidden = false; // without JS the library cannot load, so the button stays hidden
-  open.addEventListener('click', () => { library.hidden = !library.hidden; if (!library.hidden) load(); });
+  box.querySelectorAll('[data-attach-kinds] [data-kind]').forEach((tab) => tab.addEventListener('click', () => {
+    kind = tab.dataset.kind;
+    box.querySelectorAll('[data-attach-kinds] [data-kind]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+    load();
+  }));
+  confirm.addEventListener('click', () => { picked.forEach(add); picked.clear(); confirm.disabled = true; library.close(); });
+  box.querySelector('[data-attach-open]').addEventListener('click', () => { picked.clear(); confirm.disabled = true; library.showModal(); load(); });
+
+  /* Upload right here: each file is sent to the media library and attached at once. */
+  box.querySelector('[data-attach-upload]').addEventListener('change', async (e) => {
+    const token = document.querySelector('meta[name="csrf-token"]').content;
+    for (const file of e.target.files) {
+      note.textContent = `در حال بارگذاری ${file.name}…`;
+      const body = new FormData(); body.append('files[]', file);
+      const res = await fetch(box.dataset.uploadUrl, { method: 'POST', body, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token } }).catch(() => null);
+      const out = res?.ok ? await res.json() : null;
+      out?.uploaded.forEach(add);
+      note.textContent = out?.errors?.[0] ? `${file.name}: ${out.errors[0].message}` : (out ? '' : `${file.name}: بارگذاری انجام نشد.`);
+    }
+    e.target.value = '';
+  });
+  box.querySelector('[data-attach-tools]').hidden = false; // without JS neither button works, so the bar stays hidden
 });

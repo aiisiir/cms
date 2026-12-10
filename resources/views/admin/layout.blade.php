@@ -59,7 +59,11 @@
     </header>
     <main class="adm-main">
       <h1 class="adm-title">@yield('title')</h1>
-      @if (session('status'))<p class="adm-ok" role="status">{{ session('status') }}</p>@endif
+      @if (session('status'))<p class="adm-ok" role="status">{{ session('status') }} @if (session('created'))<a class="adm-btn-ghost" href="{{ session('created') }}"><x-admin.icon name="pencil" />ویرایش</a>@endif</p>@endif
+      @if ($errors->any())
+        <div class="adm-alert" role="alert"><strong><x-admin.icon name="triangle-alert" />فرم ذخیره نشد؛ این موارد را اصلاح کنید:</strong>
+          <ul>@foreach ($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>
+      @endif
       @hasSection ('aside')
       <div class="adm-split"><div class="adm-split-main">@yield('content')</div><aside class="adm-split-aside" aria-label="موارد مشابه">@yield('aside')</aside></div>
       @else
@@ -76,5 +80,6 @@
     <div class="adm-actions"><button type="submit" value="ok" class="adm-btn adm-btn-danger">بله، انجام شود</button><button type="submit" value="cancel" class="adm-btn adm-btn-quiet">انصراف</button></div>
   </form>
 </dialog>
+@stack('scripts')
 </body>
 </html>

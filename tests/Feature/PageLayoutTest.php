@@ -54,7 +54,7 @@ class PageLayoutTest extends TestCase
 
         $this->get("/admin/pages/{$page->id}/layout")->assertOk()
             ->assertSee('adm-is-hidden', false)->assertSee('ناپیدا')
-            ->assertSee('adm-is-disabled', false)->assertSee('غیرفعال')
+            ->assertSee('adm-is-disabled', false)->assertSee('ماژول خاموش است')
             ->assertSee('data-copy="[{MODULE_', false);
     }
 
@@ -125,5 +125,25 @@ class PageLayoutTest extends TestCase
         $page = $this->page2();
 
         $this->post("/admin/pages/{$page->id}/layout", ['type_key' => 'news', 'part_key' => 'a'])->assertForbidden();
+    }
+
+    public function test_duplicate_makes_an_independent_module_and_categories_are_saved_from_the_popup(): void
+    {
+        $this->signIn();
+        $page = $this->page2();
+        $this->post("/admin/pages/{$page->id}/layout", ['type_key' => 'news', 'part_key' => 'a']);
+        $placement = ModulePlacement::where('page_id', $page->id)->firstOrFail();
+        $leaf = \App\Models\Category::create(['title' => 'L', 'name' => 'l', 'language' => 'fa']);
+
+        $this->put("/admin/modules/{$placement->module_id}/quick", ['categories_sent' => 1, 'categories' => [$leaf->id]])->assertSessionHasNoErrors();
+        $this->assertSame([$leaf->id], $placement->module->categories()->pluck('categories.id')->all());
+        $this->post("/admin/pages/{$page->id}/layout/{$placement->id}/duplicate")->assertSessionHasNoErrors();
+
+        $this->assertSame(2, ModulePlacement::where('page_id', $page->id)->count());
+        $clone = ModulePlacement::where('page_id', $page->id)->where('id', '!=', $placement->id)->firstOrFail()->module;
+        $this->assertNotSame($placement->module_id, $clone->id);
+        $this->assertSame([$leaf->id], $clone->categories()->pluck('categories.id')->all());
+        $this->put("/admin/modules/{$placement->module_id}/quick", ['categories_sent' => 1])->assertSessionHasNoErrors();
+        $this->assertSame([], $placement->module->categories()->pluck('categories.id')->all(), 'none ticked clears the filter');
     }
 }

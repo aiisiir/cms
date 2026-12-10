@@ -59,6 +59,12 @@ final class ModuleData
         return $data;
     }
 
+    /** Modules show their records' files unless switched off (settings.attachments = false): off skips the media query and join entirely. */
+    private static function showsAttachments(Module $module): bool
+    {
+        return ($module->settings['attachments'] ?? true) !== false;
+    }
+
     /** @return Collection<int, Record> published records of the module's type in the page's language */
     private static function records(Module $module, Page $page): Collection
     {
@@ -69,7 +75,7 @@ final class ModuleData
         return Record::query()->forLanguage($page->language)->where('type', $module->type_key)
             // Chosen categories are leaves; a record in ANY of them is shown. No choice = every record of the module's type.
             ->when($categoryIds !== [], fn ($q) => $q->whereHas('categories', fn ($c) => $c->whereIn('categories.id', $categoryIds)))
-            ->with(['keywords', 'categories', 'attachments'])
+            ->with(['keywords', 'categories'] + (self::showsAttachments($module) ? [2 => 'attachments'] : []))
             ->orderBy($column, $direction)->orderBy('id')
             ->when($module->record_limit, fn ($q, $limit) => $q->limit($limit))
             ->get();
@@ -119,7 +125,7 @@ final class ModuleData
     {
         $groups = ['images' => [], 'files' => [], 'videos' => [], 'audios' => []];
         $featured = null;
-        foreach ($r->attachments as $m) {
+        foreach ($r->relationLoaded('attachments') ? $r->attachments : [] as $m) {
             $item = [
                 'id' => $m->id, 'type' => $m->kind, 'url' => $m->url(), 'controller_url' => $m->controllerUrl(), 'file_url' => $m->fileUrl(),
                 'title' => $m->title, 'name' => $m->name, 'alt' => $m->alt, 'summary' => $m->summary,

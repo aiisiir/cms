@@ -61,9 +61,22 @@ class ModuleAdminController extends Controller
             'record_limit' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'view_id' => ['nullable', 'integer', 'exists:views,id'],
             'icons' => ['nullable', 'string', 'max:2000'],
+            'attachments' => ['boolean'], // show the records' files to the view (off = the files are not even queried)
+            'categories_sent' => ['boolean'], // the gear/category popups send the whole choice, so "none ticked" is a choice too
+            'categories' => ['array'],
+            'categories.*' => ['integer', 'exists:categories,id'],
         ]);
+        $ids = $request->boolean('categories_sent') ? $data['categories'] ?? [] : null;
+        unset($data['categories'], $data['categories_sent']);
+        array_key_exists('attachments', $data) && $data['settings'] = ['attachments' => $data['attachments']] + ($module->settings ?? []);
+        unset($data['attachments']);
         array_key_exists('icons', $data) && $data['icons'] = $this->parseIcons((string) $data['icons']);
         $module->update($data + ['updated_by' => Auth::id()]);
+        try {
+            $ids !== null && $module->syncCategories($ids);
+        } catch (\InvalidArgumentException) {
+            throw ValidationException::withMessages(['categories' => 'فقط دسته‌های انتهایی (برگ) قابل انتخاب‌اند.']);
+        }
 
         return back()->with('status', 'ماژول ذخیره شد.');
     }
@@ -135,7 +148,7 @@ class ModuleAdminController extends Controller
         foreach (['show_title', 'is_enabled', 'show_date'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
-        $data['settings'] = collect($schema)->mapWithKeys(fn ($f) => [$f['key'] => $f['type'] === 'bool' ? $request->boolean("settings.{$f['key']}") : ($data['settings'][$f['key']] ?? $f['default'] ?? null)])->when($data['order'] ?? null, fn ($s, $o) => $s->put('order', $o))->all();
+        $data['settings'] = collect($schema)->mapWithKeys(fn ($f) => [$f['key'] => $f['type'] === 'bool' ? $request->boolean("settings.{$f['key']}") : ($data['settings'][$f['key']] ?? $f['default'] ?? null)])->when($data['order'] ?? null, fn ($s, $o) => $s->put('order', $o))->put('attachments', $request->boolean('attachments'))->put('inspect', $request->boolean('inspect'))->all();
         $data['icons'] = $this->parseIcons((string) ($data['icons'] ?? ''));
 
         return DB::transaction(function () use ($data, $module): Module {

@@ -8,3 +8,4 @@ Laravel 13 + MariaDB, no frontend framework. Planning docs live in the Claude Pr
 - Only the super admin writes template/view code; keep that permission non-assignable.
 - All new CSS is driven by CSS variables (design tokens only).
 - Keep it small: no extra logic, no abstractions nobody asked for.
+- Panel screens: keep heights small so users scroll little; dialogs never exceed 100vh (they scroll inside); actions that do not need a new page work without reloading it.

@@ -23,4 +23,14 @@ final class CategoryOptions
             ->map(fn (Category $c) => ['id' => $c->id, 'label' => ModuleData::category($c, $tree)['path']])
             ->sortBy('label')->values()->all();
     }
+
+    /** @return list<array{id: int, label: string}> every category, branches too, with its whole path: for the "parent" select. */
+    public static function all(?int $except = null): array
+    {
+        $tree = Category::query()->orderBy('position')->orderBy('id')->get()->keyBy('id');
+
+        return $tree->reject(fn (Category $c) => $c->id === $except)
+            ->map(fn (Category $c) => ['id' => $c->id, 'label' => ModuleData::category($c, $tree)['path']])
+            ->sortBy('label')->values()->all();
+    }
 }

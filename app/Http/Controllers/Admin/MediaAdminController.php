@@ -44,7 +44,7 @@ class MediaAdminController extends Controller
         foreach ($request->file('files') as $file) {
             try {
                 $asset = MediaStore::store($file, ['created_by' => Auth::id()]);
-                $uploaded[] = ['id' => $asset->id, 'name' => $asset->name];
+                $uploaded[] = ['id' => $asset->id, 'name' => $asset->title ?: $asset->name, 'kind' => $asset->kind, 'thumb' => $asset->kind === 'image' ? $asset->controllerUrl().'?w=200&h=200' : null];
             } catch (InvalidArgumentException $e) {
                 $errors[] = ['file' => $file->getClientOriginalName(), 'message' => $e->getMessage()];
             }

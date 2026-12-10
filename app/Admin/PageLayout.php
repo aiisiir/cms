@@ -22,7 +22,7 @@ final class PageLayout
         $parts = array_fill_keys($partKeys, []);
         $hidden = [];
 
-        foreach ($page->placements()->with('module')->get() as $placement) {
+        foreach ($page->placements()->with('module.categories')->get() as $placement) {
             if ($placement->module === null) {
                 continue; // the module is in the trash; its placement stays and comes back with it
             }
@@ -50,7 +50,9 @@ final class PageLayout
             'show_title' => $m->show_title,
             'show_date' => $m->show_date,
             'record_limit' => $m->record_limit,
+            'attachments' => ($m->settings['attachments'] ?? true) !== false,
             'view_id' => $m->view_id,
+            'category_ids' => $m->categories->pluck('id')->all(),
             'icons' => collect($m->icons ?? [])->map(fn ($i) => ($i['icon'] ?? '').(($i['enabled'] ?? true) ? '' : '|off'))->implode("\n"),
             'shortcode' => '[{MODULE_'.$m->id.'}]', // paste into any content to show this module there
         ];

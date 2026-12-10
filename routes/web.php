@@ -136,6 +136,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
                 Route::put('/', [PageLayoutController::class, 'reorder'])->name('.reorder');
                 Route::put('template', [PageLayoutController::class, 'template'])->name('.template');
                 Route::delete('{placement}', [PageLayoutController::class, 'destroy'])->name('.destroy');
+                Route::post('{placement}/duplicate', [PageLayoutController::class, 'duplicate'])->name('.duplicate');
                 Route::post('{placement}/move', [PageLayoutController::class, 'move'])->name('.move');
             });
         });

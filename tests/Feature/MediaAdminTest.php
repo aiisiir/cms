@@ -158,4 +158,19 @@ class MediaAdminTest extends TestCase
         $this->getJson('/admin/media/picker?kind=image')->assertOk()->assertJsonCount(1)->assertJsonPath('0.url', $img->controllerUrl())->assertJsonPath('0.kind', 'image');
         $this->getJson('/admin/media/picker')->assertJsonCount(2);
     }
+
+    public function test_a_record_saved_from_the_form_can_have_a_featured_image_and_the_upload_answers_with_what_the_form_needs(): void
+    {
+        $role = Role::create(['key' => 'superadmin', 'name' => 'Super admin']);
+        $this->site();
+        $this->actingAs(User::create(['name' => 'A', 'email' => 'a@example.test', 'password' => 'secret-pass-123', 'role_id' => $role->id, 'is_active' => true]));
+
+        $up = $this->postJson('/admin/media', ['files' => [UploadedFile::fake()->image('a.png', 10, 10)]])->assertOk()->json('uploaded.0');
+        $this->assertSame('image', $up['kind']);
+        $this->assertNotNull($up['thumb']);
+
+        // a browser sends every id as a string; the featured one must still be recognised as an attachment
+        $this->post('/admin/records/news', ['name' => 'Story', 'language' => 'fa', 'status' => 'published', 'link_mode' => 'detail', 'attachments' => [(string) $up['id']], 'featured_id' => (string) $up['id']])->assertSessionHasNoErrors();
+        $this->assertSame($up['id'], Record::firstOrFail()->attachments()->wherePivot('is_featured', true)->value('media_assets.id'));
+    }
 }

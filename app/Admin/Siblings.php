@@ -38,7 +38,13 @@ final class Siblings
 
     public static function modules(): array
     {
-        return Module::query()->orderBy('title')->limit(self::LIMIT)->get()->map(fn (Module $m) => ['id' => $m->id, 'title' => $m->title ?: $m->name, 'edit' => route('admin.modules.edit', $m)])->all();
+        // title first (it tells modules of one type apart); under it the type and where the module sits: "page / part"
+        return Module::query()->with('placements.page:id,title,name')->orderBy('title')->limit(self::LIMIT)->get()->map(function (Module $m) {
+            $first = $m->placements->first();
+            $where = $first?->page ? ($first->page->title ?: $first->page->name).' / '.$first->part_key.($m->placements->count() > 1 ? ' (+'.($m->placements->count() - 1).')' : '') : 'در صفحه‌ای نیست';
+
+            return ['id' => $m->id, 'title' => $m->title ?: '#'.$m->id, 'meta' => $m->type_key.' · '.$where, 'edit' => route('admin.modules.edit', $m)];
+        })->all();
     }
 
     public static function categories(): array

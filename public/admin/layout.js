@@ -1,0 +1,89 @@
+/* Layout screen (admin/pages/layout.blade.php). Loaded only there.
+   Everything is delegated on <main>, because every action swaps the page content (no reload, no jump):
+   - forms with data-ajax are sent with fetch; the redirect target (this same screen) is parsed and replaces <main>'s content
+   - [data-dialog-open="id"], [data-add-part="key"][data-add-mode="new|existing"]: dialogs
+   - drag a card inside/between parts, or use ▲▼ -> one PUT with the whole arrangement
+   - drag a type from the palette into a part -> a new module is created there
+   Without scripts the same forms post normally and the page reloads. */
+const main = document.querySelector('.adm-main');
+const token = document.querySelector('meta[name="csrf-token"]').content;
+let dragged = null;
+
+const swap = async (res) => {
+  const next = new DOMParser().parseFromString(await res.text(), 'text/html').querySelector('.adm-main');
+  if (!next) { location.reload(); return; }
+  const y = window.scrollY;
+  main.replaceChildren(...next.childNodes);
+  window.admPickers?.(main);
+  window.scrollTo(0, y);
+};
+const send = (url, init) => fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' }, ...init }).then(swap).catch(() => alert('انجام نشد؛ اتصال را بررسی و دوباره تلاش کنید.'));
+
+main.addEventListener('submit', (e) => {
+  const form = e.target.closest('form[data-ajax]');
+  if (!form) return;
+  e.preventDefault();
+  const data = new FormData(form, e.submitter); // e.submitter keeps the clicked button's name/value (the module type)
+  form.closest('dialog')?.close();
+  send(form.action, { method: 'POST', body: data });
+});
+
+main.addEventListener('click', (e) => {
+  const open = e.target.closest('[data-dialog-open]');
+  if (open) { document.getElementById(open.dataset.dialogOpen).showModal(); return; }
+  const add = e.target.closest('[data-add-part]');
+  if (add) {
+    const d = document.getElementById('adm-add');
+    d.querySelectorAll('[name=part_key]').forEach((i) => { i.value = add.dataset.addPart; });
+    d.querySelector('[data-add-part-name]').textContent = add.dataset.addPart;
+    d.querySelectorAll('[data-mode]').forEach((f) => { f.hidden = f.dataset.mode !== add.dataset.addMode; });
+    d.showModal();
+    return;
+  }
+  const move = e.target.closest('[data-move]');
+  if (move) {
+    const li = move.closest('[data-placement]');
+    const other = move.dataset.move === 'up' ? li.previousElementSibling : li.nextElementSibling;
+    if (other) { move.dataset.move === 'up' ? other.before(li) : other.after(li); saveOrder(); }
+  }
+});
+
+const saveOrder = () => {
+  const board = main.querySelector('[data-sortable-url]');
+  const order = {};
+  board.querySelectorAll('[data-sortable]').forEach((ul) => { order[ul.dataset.part] = [...ul.querySelectorAll('[data-placement]')].map((li) => Number(li.dataset.placement)); });
+  fetch(board.dataset.sortableUrl, { method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify({ order }) })
+    .then((r) => { if (!r.ok) throw new Error(); })
+    .catch(() => alert('ذخیرهٔ چیدمان انجام نشد؛ صفحه را دوباره بارگذاری کنید.'));
+};
+
+document.addEventListener('dragstart', (e) => {
+  const li = e.target.closest?.('[data-placement][draggable]');
+  const type = e.target.closest?.('[data-palette-type]');
+  if (li) { dragged = li; li.classList.add('is-dragging'); e.dataTransfer.setData('text/plain', 'placement'); }
+  else if (type) e.dataTransfer.setData('text/plain', 'type:' + type.dataset.paletteType);
+});
+document.addEventListener('dragend', () => {
+  if (!dragged) return;
+  dragged.classList.remove('is-dragging');
+  dragged = null;
+  saveOrder();
+});
+document.addEventListener('dragover', (e) => {
+  const ul = e.target.closest?.('[data-sortable]');
+  if (!ul) return;
+  e.preventDefault();
+  if (!dragged) return;
+  const after = [...ul.querySelectorAll('[data-placement]:not(.is-dragging)')].find((li) => e.clientY < li.getBoundingClientRect().top + li.offsetHeight / 2);
+  after ? after.before(dragged) : ul.append(dragged);
+});
+document.addEventListener('drop', (e) => {
+  const ul = e.target.closest?.('[data-sortable]');
+  const t = e.dataTransfer.getData('text/plain');
+  const form = main.querySelector('[data-drop-form]');
+  if (!ul || !form || !t.startsWith('type:')) return;
+  e.preventDefault();
+  form.elements.part_key.value = ul.dataset.part;
+  form.elements.type_key.value = t.slice(5);
+  send(form.action, { method: 'POST', body: new FormData(form) });
+});

@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Admin\PageLayout;
+use App\Admin\{CategoryOptions, PageLayout};
 use App\Http\Controllers\Controller;
 use App\Models\{Module, ModulePlacement, ModuleView, Page, Template};
 use App\Modules\ModuleRegistry;
+use App\Services\PageCopier;
 use Illuminate\Http\{JsonResponse, RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, DB, Gate};
 use Illuminate\Validation\Rule;
@@ -25,14 +26,20 @@ class PageLayoutController extends Controller
     public function show(Page $page): View
     {
         $page->load('template');
+        $layout = PageLayout::build($page);
+        $templates = Template::query()->orderBy('title')->get(['id', 'title', 'parts']);
+        $used = collect($layout['parts'])->filter()->keys();
 
         return view('admin.pages.layout', [
             'page' => $page,
-            'layout' => PageLayout::build($page),
+            'layout' => $layout,
+            'categoryOptions' => CategoryOptions::leaves(),
+            // template id => the parts holding modules that this template lacks (they would become "ناپیدا")
+            'impact' => $templates->mapWithKeys(fn ($t) => [$t->id => $used->reject(fn ($k) => in_array($k, $t->parts ?? [], true))->values()->all()]),
             'modules' => Module::query()->orderBy('title')->get(['id', 'title', 'type_key']),
             'types' => ModuleRegistry::all(),
             'views' => ModuleView::query()->orderBy('title')->get(['id', 'title', 'module_type']),
-            'templates' => Template::query()->orderBy('title')->get(['id', 'title']),
+            'templates' => $templates,
         ]);
     }
 
@@ -54,12 +61,26 @@ class PageLayoutController extends Controller
             in_array($data['part_key'], $page->template?->parts ?? [], true) || throw ValidationException::withMessages(['part_key' => 'این بخش در قالب صفحه نیست.']);
             $type = ($data['type_key'] ?? null) ? ModuleRegistry::get($data['type_key']) : null;
             $moduleId = $type
-                ? Module::create(['type_key' => $type->key, 'title' => $type->label, 'record_limit' => $type->defaultLimit, 'created_by' => Auth::id(), 'updated_by' => Auth::id()])->id
+                ? Module::create(['type_key' => $type->key, 'title' => $type->label.' — '.($page->title ?: $page->name).' / '.$data['part_key'], 'record_limit' => $type->defaultLimit, 'created_by' => Auth::id(), 'updated_by' => Auth::id()])->id
                 : $data['module_id'];
             ModulePlacement::create(['page_id' => $page->id, 'part_key' => $data['part_key'], 'module_id' => $moduleId, 'position' => (int) ModulePlacement::where(['page_id' => $page->id, 'part_key' => $data['part_key']])->max('position') + 1]);
         });
 
         return back()->with('status', 'ماژول اضافه شد.');
+    }
+
+    /** A new module with this one's settings and categories, placed at the end of the same part. */
+    public function duplicate(Page $page, ModulePlacement $placement, PageCopier $copier): RedirectResponse
+    {
+        abort_unless($placement->page_id === $page->id, 404);
+        Gate::authorize('modules.manage');
+        DB::transaction(function () use ($page, $placement, $copier): void {
+            $clone = $copier->cloneModule($placement->module);
+            $clone->update(['title' => $clone->title.' (کپی)']);
+            ModulePlacement::create(['page_id' => $page->id, 'part_key' => $placement->part_key, 'module_id' => $clone->id, 'position' => (int) ModulePlacement::where(['page_id' => $page->id, 'part_key' => $placement->part_key])->max('position') + 1]);
+        });
+
+        return back()->with('status', 'ماژول تکثیر شد (نسخهٔ مستقل).');
     }
 
     /** The template of this page, chosen on the layout screen (none = the raw layout). Placements of parts the new template lacks become "ناپیدا". */

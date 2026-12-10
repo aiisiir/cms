@@ -30,7 +30,7 @@ trait HasMedia
     /** Replaces the attachments with these file ids, in this order. $featuredId (one of them, an image) is the featured image. */
     public function syncAttachments(array $mediaIds, ?int $featuredId = null): void
     {
-        $mediaIds = array_values(array_unique($mediaIds));
+        $mediaIds = array_values(array_unique(array_map('intval', $mediaIds))); // form values arrive as strings; the checks below compare ints
         if ($featuredId !== null && ! in_array($featuredId, $mediaIds, true)) {
             throw new InvalidArgumentException('The featured file must be one of the attachments.');
         }

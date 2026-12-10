@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Admin\CategoryOptions;
 use App\Http\Controllers\Controller;
 use App\Admin\Siblings;
 use App\Models\{Category, Locale, Site};
@@ -30,7 +31,10 @@ class CategoryAdminController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        return redirect()->route('admin.categories.edit', $this->save($request, new Category))->with('status', 'دسته ساخته شد.');
+        $category = $this->save($request, new Category);
+
+        // the form opens empty again for the next one (same parent and language), with a short link to edit this one
+        return redirect()->route('admin.categories.create', ['parent' => $category->parent_id])->with('status', 'دسته «'.$category->title.'» ساخته شد.')->with('created', route('admin.categories.edit', $category));
     }
 
     public function edit(Category $category): View
@@ -62,7 +66,7 @@ class CategoryAdminController extends Controller
         return view('admin.categories.form', [
             'category' => $category,
             'locales' => Locale::query()->where('site_id', Site::defaultId())->orderBy('code')->get(['code', 'name']),
-            'parents' => Category::query()->where('id', '!=', $category->id ?? 0)->orderBy('title')->get(['id', 'title']),
+            'parents' => CategoryOptions::all($category->id),
             'siblings' => Siblings::categories(),
         ]);
     }

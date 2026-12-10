@@ -26,9 +26,7 @@
         <option value="body" @selected(old('mode', $template->mode ?? 'body') === 'body')>آیتم‌های سربرگ (متن قالب بدنهٔ صفحه است؛ سیستم &lt;head&gt; را از آیتم‌ها می‌سازد)</option>
         <option value="document" @selected(old('mode', $template->mode) === 'document')>قالب HTML کامل (از doctype تا &lt;/html&gt; را خودتان می‌نویسید؛ سئو، OpenGraph، CSS و JS با شما)</option>
       </select></label>
-  </div>
-  <div class="adm-form" data-tab="متن قالب" data-tab-icon="file-text">
-    <label class="adm-field">متن قالب (جای ماژول‌ها: <bdi dir="ltr">[{PART_name}]</bdi>)<textarea name="html" class="adm-code" required>{{ old('html', $template->html) }}</textarea>@error('html')<span class="adm-error">{{ $message }}</span>@enderror</label>
+    <label class="adm-field">متن قالب (جای ماژول‌ها: <bdi dir="ltr">[{PART_name}]</bdi>)<textarea name="html" class="adm-code" rows="14" required>{{ old('html', $template->html) }}</textarea>@error('html')<span class="adm-error">{{ $message }}</span>@enderror</label>
     <p class="adm-hint">در «قالب HTML کامل» فقط CSS/JS نمای ماژول‌ها به سند اضافه می‌شود؛ آیتم‌های سربرگ و CSS/JS قالب استفاده نمی‌شوند.</p>
   </div>
   <div class="adm-form" data-tab="آیتم‌های سربرگ" data-tab-icon="globe">

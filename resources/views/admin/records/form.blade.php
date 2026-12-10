@@ -13,7 +13,6 @@
 @include('admin.partials.siblings', ['title' => $label, 'items' => $siblings, 'current' => $record->id, 'create' => route('admin.records.create', $type)])
 @endsection
 @section('content')
-@if (session('created'))<p><a class="adm-btn-ghost" href="{{ session('created') }}"><x-admin.icon name="pencil" />ویرایش رکوردِ تازه ساخته‌شده</a></p>@endif
 @include('admin.partials.toolbar', [
   'form' => 'record-form', 'back' => route('admin.records', $type),
   'delete' => $record->exists ? [route('admin.records.destroy', $record), 'رکورد به زباله‌دان می‌رود و تا '.config('cms.trash_days').' روز قابل بازگردانی است؛ بعد از آن با تاریخچه‌اش برای همیشه پاک می‌شود. ادامه می‌دهید؟'] : null,
