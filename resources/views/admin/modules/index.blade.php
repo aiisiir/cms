@@ -20,7 +20,7 @@
       <td dir="ltr">{{ $m->type_key }}</td>
       <td>{{ $m->placements_count }}</td>
       <td>{{ $m->is_enabled ? 'بله' : 'خیر' }}</td>
-      <td><a class="adm-iconbtn" href="{{ route('admin.modules.edit', $m) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a></td>
+      <td><a class="adm-iconbtn" href="{{ route('admin.modules.edit', $m) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a><form method="post" action="{{ route('admin.modules.duplicate', $m) }}" class="adm-inline">@csrf<button type="submit" class="adm-iconbtn" title="کپی (نسخهٔ مستقل)" aria-label="کپی"><x-admin.icon name="copy" /></button></form></td>
     </tr>
   @empty
     <tr><td colspan="6">ماژولی نیست.</td></tr>

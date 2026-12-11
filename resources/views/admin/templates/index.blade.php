@@ -19,7 +19,7 @@
       <td dir="ltr">{{ $t->name }}</td>
       <td dir="ltr">{{ implode(', ', $t->parts) }}</td>
       <td>{{ $t->pages_count }}</td>
-      <td class="adm-tree-actions"><a class="adm-iconbtn" href="{{ route('admin.templates.edit', $t) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a><form method="post" action="{{ route('admin.templates.duplicate', $t) }}" class="adm-inline">@csrf<button type="submit" class="adm-btn-ghost"><x-admin.icon name="copy" />کپی</button></form></td>
+      <td class="adm-tree-actions"><a class="adm-iconbtn" href="{{ route('admin.templates.edit', $t) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a><form method="post" action="{{ route('admin.templates.duplicate', $t) }}" class="adm-inline">@csrf<button type="submit" class="adm-iconbtn" title="کپی (نسخهٔ مستقل)" aria-label="کپی"><x-admin.icon name="copy" /></button></form></td>
     </tr>
   @empty
     <tr><td colspan="5">قالبی نیست.</td></tr>

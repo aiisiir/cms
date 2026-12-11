@@ -247,6 +247,7 @@ const openCtx = (row, x, y) => {
     if (item.danger) el.classList.add('is-danger');
     el.append(icon(item.icon), item.label);
     if (item.dialog) el.addEventListener('click', () => openDialog(item.dialog, row, item));
+    if (item.post) el.addEventListener('click', () => { closeCtx(); sendDelete(item.post, 'POST'); }); // one click, no dialog (e.g. duplicate)
     if (item.delete) el.addEventListener('click', () => { closeCtx(); ask(item.text, () => sendDelete(item.delete)); });
     li.append(el);
     return li;
@@ -258,10 +259,10 @@ const openCtx = (row, x, y) => {
   ctx.querySelector('a, button')?.focus();
 };
 /* A DELETE request as a real form post (with the CSRF token), so the server answers with its normal redirect. */
-const sendDelete = (action) => {
+const sendDelete = (action, method = 'DELETE') => {
   const form = document.createElement('form');
   form.method = 'post'; form.action = action;
-  [['_token', document.querySelector('meta[name="csrf-token"]').content], ['_method', 'DELETE']].forEach(([name, value]) => form.append(Object.assign(document.createElement('input'), { type: 'hidden', name, value })));
+  [['_token', document.querySelector('meta[name="csrf-token"]').content], ...(method === 'POST' ? [] : [['_method', method]])].forEach(([name, value]) => form.append(Object.assign(document.createElement('input'), { type: 'hidden', name, value })));
   document.body.append(form);
   form.submit();
 };
@@ -328,6 +329,9 @@ document.querySelectorAll('[data-attachments]').forEach((box) => {
     li.append(icon('grip-vertical'));
     if (item.thumb) { li.append(mk('img', '', { src: item.thumb, alt: '', width: 64, height: 64 })); } else { li.append(mk('span', 'adm-tile-type', { textContent: item.kind })); }
     li.append(mk('span', 'adm-attach-name', { textContent: item.name }), mk('input', '', { type: 'hidden', name: 'attachments[]', value: item.id }));
+    const vis = mk('label', 'adm-check', { title: 'خاموش = روی رکورد می‌ماند ولی به نما داده نمی‌شود' });
+    vis.append(Object.assign(mk('input', '', { type: 'checkbox', name: 'visible[]', value: item.id }), { checked: true }), ' نمایش');
+    li.append(vis);
     if (item.kind === 'image') {
       const label = mk('label', 'adm-check');
       label.append(mk('input', '', { type: 'radio', name: 'featured_id', value: item.id }), ' شاخص');

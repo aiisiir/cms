@@ -6,6 +6,7 @@ use App\Admin\{CategoryOptions, ListFilter, Siblings};
 use App\Http\Controllers\Controller;
 use App\Models\{Module, ModuleView, Page};
 use App\Modules\ModuleRegistry;
+use App\Services\PageCopier;
 use App\Rendering\ModuleData;
 use Illuminate\Http\{RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, DB};
@@ -79,6 +80,15 @@ class ModuleAdminController extends Controller
         }
 
         return back()->with('status', 'ماژول ذخیره شد.');
+    }
+
+    /** One-click independent copy (same settings and category filter), not placed on any page. */
+    public function duplicate(Module $module, PageCopier $copier): RedirectResponse
+    {
+        $copy = $copier->cloneModule($module);
+        $copy->update(['title' => ($copy->title ?: '#'.$module->id).' (کپی)']);
+
+        return redirect()->route('admin.modules.edit', $copy)->with('status', 'کپی ساخته شد.');
     }
 
     public function destroy(Module $module): RedirectResponse

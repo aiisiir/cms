@@ -13,7 +13,8 @@
 @section('content')
 @include('admin.partials.toolbar', [
   'form' => 'view-form', 'back' => route('admin.views'),
-  'delete' => $view->exists && ! $view->is_preset ? [route('admin.views.destroy', $view), 'نما حذف شود؟ اگر ماژولی از آن استفاده کند حذف نمی‌شود.'] : null,
+  'duplicate' => $view->exists ? route('admin.views.duplicate', $view) : null,
+  'delete' => $view->exists && ! $view->is_preset ? [route('admin.views.destroy', $view), $usedBy ? 'این نما در این ماژول‌ها استفاده می‌شود: '.implode('، ', $usedBy).'. با حذف، آن‌ها به نمای پیش‌فرض نوعشان برمی‌گردند. حذف شود؟' : 'نما حذف شود؟'] : null,
 ])
 @error('preset')<p class="adm-error" role="alert">{{ $message }}</p>@enderror
 @if ($view->is_preset)<p>این نمای آماده است و ویرایش نمی‌شود؛ از فهرست «کپی» بگیرید.</p>@endif

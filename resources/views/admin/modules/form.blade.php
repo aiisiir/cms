@@ -14,6 +14,7 @@
 @include('admin.partials.toolbar', [
   'form' => 'module-form', 'back' => route('admin.modules'),
   'links' => $module->exists ? [[route('admin.records', $module->type_key), 'list', 'رکوردهای این ماژول']] : [],
+  'duplicate' => $module->exists ? route('admin.modules.duplicate', $module) : null,
   'delete' => $module->exists ? [route('admin.modules.destroy', $module), 'ماژول به زباله‌دان می‌رود و تا '.config('cms.trash_days').' روز قابل بازگردانی است. ادامه می‌دهید؟'] : null,
 ])
 @if ($module->exists)

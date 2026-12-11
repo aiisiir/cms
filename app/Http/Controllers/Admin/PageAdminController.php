@@ -52,6 +52,12 @@ class PageAdminController extends Controller
         return redirect()->route('admin.pages.edit', $copy)->with('status', 'کپی ساخته شد (پیش‌نویس).');
     }
 
+    /** One-click copy right after the original: a draft with its own modules (so editing one never changes the other). */
+    public function duplicate(Page $page, PageCopier $copier): RedirectResponse
+    {
+        return redirect()->route('admin.pages.edit', $copier->copy($page, $page, 'after', true))->with('status', 'کپی ساخته شد (پیش‌نویس).');
+    }
+
     /** Move: refused when the target is the page itself or one of its sub-pages. */
     public function move(Request $request, Page $page): RedirectResponse
     {

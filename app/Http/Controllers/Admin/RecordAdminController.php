@@ -99,13 +99,29 @@ class RecordAdminController extends Controller
             'categoryOptions' => CategoryOptions::leaves(),
             'siblings' => Siblings::records($type),
             // The attached files in their saved order (the library to add from is loaded by the browser from admin.media.picker).
-            'attached' => $record->exists ? $record->attachments->map(fn (MediaAsset $m) => ['id' => $m->id, 'name' => $m->title ?: $m->name, 'kind' => $m->kind, 'thumb' => $m->kind === 'image' ? $m->controllerUrl().'?w=200&h=200' : null])->all() : [],
+            'attached' => $record->exists ? $record->attachments->map(fn (MediaAsset $m) => ['id' => $m->id, 'name' => $m->title ?: $m->name, 'kind' => $m->kind, 'thumb' => $m->kind === 'image' ? $m->controllerUrl().'?w=200&h=200' : null, 'visible' => (bool) $m->pivot->is_visible])->all() : [],
             'featuredId' => $record->exists ? $record->attachments()->wherePivot('is_featured', true)->value('media_assets.id') : null,
             'categoryIds' => $record->exists ? $record->categories()->pluck('categories.id')->all() : [],
             'keywords' => $record->exists ? $record->keywords()->pluck('word')->implode(', ') : '',
             'recordDate' => $record->record_date?->setTimezone($tz)->format(self::FIELD_FORMAT),
             'publishAt' => $record->publish_at?->setTimezone($tz)->format(self::FIELD_FORMAT),
         ]);
+    }
+
+    /** One-click independent copy: same content, categories, keywords and files (visibility and featured kept); a draft with its own URL. */
+    public function duplicate(Record $record): RedirectResponse
+    {
+        $copy = DB::transaction(function () use ($record): Record {
+            $copy = $record->replicate(['slug', 'status', 'publish_at', 'created_by', 'updated_by']);
+            $copy->fill(['title' => $record->title ? $record->title.' (کپی)' : null, 'name' => $record->name.' (کپی)', 'status' => 'draft', 'created_by' => Auth::id(), 'updated_by' => Auth::id()])->save();
+            $copy->syncCategories($record->categories()->pluck('categories.id')->all());
+            $copy->syncKeywords($record->keywords()->pluck('word')->all());
+            $copy->attachments()->sync($record->attachments->mapWithKeys(fn (MediaAsset $m) => [$m->id => ['position' => $m->pivot->position, 'is_featured' => $m->pivot->is_featured, 'is_visible' => $m->pivot->is_visible]])->all());
+
+            return $copy;
+        });
+
+        return redirect()->route('admin.records.edit', $copy)->with('status', 'کپی ساخته شد (پیش‌نویس).');
     }
 
     /** Validates and writes the record, its categories and keywords in ONE transaction. */
@@ -130,9 +146,11 @@ class RecordAdminController extends Controller
             'keywords' => ['nullable', 'string', 'max:1000'],
             'attachments' => ['nullable', 'array'],
             'attachments.*' => ['integer', 'exists:media_assets,id'],
+            'visible' => ['nullable', 'array'], // the files the views may show; the other attachments stay hidden
+            'visible.*' => ['integer'],
             'featured_id' => ['nullable', 'integer'],
         ]);
-        $data += ['title' => null, 'slug' => null, 'summary' => null, 'content' => null, 'url' => null, 'icon' => null, 'record_date' => null, 'publish_at' => null, 'categories' => [], 'keywords' => null, 'attachments' => [], 'featured_id' => null, 'link_mode' => 'detail'];
+        $data += ['title' => null, 'slug' => null, 'summary' => null, 'content' => null, 'url' => null, 'icon' => null, 'record_date' => null, 'publish_at' => null, 'categories' => [], 'keywords' => null, 'attachments' => [], 'visible' => [], 'featured_id' => null, 'link_mode' => 'detail'];
 
         $tz = config('cms.display_timezone');
         foreach (['record_date', 'publish_at'] as $field) {
@@ -143,7 +161,7 @@ class RecordAdminController extends Controller
         $data['slug'] ?: $data['slug'] = $record->slug; // empty on edit keeps the published URL; on create the model makes one
 
         return DB::transaction(function () use ($data, $record, $type, $isNew): Record {
-            $record->fill(collect($data)->except(['categories', 'keywords', 'record_date', 'attachments', 'featured_id'])->all() + ['type' => $type, 'updated_by' => Auth::id()] + ($isNew ? ['created_by' => Auth::id()] : []));
+            $record->fill(collect($data)->except(['categories', 'keywords', 'record_date', 'attachments', 'visible', 'featured_id'])->all() + ['type' => $type, 'updated_by' => Auth::id()] + ($isNew ? ['created_by' => Auth::id()] : []));
             $data['record_date'] !== null && $record->record_date = $data['record_date']; // empty = keep (the model sets "now" for a new record)
             $record->save();
 
@@ -155,7 +173,7 @@ class RecordAdminController extends Controller
             $record->syncKeywords(preg_split('/[,،\n]+/u', (string) $data['keywords']) ?: []);
 
             try {
-                $record->syncAttachments($data['attachments'], $data['featured_id'] ? (int) $data['featured_id'] : null);
+                $record->syncAttachments($data['attachments'], $data['featured_id'] ? (int) $data['featured_id'] : null, array_diff($data['attachments'], $data['visible']));
             } catch (\InvalidArgumentException $e) {
                 throw ValidationException::withMessages(['featured_id' => 'تصویر شاخص باید یکی از تصویرهای پیوست‌شده باشد.']);
             }

@@ -49,6 +49,19 @@ class CategoryAdminController extends Controller
         return back()->with('status', 'ذخیره شد.');
     }
 
+    /** One-click copy of this category (not its sub-categories or items), next to the original. */
+    public function duplicate(Category $category): RedirectResponse
+    {
+        $copy = DB::transaction(function () use ($category): Category {
+            $copy = Category::create(['language' => $category->language, 'name' => $category->name.' (کپی)', 'title' => $category->title.' (کپی)']);
+            $copy->moveTo($category->parent_id ? Category::find($category->parent_id) : null, 'inside');
+
+            return $copy;
+        });
+
+        return redirect()->route('admin.categories.edit', $copy)->with('status', 'کپی ساخته شد.');
+    }
+
     public function destroy(Category $category): RedirectResponse
     {
         $children = $category->children()->pluck('title');

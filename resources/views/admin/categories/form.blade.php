@@ -13,6 +13,7 @@
 @section('content')
 @include('admin.partials.toolbar', [
   'form' => 'category-form', 'back' => route('admin.categories'),
+  'duplicate' => $category->exists ? route('admin.categories.duplicate', $category) : null,
   'delete' => $category->exists ? [route('admin.categories.destroy', $category), 'دسته حذف شود؟ فقط اگر زیردسته و موردی وصل به آن نباشد حذف می‌شود.'] : null,
 ])
 <div class="adm-card" data-tabs>

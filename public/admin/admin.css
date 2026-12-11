@@ -329,7 +329,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 .adm-tree-head .adm-tree-title { font-weight: 700; color: var(--adm-muted); }
 .adm-tree-status { inline-size: 9rem; }
 .adm-tree-meta { inline-size: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.adm-tree-actions { inline-size: 9.5rem; justify-content: flex-start; }
+.adm-tree-actions { inline-size: 12rem; justify-content: flex-start; }
 @media (max-width: 56rem) {
   .adm-tree-head { display: none; }
   .adm-tree-status, .adm-tree-meta, .adm-tree-actions { inline-size: auto; }
@@ -401,3 +401,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 .adm-media-pick-item:disabled { opacity: 0.45; cursor: not-allowed; }
 .adm-library .adm-media-pick-grid { max-block-size: 50dvh; }
 .adm-sib-title { display: grid; } .adm-sib-meta { color: var(--adm-muted); font-weight: 400; font-size: 0.8em; }
+
+/* Popups: inside the screen on any device, tight spacing so they rarely need their own scroll */
+.adm-dialog { inline-size: min(44rem, calc(100vw - 1rem)); max-inline-size: calc(100vw - 1rem); max-block-size: calc(100dvh - 1rem); padding: 0; overflow: hidden; }
+.adm-dialog-box { padding: var(--adm-gap); gap: var(--adm-gap-s); max-block-size: calc(100dvh - 1rem); box-sizing: border-box; }
+.adm-dialog .adm-form, .adm-dialog .adm-field { gap: var(--adm-gap-s); }
+.adm-dialog .adm-picker-list { columns: 2 14rem; max-block-size: 35dvh; }
+.adm-dialog textarea { max-block-size: 6rem; }
+.adm-library .adm-dialog-box { inline-size: auto; }

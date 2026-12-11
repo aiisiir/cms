@@ -11,6 +11,7 @@
     $menu = [
       ['label' => 'مشاهدهٔ صفحه', 'icon' => 'eye', 'href' => $view, 'target' => '_blank'],
       ['label' => 'ویرایش', 'icon' => 'pencil', 'href' => route('admin.pages.edit', $page)],
+      ['label' => 'کپی سریع', 'icon' => 'copy', 'post' => route('admin.pages.duplicate', $page)],
       ['label' => 'مدیریت چیدمان', 'icon' => 'layout-template', 'href' => route('admin.pages.layout', $page)],
       ['label' => 'کپی…', 'icon' => 'copy', 'dialog' => 'adm-copy', 'action' => route('admin.pages.copy', $page), 'id' => $page->id],
       ['label' => 'انتقال…', 'icon' => 'folder-input', 'dialog' => 'adm-move', 'action' => route('admin.pages.move', $page), 'id' => $page->id],
@@ -27,6 +28,7 @@
         <a class="adm-iconbtn" href="{{ $view }}" target="_blank" rel="noopener" title="مشاهدهٔ صفحه" aria-label="مشاهدهٔ صفحه"><x-admin.icon name="eye" /></a>
         <a class="adm-iconbtn" href="{{ route('admin.pages.layout', $page) }}" title="مدیریت چیدمان" aria-label="مدیریت چیدمان"><x-admin.icon name="layout-template" /></a>
         <a class="adm-iconbtn" href="{{ route('admin.pages.edit', $page) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a>
+        <form method="post" action="{{ route('admin.pages.duplicate', $page) }}" class="adm-inline">@csrf<button type="submit" class="adm-iconbtn" title="کپی (نسخهٔ مستقل)" aria-label="کپی"><x-admin.icon name="copy" /></button></form>
         <button type="button" class="adm-iconbtn" data-ctx-open title="بیشتر" aria-label="بیشتر"><x-admin.icon name="ellipsis" /></button>
       </span>
     </div>

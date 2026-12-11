@@ -20,6 +20,7 @@
       @if ($item['thumb'])<img src="{{ $item['thumb'] }}" alt="" width="64" height="64" loading="lazy">@else<span class="adm-tile-type" dir="ltr">{{ $item['kind'] }}</span>@endif
       <span class="adm-attach-name">{{ $item['name'] }}</span>
       <input type="hidden" name="attachments[]" value="{{ $item['id'] }}">
+      <label class="adm-check" title="خاموش = روی رکورد می‌ماند ولی به نما داده نمی‌شود"><input type="checkbox" name="visible[]" value="{{ $item['id'] }}" @checked($item['visible'] ?? true)> نمایش</label>
       @if ($item['kind'] === 'image')<label class="adm-check"><input type="radio" name="featured_id" value="{{ $item['id'] }}" @checked((int) $featured === $item['id'])> شاخص</label>@endif
       <button type="button" class="adm-iconbtn" data-attach-up aria-label="بالا"><x-admin.icon name="chevron-up" /></button>
       <button type="button" class="adm-iconbtn" data-attach-down aria-label="پایین"><x-admin.icon name="chevron-down" /></button>

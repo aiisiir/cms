@@ -20,7 +20,7 @@
       <td>{{ $record->language }}</td>
       <td dir="ltr">{{ $record->record_date_jalali }}</td>
       <td><span class="adm-badge adm-badge-{{ $record->status->value }}">{{ $status[$record->status->value] }}</span></td>
-      <td><a class="adm-iconbtn" href="{{ route('admin.records.edit', $record) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a></td>
+      <td><a class="adm-iconbtn" href="{{ route('admin.records.edit', $record) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a><form method="post" action="{{ route('admin.records.duplicate', $record) }}" class="adm-inline">@csrf<button type="submit" class="adm-iconbtn" title="کپی (نسخهٔ مستقل)" aria-label="کپی"><x-admin.icon name="copy" /></button></form></td>
     </tr>
   @empty
     <tr><td colspan="6">رکوردی از این نوع نیست.</td></tr>

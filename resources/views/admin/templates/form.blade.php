@@ -13,6 +13,7 @@
 @section('content')
 @include('admin.partials.toolbar', [
   'form' => 'template-form', 'back' => route('admin.templates'),
+  'duplicate' => $template->exists ? route('admin.templates.duplicate', $template) : null,
   'delete' => $template->exists ? [route('admin.templates.destroy', $template), 'قالب حذف شود؟ اگر صفحه‌ای از آن استفاده کند حذف نمی‌شود.'] : null,
 ])
 <div class="adm-card" data-tabs>

@@ -15,6 +15,7 @@
 @section('content')
 @include('admin.partials.toolbar', [
   'form' => 'record-form', 'back' => route('admin.records', $type),
+  'duplicate' => $record->exists ? route('admin.records.duplicate', $record) : null,
   'delete' => $record->exists ? [route('admin.records.destroy', $record), 'رکورد به زباله‌دان می‌رود و تا '.config('cms.trash_days').' روز قابل بازگردانی است؛ بعد از آن با تاریخچه‌اش برای همیشه پاک می‌شود. ادامه می‌دهید؟'] : null,
 ])
 <div class="adm-card" data-tabs>

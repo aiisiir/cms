@@ -45,6 +45,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('records/{type}', [RecordAdminController::class, 'store'])->where('type', '[a-z]+')->name('records.store');
             Route::get('records/{record}/edit', [RecordAdminController::class, 'edit'])->whereNumber('record')->name('records.edit');
             Route::put('records/{record}', [RecordAdminController::class, 'update'])->whereNumber('record')->name('records.update');
+            Route::post('records/{record}/duplicate', [RecordAdminController::class, 'duplicate'])->whereNumber('record')->name('records.duplicate');
             Route::delete('records/{record}', [RecordAdminController::class, 'destroy'])->whereNumber('record')->name('records.destroy');
             Route::post('records/{record}/revisions/{version}/restore', [RecordAdminController::class, 'restore'])->whereNumber(['record', 'version'])->name('records.restore');
         });
@@ -90,6 +91,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('{module}/edit', [ModuleAdminController::class, 'edit'])->name('.edit');
             Route::put('{module}', [ModuleAdminController::class, 'update'])->name('.update');
             Route::put('{module}/quick', [ModuleAdminController::class, 'quick'])->name('.quick');
+            Route::post('{module}/duplicate', [ModuleAdminController::class, 'duplicate'])->name('.duplicate');
             Route::delete('{module}', [ModuleAdminController::class, 'destroy'])->name('.destroy');
         });
 
@@ -99,6 +101,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('/', [CategoryAdminController::class, 'store'])->name('.store');
             Route::get('{category}/edit', [CategoryAdminController::class, 'edit'])->name('.edit');
             Route::put('{category}', [CategoryAdminController::class, 'update'])->name('.update');
+            Route::post('{category}/duplicate', [CategoryAdminController::class, 'duplicate'])->name('.duplicate');
             Route::delete('{category}', [CategoryAdminController::class, 'destroy'])->name('.destroy');
         });
 
@@ -126,6 +129,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('pages/{page}/edit', [PageAdminController::class, 'edit'])->whereNumber('page')->name('pages.edit');
             Route::put('pages/{page}', [PageAdminController::class, 'update'])->whereNumber('page')->name('pages.update');
             Route::delete('pages/{page}', [PageAdminController::class, 'destroy'])->whereNumber('page')->name('pages.destroy');
+            Route::post('pages/{page}/duplicate', [PageAdminController::class, 'duplicate'])->whereNumber('page')->name('pages.duplicate');
             Route::post('pages/{page}/copy', [PageAdminController::class, 'copy'])->whereNumber('page')->name('pages.copy');
             Route::post('pages/{page}/move', [PageAdminController::class, 'move'])->whereNumber('page')->name('pages.move');
             Route::post('pages/{page}/revisions/{version}/restore', [PageAdminController::class, 'restore'])->whereNumber(['page', 'version'])->name('pages.restore');

@@ -10,6 +10,7 @@
     $kids = $byParent->get($c->id, collect());
     $menu = [
       ['label' => 'ویرایش', 'icon' => 'pencil', 'href' => route('admin.categories.edit', $c)],
+      ['label' => 'کپی سریع', 'icon' => 'copy', 'post' => route('admin.categories.duplicate', $c)],
       ['label' => 'دستهٔ جدید داخل این', 'icon' => 'plus', 'href' => route('admin.categories.create', ['parent' => $c->id])],
       ['label' => 'حذف', 'icon' => 'trash-2', 'danger' => true, 'delete' => route('admin.categories.destroy', $c), 'text' => 'دستهٔ «'.$c->title.'» حذف شود؟ (فقط اگر زیردسته و موردی وصل به آن نباشد)'],
     ];
@@ -22,6 +23,7 @@
       <span class="adm-tree-actions">
         <a class="adm-iconbtn" href="{{ route('admin.categories.create', ['parent' => $c->id]) }}" title="دستهٔ جدید داخل این" aria-label="دستهٔ جدید داخل این"><x-admin.icon name="plus" /></a>
         <a class="adm-iconbtn" href="{{ route('admin.categories.edit', $c) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a>
+        <form method="post" action="{{ route('admin.categories.duplicate', $c) }}" class="adm-inline">@csrf<button type="submit" class="adm-iconbtn" title="کپی (نسخهٔ مستقل)" aria-label="کپی"><x-admin.icon name="copy" /></button></form>
         <button type="button" class="adm-iconbtn" data-ctx-open title="بیشتر" aria-label="بیشتر"><x-admin.icon name="ellipsis" /></button>
       </span>
     </div>

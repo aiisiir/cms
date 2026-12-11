@@ -24,12 +24,13 @@ trait HasMedia
 
     public function attachments(): MorphToMany
     {
-        return $this->morphToMany(MediaAsset::class, 'subject', 'media_attachments', relatedPivotKey: 'media_id')->withPivot('position', 'is_featured')->orderByPivot('position');
+        return $this->morphToMany(MediaAsset::class, 'subject', 'media_attachments', relatedPivotKey: 'media_id')->withPivot('position', 'is_featured', 'is_visible')->orderByPivot('position');
     }
 
-    /** Replaces the attachments with these file ids, in this order. $featuredId (one of them, an image) is the featured image. */
-    public function syncAttachments(array $mediaIds, ?int $featuredId = null): void
+    /** Replaces the attachments with these file ids, in this order. $featuredId (one of them, an image) is the featured image; $hiddenIds are kept but not shown by views. */
+    public function syncAttachments(array $mediaIds, ?int $featuredId = null, array $hiddenIds = []): void
     {
+        $hiddenIds = array_map('intval', $hiddenIds);
         $mediaIds = array_values(array_unique(array_map('intval', $mediaIds))); // form values arrive as strings; the checks below compare ints
         if ($featuredId !== null && ! in_array($featuredId, $mediaIds, true)) {
             throw new InvalidArgumentException('The featured file must be one of the attachments.');
@@ -38,6 +39,6 @@ trait HasMedia
             throw new InvalidArgumentException('Only an image can be featured.');
         }
 
-        DB::transaction(fn () => $this->attachments()->sync(collect($mediaIds)->mapWithKeys(fn ($id, $i) => [$id => ['position' => $i, 'is_featured' => $id === $featuredId]])->all()));
+        DB::transaction(fn () => $this->attachments()->sync(collect($mediaIds)->mapWithKeys(fn ($id, $i) => [$id => ['position' => $i, 'is_featured' => $id === $featuredId, 'is_visible' => ! in_array($id, $hiddenIds, true)]])->all()));
     }
 }

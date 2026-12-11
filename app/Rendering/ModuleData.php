@@ -126,6 +126,9 @@ final class ModuleData
         $groups = ['images' => [], 'files' => [], 'videos' => [], 'audios' => []];
         $featured = null;
         foreach ($r->relationLoaded('attachments') ? $r->attachments : [] as $m) {
+            if (! $m->pivot->is_visible) {
+                continue; // switched off on this record: not given to views
+            }
             $item = [
                 'id' => $m->id, 'type' => $m->kind, 'url' => $m->url(), 'controller_url' => $m->controllerUrl(), 'file_url' => $m->fileUrl(),
                 'title' => $m->title, 'name' => $m->name, 'alt' => $m->alt, 'summary' => $m->summary,

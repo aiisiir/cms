@@ -49,6 +49,7 @@ return new class extends Migration
             $t->unsignedBigInteger('subject_id');
             $t->unsignedInteger('position')->default(0);
             $t->boolean('is_featured')->default(false)->comment('The featured image of the item; at most one per item (kept by HasMedia).');
+            $t->boolean('is_visible')->default(true)->comment('Switched off = kept on the item but not given to views (ModuleData sends only visible files).');
 
             $t->unique(['subject_type', 'subject_id', 'media_id']);
             $t->index(['subject_type', 'subject_id', 'position']);

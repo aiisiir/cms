@@ -9,7 +9,7 @@ use App\Modules\ModuleRegistry;
 use App\Rendering\{ModuleRenderer, RenderContext};
 use App\Support\CspNonce;
 use Illuminate\Http\{RedirectResponse, Request, Response};
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\{Auth, DB};
 use Illuminate\Validation\{Rule, ValidationException};
 use Illuminate\View\View;
 
@@ -63,11 +63,11 @@ class ViewAdminController extends Controller
         if ($view->is_preset) {
             return back()->withErrors(['delete' => 'نمای آماده حذف نمی‌شود.']);
         }
-        $modules = Module::withTrashed()->where('view_id', $view->id)->get();
-        if ($modules->isNotEmpty()) {
-            return back()->withErrors(['delete' => 'حذف نمی‌شود، چون این ماژول‌ها از آن استفاده می‌کنند: '.$modules->map(fn ($m) => ($m->title ?: '#'.$m->id).($m->trashed() ? ' (در زباله‌دان)' : ''))->implode('، ').'.']);
-        }
-        $view->delete();
+        // The confirm dialog already listed the modules using it: they go back to their type's default view.
+        DB::transaction(function () use ($view): void {
+            Module::withTrashed()->where('view_id', $view->id)->update(['view_id' => null]);
+            $view->delete();
+        });
 
         return redirect()->route('admin.views')->with('status', 'نما حذف شد.');
     }
@@ -105,6 +105,7 @@ class ViewAdminController extends Controller
             'revisions' => $view->exists ? RevisionList::for($view) : [],
             'types' => array_keys(ModuleRegistry::all()),
             'modules' => Module::query()->orderBy('id')->get(['id', 'title', 'type_key']),
+            'usedBy' => $view->exists ? Module::withTrashed()->where('view_id', $view->id)->get(['id', 'title'])->map(fn ($m) => ($m->title ?: '#'.$m->id).($m->trashed() ? ' (در زباله‌دان)' : ''))->all() : [],
         ]);
     }
 
