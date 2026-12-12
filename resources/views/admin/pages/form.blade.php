@@ -15,7 +15,7 @@
 @endsection
 @section('content')
 @include('admin.partials.toolbar', [
-  'form' => 'page-form', 'back' => route('admin.pages'),
+  'form' => 'page-form',
   'links' => $page->exists ? [[route('admin.pages.layout', $page), 'layout-template', 'مدیریت چیدمان'], ['/'.$page->language.($page->is_home ? '' : '/'.$page->slug), 'eye', 'مشاهدهٔ صفحه']] : [],
   'duplicate' => $page->exists ? route('admin.pages.duplicate', $page) : null,
   'delete' => $page->exists ? [route('admin.pages.destroy', $page), 'صفحه به زباله‌دان می‌رود و تا '.config('cms.trash_days').' روز قابل بازگردانی است. ادامه می‌دهید؟'] : null,
@@ -88,7 +88,7 @@
     @error('head_items')<span class="adm-error">{{ $message }}</span>@enderror
   </div>
 
-  @include('admin.partials.form-foot', ['back' => route('admin.pages')])
+  @include('admin.partials.form-foot')
 </form>
 
 @if ($page->exists)

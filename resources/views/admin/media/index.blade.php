@@ -36,6 +36,7 @@
         @endif
         <span class="adm-tile-name">{{ $asset->title ?: $asset->name }}</span>
       </a>
+      <form method="post" action="{{ route('admin.media.destroy', $asset) }}" class="adm-inline">@csrf @method('DELETE')<button type="submit" class="adm-iconbtn is-danger" data-confirm="فایل به زباله‌دان برود؟ اگر جایی استفاده شود حذف نمی‌شود." title="حذف" aria-label="حذف"><x-admin.icon name="trash-2" /></button></form>
     </li>
   @empty
     <li>هنوز فایلی نیست.</li>

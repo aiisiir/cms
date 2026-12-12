@@ -1,12 +1,12 @@
 /* Panel enhancements. Loaded by resources/views/admin/layout.blade.php. Every feature also works without it.
    - [data-picker] (components/admin/picker): live search + removable chips for a list of checkboxes. */
 window.admPickers = (root) => root.querySelectorAll('[data-picker]').forEach((box) => {
-  const items = [...box.querySelectorAll('li[data-label]')];
+  const items = () => [...box.querySelectorAll('li[data-label]')]; // read each time: a category added from the popup appears here
   const chips = box.querySelector('[data-chips]');
   const search = box.querySelector('[data-search]');
 
   const drawChips = () => {
-    chips.replaceChildren(...items.filter((li) => li.querySelector('input').checked).map((li) => {
+    chips.replaceChildren(...items().filter((li) => li.querySelector('input').checked).map((li) => {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'adm-chip';
@@ -18,7 +18,7 @@ window.admPickers = (root) => root.querySelectorAll('[data-picker]').forEach((bo
 
   search.addEventListener('input', () => {
     const q = search.value.trim().toLowerCase();
-    items.forEach((li) => { li.hidden = q !== '' && !li.dataset.label.toLowerCase().includes(q); });
+    items().forEach((li) => { li.hidden = q !== '' && !li.dataset.label.toLowerCase().includes(q); });
   });
   box.addEventListener('change', drawChips);
   drawChips();
@@ -285,7 +285,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCtx()
 addEventListener('scroll', closeCtx, true);
 
 /* - [data-tree-toggle] (tree rows): folds/unfolds the children of one item. */
-document.querySelectorAll('[data-tree-toggle]').forEach((b) => b.addEventListener('click', () => b.closest('.adm-tree-item').classList.toggle('is-closed')));
+document.querySelectorAll('[data-tree-toggle]').forEach((b) => b.addEventListener('click', () => b.closest('.adm-tree-item, .adm-ptree-item').classList.toggle('is-closed')));
 
 /* - [data-dialog-close]: closes the dialog around the button without submitting. */
 document.addEventListener('click', (e) => e.target.closest('[data-dialog-close]')?.closest('dialog').close());
@@ -388,4 +388,115 @@ document.querySelectorAll('[data-attachments]').forEach((box) => {
     e.target.value = '';
   });
   box.querySelector('[data-attach-tools]').hidden = false; // without JS neither button works, so the bar stays hidden
+});
+
+/* Busy overlay: window.admBusy(true|false) counts the running jobs; a form that submits normally shows it too (after a short delay, so quick answers do not flash). */
+{
+  const loader = document.querySelector('[data-loader]');
+  let jobs = 0; let timer;
+  window.admBusy = (on) => {
+    jobs = Math.max(0, jobs + (on ? 1 : -1));
+    clearTimeout(timer);
+    if (!loader) return;
+    if (jobs > 0) timer = setTimeout(() => { loader.hidden = false; }, 150); else loader.hidden = true;
+  };
+  document.addEventListener('submit', (e) => {
+    if (e.defaultPrevented || e.target.method === 'dialog' || e.target.target === '_blank' || e.target.method === 'get') return;
+    window.admBusy(true);
+  });
+  window.addEventListener('pageshow', () => { jobs = 0; if (loader) loader.hidden = true; }); // back button (page restored from memory)
+}
+
+/* Done-message toast: closes with its button or after 10 s; hovering keeps it. */
+window.admToast = (root = document) => root.querySelectorAll('[data-toast]').forEach((t) => {
+  let timer = setTimeout(() => t.remove(), 10000);
+  t.addEventListener('mouseenter', () => clearTimeout(timer));
+  t.addEventListener('mouseleave', () => { timer = setTimeout(() => t.remove(), 4000); });
+  t.querySelector('[data-toast-close]')?.addEventListener('click', () => t.remove());
+});
+window.admToast();
+
+/* Required fields: a red star after the label text (the control carries `required`). */
+window.admRequired = (root) => root.querySelectorAll('label.adm-field').forEach((l) => {
+  const text = [...l.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+  if (!text || l.querySelector('.adm-req') || !l.querySelector(':scope > :is(input, select, textarea)[required]')) return;
+  const wrap = document.createElement('span'); // one grid item: the text and its star stay on the same line
+  const star = document.createElement('b');
+  star.className = 'adm-req'; star.textContent = '*'; star.setAttribute('aria-hidden', 'true');
+  text.replaceWith(wrap); wrap.append(text, star);
+});
+window.admRequired(document);
+
+/* Theme: light/dark, remembered in this browser (shell-init.js applies it before the first paint). */
+document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('adm-theme', next); } catch { /* private mode */ }
+});
+
+/* Popups that hold another panel screen ([data-embed]): quick create / edit of a view or a category without leaving this form.
+   The screen opens with ?embed=1 (menu hidden). After it saves, the new or changed item is put into the field that opened it. */
+{
+  const dialog = document.getElementById('adm-embed');
+  const frame = dialog?.querySelector('iframe');
+  let opener = null; let loads = 0;
+  const done = (kind, id, title) => {
+    if (kind === 'view') {
+      const select = document.querySelector(opener.dataset.embedSelect);
+      let option = [...select.options].find((o) => o.value === id);
+      if (!option) { option = new Option('', id); select.add(option); }
+      option.textContent = title; select.value = id;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    } else {
+      const list = opener.closest('[data-picker]').querySelector('.adm-picker-list');
+      let li = list.querySelector(`input[value="${id}"]`)?.closest('li');
+      if (!li) {
+        li = document.createElement('li');
+        const input = document.createElement('input');
+        input.type = 'checkbox'; input.name = list.querySelector('input[type=checkbox]')?.name || 'categories[]'; input.value = id;
+        const label = document.createElement('label');
+        label.append(input, ' ');
+        li.append(label); list.prepend(li);
+      }
+      li.dataset.label = title; li.querySelector('label').lastChild.textContent = title;
+      li.querySelector('input').checked = true;
+      list.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-embed]');
+    if (!b || !dialog) return;
+    const id = b.dataset.embedSelect ? document.querySelector(b.dataset.embedSelect).value : '';
+    if (b.dataset.embedUrl.includes('{id}') && !id) { alert('اول یک مورد را انتخاب کنید.'); return; }
+    opener = b; loads = 0;
+    dialog.querySelector('[data-embed-title]').textContent = b.title || '';
+    frame.src = b.dataset.embedUrl.replace('{id}', id);
+    dialog.showModal();
+  });
+  frame?.addEventListener('load', () => {
+    loads += 1;
+    const doc = frame.contentDocument;
+    const id = doc?.location.pathname.match(/\/(\d+)\/edit$/)?.[1];
+    if (loads > 1 && id && doc.querySelector('[data-toast]') && !doc.querySelector('.adm-alert')) done(opener.dataset.embed, id, doc.querySelector('input[name=title]').value);
+  });
+  dialog?.querySelector('[data-embed-close]').addEventListener('click', () => { dialog.close(); frame.src = 'about:blank'; });
+  if (document.body.classList.contains('adm-embed')) { // inside the popup: every POST keeps the flag, so the redirect stays embedded
+    document.addEventListener('submit', (e) => {
+      if (e.target.method !== 'post') return;
+      const u = new URL(e.target.action); u.searchParams.set('embed', '1'); e.target.action = u;
+    }, true);
+  }
+}
+
+/* Menu page tree filter: text + status, in the browser. A page stays visible when it or any page under it matches. */
+document.querySelectorAll('[data-page-filter]').forEach((box) => {
+  const q = box.querySelector('[data-pf-q]'); const st = box.querySelector('[data-pf-status]');
+  const items = [...box.closest('.adm-group').querySelectorAll('.adm-ptree-item')];
+  const run = () => {
+    const text = q.value.trim().toLowerCase(); const status = st.value;
+    const own = (li) => (!text || li.dataset.title.includes(text)) && (!status || li.dataset.status === status);
+    items.forEach((li) => { li.hidden = !(own(li) || [...li.querySelectorAll('.adm-ptree-item')].some(own)); });
+    if (text || status) items.forEach((li) => li.classList.remove('is-closed'));
+  };
+  q.addEventListener('input', run); st.addEventListener('change', run);
 });

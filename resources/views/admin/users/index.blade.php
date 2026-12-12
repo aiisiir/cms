@@ -19,7 +19,7 @@
       <td dir="ltr">{{ $u->email }}</td>
       <td>{{ $u->role->name }}</td>
       <td>{{ $u->is_active ? 'فعال' : 'غیرفعال' }}</td>
-      <td><a class="adm-iconbtn" href="{{ route('admin.users.edit', $u) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a></td>
+      <td>@include('admin.partials.row-actions', ['edit' => route('admin.users.edit', $u), 'duplicate' => null, 'delete' => null])</td>
     </tr>
   @endforeach
   </tbody>

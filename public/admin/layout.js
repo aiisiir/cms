@@ -10,14 +10,22 @@ const token = document.querySelector('meta[name="csrf-token"]').content;
 let dragged = null;
 
 const swap = async (res) => {
-  const next = new DOMParser().parseFromString(await res.text(), 'text/html').querySelector('.adm-main');
+  const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+  const next = doc.querySelector('.adm-main');
   if (!next) { location.reload(); return; }
   const y = window.scrollY;
   main.replaceChildren(...next.childNodes);
+  document.querySelectorAll('[data-toast]').forEach((t) => t.remove());
+  const toast = doc.querySelector('[data-toast]');
+  if (toast) { document.body.append(toast); window.admToast?.(document.body); }
   window.admPickers?.(main);
+  window.admRequired?.(main);
   window.scrollTo(0, y);
 };
-const send = (url, init) => fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' }, ...init }).then(swap).catch(() => alert('انجام نشد؛ اتصال را بررسی و دوباره تلاش کنید.'));
+const send = (url, init) => {
+  window.admBusy?.(true);
+  return fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' }, ...init }).then(swap).catch(() => alert('انجام نشد؛ اتصال را بررسی کنید و دوباره تلاش کنید.')).finally(() => window.admBusy?.(false));
+};
 
 main.addEventListener('submit', (e) => {
   const form = e.target.closest('form[data-ajax]');
@@ -29,6 +37,14 @@ main.addEventListener('submit', (e) => {
 });
 
 main.addEventListener('click', (e) => {
+  const rename = e.target.closest('[data-rename]');
+  if (rename) { // pencil: the title turns into a field (Enter saves, Esc cancels)
+    const form = rename.parentElement.querySelector('.adm-rename');
+    form.hidden = false; rename.hidden = true;
+    form.querySelector('input').focus();
+    form.addEventListener('keydown', (k) => { if (k.key === 'Escape') { form.hidden = true; rename.hidden = false; } }, { once: true });
+    return;
+  }
   const open = e.target.closest('[data-dialog-open]');
   if (open) { document.getElementById(open.dataset.dialogOpen).showModal(); return; }
   const add = e.target.closest('[data-add-part]');

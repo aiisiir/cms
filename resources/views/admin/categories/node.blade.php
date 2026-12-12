@@ -22,8 +22,7 @@
       <span class="adm-tree-meta">{{ $c->name }} · {{ $c->language }}</span>
       <span class="adm-tree-actions">
         <a class="adm-iconbtn" href="{{ route('admin.categories.create', ['parent' => $c->id]) }}" title="دستهٔ جدید داخل این" aria-label="دستهٔ جدید داخل این"><x-admin.icon name="plus" /></a>
-        <a class="adm-iconbtn" href="{{ route('admin.categories.edit', $c) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a>
-        <form method="post" action="{{ route('admin.categories.duplicate', $c) }}" class="adm-inline">@csrf<button type="submit" class="adm-iconbtn" title="کپی (نسخهٔ مستقل)" aria-label="کپی"><x-admin.icon name="copy" /></button></form>
+        @include('admin.partials.row-actions', ['edit' => route('admin.categories.edit', $c), 'duplicate' => route('admin.categories.duplicate', $c), 'delete' => [route('admin.categories.destroy', $c), 'دسته حذف شود؟ اگر زیردسته دارد یا به موردی وصل است حذف نمی‌شود.']])
         <button type="button" class="adm-iconbtn" data-ctx-open title="بیشتر" aria-label="بیشتر"><x-admin.icon name="ellipsis" /></button>
       </span>
     </div>

@@ -19,7 +19,7 @@ final class Navigation
 
         $menu = [
             ['label' => 'پیشخوان', 'icon' => 'layout-dashboard', 'url' => route('admin.dashboard'), 'routes' => ['admin.dashboard']],
-            self::link('pages.manage', 'صفحه‌ها', 'file-text', 'admin.pages', ['admin.pages*']),
+            Gate::allows('pages.manage') ? ['label' => 'صفحه‌ها', 'icon' => 'file-text', 'pages' => \App\Models\Page::flatTree(), 'current' => request()->routeIs('admin.pages*')] : null, // the page tree lives in the menu
             self::group('محتوا', 'folder', Gate::allows('records.manage') ? $contentTypes : []),
             self::link('media.manage', 'رسانه', 'image', 'admin.media', ['admin.media*']),
             self::group('مدیریت ساختار', 'layers', [

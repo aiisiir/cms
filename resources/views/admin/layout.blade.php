@@ -23,7 +23,8 @@
 <script src="/admin/admin.js" defer></script>
 <script src="/admin/editor.js" defer></script>
 </head>
-<body class="adm">
+<body class="adm @if (request()->boolean('embed')) adm-embed @endif">
+@php($menu = \App\Admin\Navigation::menu())
 <div class="adm-shell" data-shell>
   <aside class="adm-side" id="adm-side" aria-label="منوی اصلی">
     <div class="adm-side-head">
@@ -31,8 +32,10 @@
       <button type="button" class="adm-iconbtn adm-collapse" data-collapse aria-label="جمع/باز کردن منو" title="جمع/باز کردن منو"><x-admin.icon name="panel-right-close" /></button>
     </div>
     <nav class="adm-nav">
-    @foreach (\App\Admin\Navigation::menu() as $entry)
-      @isset ($entry['items'])
+    @foreach ($menu as $entry)
+      @isset ($entry['pages'])
+      @include('admin.partials.page-tree', ['entry' => $entry])
+      @elseif (isset ($entry['items']))
       <div class="adm-group @if ($entry['current']) is-open @endif" data-group>
         <button type="button" class="adm-group-head" data-group-toggle aria-expanded="{{ $entry['current'] ? 'true' : 'false' }}" title="{{ $entry['label'] }}"><x-admin.icon :name="$entry['icon']" /><span class="adm-label">{{ $entry['label'] }}</span><x-admin.icon name="chevron-down" /></button>
         <div class="adm-group-body">
@@ -51,6 +54,7 @@
     <header class="adm-bar">
       <button type="button" class="adm-iconbtn adm-menu-btn" data-menu-open aria-label="باز کردن منو" aria-controls="adm-side"><x-admin.icon name="menu" /></button>
       <a class="adm-bar-link" href="/" target="_blank" rel="noopener"><x-admin.icon name="external-link" /><span>مشاهدهٔ سایت</span></a>
+      <button type="button" class="adm-iconbtn" data-theme-toggle aria-label="تم روشن/تیره" title="تم روشن/تیره"><x-admin.icon name="moon" /></button>
       <form method="post" action="{{ route('admin.logout') }}" class="adm-user">
         @csrf
         <x-admin.icon name="user" /><span>{{ auth()->user()->name }}</span>
@@ -59,7 +63,6 @@
     </header>
     <main class="adm-main">
       <h1 class="adm-title">@yield('title')</h1>
-      @if (session('status'))<p class="adm-ok" role="status">{{ session('status') }} @if (session('created'))<a class="adm-btn-ghost" href="{{ session('created') }}"><x-admin.icon name="pencil" />ویرایش</a>@endif</p>@endif
       @if ($errors->any())
         <div class="adm-alert" role="alert"><strong><x-admin.icon name="triangle-alert" />فرم ذخیره نشد؛ این موارد را اصلاح کنید:</strong>
           <ul>@foreach ($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>
@@ -73,6 +76,11 @@
   </div>
   <div class="adm-scrim" data-menu-close hidden></div>
 </div>
+@if (session('status'))
+<div class="adm-toast" role="status" data-toast><x-admin.icon name="circle-check" /><span>{{ session('status') }}</span>@if (session('created'))<a class="adm-btn-ghost" href="{{ session('created') }}"><x-admin.icon name="pencil" />ویرایش</a>@endif<button type="button" class="adm-iconbtn" data-toast-close aria-label="بستن"><x-admin.icon name="x" /></button></div>
+@endif
+<div class="adm-loader" data-loader hidden role="status" aria-label="در حال انجام"><i></i></div>
+@if ($pagesEntry = collect($menu)->firstWhere('pages'))@include('admin.pages.transfer', ['targets' => $pagesEntry['pages']])@endif
 <dialog class="adm-dialog" id="adm-confirm" aria-labelledby="adm-confirm-title">
   <form method="dialog" class="adm-dialog-box">
     <h2 id="adm-confirm-title" class="adm-part-title">تأیید</h2>
@@ -80,6 +88,14 @@
     <div class="adm-actions"><button type="submit" value="ok" class="adm-btn adm-btn-danger">بله، انجام شود</button><button type="submit" value="cancel" class="adm-btn adm-btn-quiet">انصراف</button></div>
   </form>
 </dialog>
+@unless (request()->boolean('embed'))
+<dialog class="adm-dialog adm-embed-dialog" id="adm-embed" aria-label="ویرایش سریع">
+  <div class="adm-dialog-box">
+    <div class="adm-actions"><strong data-embed-title></strong><button type="button" class="adm-iconbtn" data-embed-close aria-label="بستن"><x-admin.icon name="x" /></button></div>
+    <iframe title="ویرایش سریع" src="about:blank"></iframe>
+  </div>
+</dialog>
+@endunless
 @stack('scripts')
 </body>
 </html>

@@ -12,6 +12,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>ورود · پنل مدیریت</title>
 <link rel="stylesheet" href="/admin/admin.css">
+<script src="/admin/shell-init.js"></script>
 </head>
 <body class="adm adm-center">
 <form method="post" action="{{ route('admin.login') }}" class="adm-card adm-login">
@@ -22,8 +23,9 @@
     <input type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" dir="ltr">
   </label>
   <label class="adm-field">گذرواژه
-    <span class="adm-reveal"><input id="login-password" type="password" name="password" required autocomplete="current-password" dir="ltr"><button type="button" class="adm-iconbtn" data-reveal="login-password" aria-label="نمایش گذرواژه" aria-pressed="false"><x-admin.icon name="eye" /></button></span>
+    <span class="adm-reveal"><button type="button" class="adm-iconbtn" data-reveal="login-password" aria-label="نمایش گذرواژه" aria-pressed="false"><x-admin.icon name="eye" /></button><input id="login-password" type="password" name="password" required autocomplete="current-password" dir="ltr"></span>
   </label>
+  <label class="adm-check"><input type="checkbox" name="remember" value="1"> مرا به خاطر بسپار</label>
   <button type="submit" class="adm-btn"><x-admin.icon name="log-in" />ورود</button>
 </form>
 <script src="/admin/admin.js" defer></script>

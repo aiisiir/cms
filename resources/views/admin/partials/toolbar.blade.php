@@ -8,7 +8,7 @@
 --}}
 <div class="adm-toolbar">
   <button type="submit" form="{{ $form }}" class="adm-btn"><x-admin.icon name="save" />ذخیره</button>
-  <a class="adm-btn-ghost" href="{{ $back }}"><x-admin.icon name="list" />بازگشت به فهرست</a>
+  @isset ($back)<a class="adm-btn-ghost adm-back" href="{{ $back }}"><x-admin.icon name="list" />بازگشت به فهرست</a>@endisset
   @foreach ($links ?? [] as [$href, $icon, $label])<a class="adm-btn-ghost" href="{{ $href }}"><x-admin.icon :name="$icon" />{{ $label }}</a>@endforeach
   @isset ($duplicate)<form method="post" action="{{ $duplicate }}" class="adm-inline">@csrf<button type="submit" class="adm-btn-ghost"><x-admin.icon name="copy" />کپی</button></form>@endisset
   @isset ($delete)

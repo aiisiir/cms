@@ -27,7 +27,7 @@ class LoginController extends Controller
         $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
 
         // is_active in the credentials: a deactivated account can never sign in.
-        if (! Auth::attempt($credentials + ['is_active' => true])) {
+        if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
             return back()->withInput($request->only('email'))->withErrors(['email' => 'ایمیل یا گذرواژه درست نیست.']);
         }
 

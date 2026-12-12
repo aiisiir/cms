@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\{Locale, Page, Site, Template};
-use App\Admin\{CategoryOptions, ListFilter, Siblings};
+use App\Admin\{CategoryOptions, Siblings};
 use App\Services\PageCopier;
 use App\Support\TemplateHead;
 use App\Support\Slug;
@@ -23,22 +23,6 @@ use Illuminate\View\View;
  */
 class PageAdminController extends Controller
 {
-    public function index(Request $request): View
-    {
-        $locales = Locale::where('site_id', Site::defaultId())->orderBy('code')->pluck('name', 'code');
-        $filters = ['status' => ['draft', 'published', 'scheduled', 'archived'], 'language' => $locales->keys()->all()];
-        // Searching or filtering shows a flat result list; otherwise the tree.
-        if (ListFilter::active($request, $filters)) {
-            $rows = ListFilter::apply(Page::query(), $request, ['name', 'title', 'slug'], $filters, ['id', 'name', 'title'])->limit(200)->get()->map(fn ($p) => [$p, 0])->all();
-
-            return view('admin.pages.index', ['byParent' => collect([0 => collect($rows)->pluck(0)]), 'targets' => $this->tree(), 'locales' => $locales]);
-        }
-
-        $pages = Page::query()->orderBy('position')->orderBy('id')->get();
-
-        return view('admin.pages.index', ['byParent' => $pages->groupBy(fn (Page $p) => $p->parent_id ?? 0), 'targets' => $this->tree(), 'locales' => $locales]);
-    }
-
     /** Copy: the copy (always a draft) lands at the chosen place; modules stay shared unless "clone modules" is ticked. */
     public function copy(Request $request, Page $page, PageCopier $copier): RedirectResponse
     {
@@ -68,7 +52,7 @@ class PageAdminController extends Controller
             return back()->withErrors(['transfer' => 'صفحه را نمی‌توان زیر خودش یا زیرمجموعه‌اش گذاشت.']);
         }
 
-        return redirect()->route('admin.pages')->with('status', 'صفحه جابه‌جا شد.');
+        return back()->with('status', 'صفحه جابه‌جا شد.');
     }
 
     /** @return array{0: ?Page, 1: string} the chosen target page (null = top level) and inside/before/after it */
@@ -81,11 +65,6 @@ class PageAdminController extends Controller
     }
 
     /** All pages as [Page, depth] rows in tree order. */
-    private function tree(): array
-    {
-        return $this->flatten(Page::query()->orderBy('position')->orderBy('id')->get()->groupBy(fn (Page $p) => $p->parent_id ?? 0), 0, 0);
-    }
-
     public function create(): View
     {
         return $this->form(new Page(['language' => Site::query()->whereKey(Site::defaultId())->value('default_language')]));
@@ -122,7 +101,7 @@ class PageAdminController extends Controller
         }
         $page->delete();
 
-        return redirect()->route('admin.pages')->with('status', 'صفحه به زباله‌دان رفت.');
+        return redirect()->route('admin.dashboard')->with('status', 'صفحه به زباله‌دان رفت.');
     }
 
     /** Writes an old version back; that creates a NEW version. Refused when the old slug now belongs to another page. */
@@ -150,7 +129,7 @@ class PageAdminController extends Controller
             'headRows' => TemplateHead::toRows($this->isSuper() ? $page->head_items : array_values(array_filter($page->head_items ?? [], fn ($i) => ! $this->isCode($i)))),
             'headTags' => TemplateHead::tags(! $this->isSuper()),
             'keywords' => $page->exists ? $page->keywords()->pluck('word')->implode(', ') : '',
-            'parents' => collect($this->tree())->reject(fn ($row) => $row[0]->id === $page->id),
+            'parents' => collect(Page::flatTree())->reject(fn ($row) => $row[0]->id === $page->id),
             'siblings' => Siblings::pages(),
         ]);
     }
@@ -225,16 +204,4 @@ class PageAdminController extends Controller
      *
      * @return list<array{0: Page, 1: int}>
      */
-    private function flatten($byParent, int $parent, int $depth): array
-    {
-        $rows = [];
-        foreach ($byParent->get($parent, []) as $page) {
-            $rows[] = [$page, $depth];
-            if ($depth < 20) {
-                array_push($rows, ...$this->flatten($byParent, $page->id, $depth + 1));
-            }
-        }
-
-        return $rows;
-    }
 }

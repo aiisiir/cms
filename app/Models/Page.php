@@ -90,4 +90,21 @@ class Page extends Model
 
         return $this->placements()->with('module')->get()->reject(fn (ModulePlacement $p) => in_array($p->part_key, $parts, true))->values();
     }
+
+    /** Every page in tree order as [Page, depth] (a parent before its children): the sidebar tree and the page choosers use it. */
+    public static function flatTree(): array
+    {
+        $by = static::query()->orderBy('position')->orderBy('id')->get()->groupBy(fn (self $p) => $p->parent_id ?? 0);
+        $walk = function (int $parent, int $depth) use (&$walk, $by): array {
+            $rows = [];
+            foreach ($by->get($parent, []) as $page) {
+                $rows[] = [$page, $depth];
+                $depth < 20 && array_push($rows, ...$walk($page->id, $depth + 1));
+            }
+
+            return $rows;
+        };
+
+        return $walk(0, 0);
+    }
 }

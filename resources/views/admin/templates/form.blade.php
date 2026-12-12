@@ -28,18 +28,16 @@
         <option value="document" @selected(old('mode', $template->mode) === 'document')>قالب HTML کامل (از doctype تا &lt;/html&gt; را خودتان می‌نویسید؛ سئو، OpenGraph، CSS و JS با شما)</option>
       </select></label>
     <label class="adm-field">متن قالب (جای ماژول‌ها: <bdi dir="ltr">[{PART_name}]</bdi>)<textarea name="html" class="adm-code" rows="14" required>{{ old('html', $template->html) }}</textarea>@error('html')<span class="adm-error">{{ $message }}</span>@enderror</label>
+    <label class="adm-check"><input type="checkbox" name="css_enabled" value="1" @checked(old('css_enabled', $template->css_enabled ?? true))> چاپ CSS قالب</label>
+    <label class="adm-field">CSS<textarea name="css" class="adm-code">{{ old('css', $template->css) }}</textarea></label>
+    <label class="adm-check"><input type="checkbox" name="js_enabled" value="1" @checked(old('js_enabled', $template->js_enabled ?? true))> چاپ JS قالب</label>
+    <label class="adm-field">JS<textarea name="js" class="adm-code">{{ old('js', $template->js) }}</textarea></label>
     <p class="adm-hint">در «قالب HTML کامل» فقط CSS/JS نمای ماژول‌ها به سند اضافه می‌شود؛ آیتم‌های سربرگ و CSS/JS قالب استفاده نمی‌شوند.</p>
   </div>
   <div class="adm-form" data-tab="آیتم‌های سربرگ" data-tab-icon="globe">
     <p>صفحه می‌تواند آیتم هم‌هویت را override کند؛ title اولویت اول عنوان است.</p>
     <x-admin.head-items name="head_items" :rows="$headRows" :tags="App\Support\TemplateHead::tags(false)" />
     @error('head_items')<span class="adm-error">{{ $message }}</span>@enderror
-  </div>
-  <div class="adm-form" data-tab="CSS و JS" data-tab-icon="palette">
-    <label class="adm-check"><input type="checkbox" name="css_enabled" value="1" @checked(old('css_enabled', $template->css_enabled ?? true))> چاپ CSS قالب</label>
-    <label class="adm-field">CSS<textarea name="css" class="adm-code">{{ old('css', $template->css) }}</textarea></label>
-    <label class="adm-check"><input type="checkbox" name="js_enabled" value="1" @checked(old('js_enabled', $template->js_enabled ?? true))> چاپ JS قالب</label>
-    <label class="adm-field">JS<textarea name="js" class="adm-code">{{ old('js', $template->js) }}</textarea></label>
   </div>
   @include('admin.partials.form-foot', ['back' => route('admin.templates')])
 </form>

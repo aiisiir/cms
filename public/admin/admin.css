@@ -409,3 +409,98 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 .adm-dialog .adm-picker-list { columns: 2 14rem; max-block-size: 35dvh; }
 .adm-dialog textarea { max-block-size: 6rem; }
 .adm-library .adm-dialog-box { inline-size: auto; }
+
+/* ---- Look: soft (neumorphic) surfaces, light and dark themes. Everything is a token; the dark values live in one block. ---- */
+:root {
+  --adm-bg: #e8ecf4;
+  --adm-surface: #eef1f8;
+  --adm-line: #d3d9e6;
+  --adm-row-hover: #e4e9f3;
+  --adm-neu-hi: #ffffff;
+  --adm-neu-lo: #c4cbdb;
+  --adm-neu-d: 0.35rem;
+  --adm-neu-b: 0.8rem;
+  --adm-shadow-s: var(--adm-neu-d) var(--adm-neu-d) var(--adm-neu-b) var(--adm-neu-lo), calc(-1 * var(--adm-neu-d)) calc(-1 * var(--adm-neu-d)) var(--adm-neu-b) var(--adm-neu-hi);
+  --adm-shadow-in: inset 0.2rem 0.2rem 0.45rem var(--adm-neu-lo), inset -0.2rem -0.2rem 0.45rem var(--adm-neu-hi);
+  --adm-toast-w: 32rem;
+  --adm-spin: 2.5rem;
+  --adm-spin-w: 0.3rem;
+  --adm-req-w: 3px;
+}
+:root[data-theme="dark"] {
+  --adm-bg: #171a22;
+  --adm-surface: #1d212b;
+  --adm-text: #e6e9f0;
+  --adm-muted: #9aa3b2;
+  --adm-line: #2b3140;
+  --adm-accent: #7b97ff;
+  --adm-accent-text: #0d1120;
+  --adm-accent-soft: #232b4a;
+  --adm-danger: #ff8078;
+  --adm-danger-soft: #3a2124;
+  --adm-ok: #4cc38a;
+  --adm-warn: #e0b04c;
+  --adm-row-hover: #242a37;
+  --adm-side-bg: #0f1218;
+  --adm-neu-hi: rgb(255 255 255 / 0.045);
+  --adm-neu-lo: rgb(0 0 0 / 0.55);
+  --adm-scrim: rgb(0 0 0 / 0.65);
+  color-scheme: dark;
+}
+.adm-card, .adm-split-aside, .adm-table, .adm-bar { background: var(--adm-surface); }
+.adm-field :is(input, select, textarea), .adm-table :is(input, select, textarea), .adm-filter :is(input, select) { background: var(--adm-bg); border-color: transparent; box-shadow: var(--adm-shadow-in); color: var(--adm-text); }
+.adm-field :is(input, select, textarea):focus-visible { box-shadow: var(--adm-shadow-in), var(--adm-focus); }
+.adm-iconbtn:hover, .adm-iconbtn:focus-visible { box-shadow: var(--adm-shadow-s); border-color: transparent; }
+.adm-btn:active, .adm-btn-ghost:active { box-shadow: var(--adm-shadow-in); }
+.adm-btn-ghost { border-color: transparent; }
+.adm-dialog { background: var(--adm-surface); border-color: transparent; }
+
+/* Required fields: a red star after the label (added by admin.js) and a red edge on the control */
+.adm-req { margin-inline-start: 0.25rem; color: var(--adm-danger); font-weight: 700; }
+.adm-field :is(input, select, textarea)[required] { border-inline-start: var(--adm-req-w) solid var(--adm-danger); }
+.adm-req-note { color: var(--adm-muted); font-size: 0.875em; }
+
+/* Saved / done message: a card that stays until closed (or ~10 s), hovering keeps it */
+.adm-toast { position: fixed; z-index: 50; inset-block-start: var(--adm-gap); inset-inline: 0; margin-inline: auto; inline-size: min(var(--adm-toast-w), calc(100vw - 2 * var(--adm-gap))); display: flex; align-items: center; gap: var(--adm-gap-s); padding: var(--adm-gap-s) var(--adm-gap); border-radius: var(--adm-radius); background: var(--adm-surface); color: var(--adm-ok); box-shadow: var(--adm-shadow-s), var(--adm-shadow); border-inline-start: 0.35rem solid var(--adm-ok); animation: adm-toast-in 0.3s ease; }
+.adm-toast span { flex: 1; color: var(--adm-text); }
+.adm-toast[hidden] { display: none; }
+@keyframes adm-toast-in { from { opacity: 0; transform: translateY(-1rem); } }
+
+/* Busy overlay: shown while a form is being sent or a request runs */
+.adm-loader { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; background: var(--adm-scrim); }
+.adm-loader[hidden] { display: none; }
+.adm-loader i { display: block; inline-size: var(--adm-spin); block-size: var(--adm-spin); padding: var(--adm-gap); border-radius: 50%; background: var(--adm-surface); box-shadow: var(--adm-shadow-s); border: var(--adm-spin-w) solid var(--adm-line); border-block-start-color: var(--adm-accent); box-sizing: content-box; animation: adm-spin 0.8s linear infinite; }
+@keyframes adm-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .adm-loader i, .adm-toast { animation-duration: 3s; } }
+
+/* Layout: module title edit */
+.adm-rename { display: inline-flex; gap: var(--adm-gap-s); align-items: center; }
+.adm-rename[hidden] { display: none; }
+
+/* Quick-create popup: another panel screen inside an iframe; there the menu and bars are hidden */
+.adm-embed-dialog iframe { inline-size: 100%; block-size: calc(100dvh - 5rem); border: 0; border-radius: var(--adm-radius); background: var(--adm-bg); }
+.adm-embed .adm-side, .adm-embed .adm-bar, .adm-embed .adm-split-aside, .adm-embed .adm-back, .adm-embed .adm-scrim { display: none; }
+.adm-embed .adm-shell, .adm-embed .adm-split { display: block; }
+
+/* Page tree inside the side menu */
+.adm-ptree-box { display: grid; gap: var(--adm-gap-s); }
+.adm-side .adm-ptree-new { display: flex; align-items: center; gap: var(--adm-gap-s); }
+.adm-ptree-filter { display: grid; gap: var(--adm-gap-s); padding-inline: var(--adm-gap-s); }
+.adm-ptree-filter :is(input, select) { inline-size: 100%; box-sizing: border-box; padding: 0.3rem var(--adm-gap-s); border: 0; border-radius: var(--adm-radius); background: var(--adm-side-hover); color: var(--adm-side-text); font: inherit; font-size: 0.875em; }
+.adm-ptree-filter select option { color: var(--adm-text); background: var(--adm-surface); }
+.adm-ptree-scroll { max-block-size: 55vh; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.adm-ptree, .adm-ptree .adm-ptree { margin: 0; padding: 0; list-style: none; }
+.adm-ptree .adm-ptree { padding-inline-start: var(--adm-indent); }
+.adm-ptree-item[hidden] { display: none; }
+.adm-ptree-item.is-closed > .adm-ptree { display: none; }
+.adm-ptree-item.is-closed > .adm-ptree-row .adm-tree-toggle .adm-ico { transform: rotate(90deg); }
+.adm-ptree-row { display: flex; align-items: center; gap: 0; border-radius: var(--adm-radius); }
+.adm-ptree-row:hover { background: var(--adm-side-hover); }
+.adm-side .adm-ptree-row > a { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.2rem var(--adm-gap-s); }
+.adm-side .adm-ptree-row > a.is-current { color: var(--adm-accent-text); font-weight: 700; }
+.adm-ptree-row .adm-iconbtn { opacity: 0; padding: 0.15rem; }
+.adm-ptree-row:hover .adm-iconbtn, .adm-ptree-row .adm-iconbtn:focus-visible { opacity: 1; }
+.adm-ptree-row .adm-ico { inline-size: var(--adm-size); block-size: var(--adm-size); }
+.adm-ptree-row small { margin-inline-start: var(--adm-gap-s); }
+.is-slim .adm-ptree-box { display: none; }
+.adm-embed-dialog { inline-size: min(64rem, calc(100vw - 1rem)); }

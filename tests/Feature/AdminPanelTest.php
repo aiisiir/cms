@@ -63,17 +63,17 @@ class AdminPanelTest extends TestCase
         $this->post('/admin/login', ['email' => 'ali@example.test', 'password' => 'secret-pass-123'])->assertStatus(429);
     }
 
-    public function test_the_page_list_shows_the_tree_and_needs_the_permission(): void
+    public function test_the_page_tree_is_in_the_menu_and_needs_the_permission(): void
     {
         $this->admin();
         $home = $this->page('start', ['title' => 'Start', 'is_home' => true]);
         $this->page('about', ['title' => 'About us', 'parent_id' => $home->id]);
         $editor = $this->user('editor'); // a role without pages.manage
 
-        $this->actingAs($editor)->get('/admin/pages')->assertForbidden();
+        $this->actingAs($editor)->get('/admin')->assertOk()->assertDontSee('درج صفحه');
 
         $super = \App\Models\User::where('email', 'ali@example.test')->first();
-        $this->actingAs($super)->get('/admin/pages')->assertOk()->assertSeeInOrder(['Start', 'About us'])->assertSee('صفحهٔ اصلی');
+        $this->actingAs($super)->get('/admin')->assertOk()->assertSeeInOrder(['درج صفحه', 'Start', 'About us']);
     }
 
     public function test_a_page_is_created_edited_nested_and_made_home_from_the_form(): void

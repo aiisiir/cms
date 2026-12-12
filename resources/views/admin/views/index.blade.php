@@ -18,7 +18,7 @@
       <td>{{ $v->title }}@if ($v->is_preset) (آماده)@endif</td>
       <td dir="ltr">{{ $v->name }}</td>
       <td dir="ltr">{{ $v->module_type ?? '—' }}</td>
-      <td class="adm-tree-actions"><a class="adm-iconbtn" href="{{ route('admin.views.edit', $v) }}" title="ویرایش" aria-label="ویرایش"><x-admin.icon name="pencil" /></a><form method="post" action="{{ route('admin.views.duplicate', $v) }}" class="adm-inline">@csrf<button type="submit" class="adm-iconbtn" title="کپی (نسخهٔ مستقل)" aria-label="کپی"><x-admin.icon name="copy" /></button></form></td>
+      <td class="adm-tree-actions">@include('admin.partials.row-actions', ['edit' => route('admin.views.edit', $v), 'duplicate' => route('admin.views.duplicate', $v), 'delete' => $v->is_preset ? null : [route('admin.views.destroy', $v), 'نما حذف شود؟ ماژول‌هایی که از آن استفاده می‌کنند به نمای پیش‌فرض برمی‌گردند.']])</td>
     </tr>
   @empty
     <tr><td colspan="4">نمایی نیست.</td></tr>

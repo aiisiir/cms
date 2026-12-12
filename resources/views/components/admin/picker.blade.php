@@ -10,6 +10,7 @@
 @props(['name', 'label', 'options', 'selected' => []])
 <fieldset class="adm-picker" data-picker>
   <legend>{{ $label }}</legend>
+  @can ('categories.manage')<button type="button" class="adm-btn-ghost" data-embed="category" data-embed-url="{{ route('admin.categories.create', ['embed' => 1]) }}" title="درج سریع دسته"><x-admin.icon name="plus" />دستهٔ جدید</button>@endcan
   <div class="adm-chips" data-chips aria-live="polite"></div>
   <input type="search" class="adm-picker-search" data-search placeholder="جست‌وجو…" aria-label="جست‌وجو در {{ $label }}">
   <ul class="adm-picker-list">

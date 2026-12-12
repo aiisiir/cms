@@ -18,7 +18,7 @@ Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, Pr
 });
 
 // The panel: normal web stack (session, CSRF). Every screen except the login needs a signed-in, active user.
-Route::prefix('admin')->name('admin.')->group(function (): void {
+Route::prefix('admin')->middleware(\App\Http\Middleware\KeepEmbed::class)->name('admin.')->group(function (): void {
     Route::get('login', [LoginController::class, 'form'])->middleware('guest')->name('login');
     Route::post('login', [LoginController::class, 'store'])->middleware(['guest', 'throttle:admin-login']);
 
@@ -123,7 +123,6 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         });
 
         Route::middleware('can:pages.manage')->group(function (): void {
-            Route::get('pages', [PageAdminController::class, 'index'])->name('pages');
             Route::get('pages/create', [PageAdminController::class, 'create'])->name('pages.create');
             Route::post('pages', [PageAdminController::class, 'store'])->name('pages.store');
             Route::get('pages/{page}/edit', [PageAdminController::class, 'edit'])->whereNumber('page')->name('pages.edit');

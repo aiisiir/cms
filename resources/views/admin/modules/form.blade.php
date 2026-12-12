@@ -38,9 +38,13 @@
   <div class="adm-form" data-tab="نما و نمایش" data-tab-icon="eye">
     <label class="adm-field">نما
       <select name="view_id" data-view-select><option value="">پیش‌فرض نوع ماژول</option>@foreach ($views as $v)<option value="{{ $v->id }}" @selected((int) old('view_id', $module->view_id) === $v->id)>{{ $v->title }}@if ($v->module_type) ({{ $v->module_type }})@endif</option>@endforeach</select></label>
+    @can ('views.manage')
+    <div class="adm-actions"><button type="button" class="adm-btn-ghost" data-embed="view" data-embed-select="[data-view-select]" data-embed-url="{{ route('admin.views.create', ['embed' => 1]) }}" title="درج سریع نما"><x-admin.icon name="plus" />نمای جدید</button>
+    <button type="button" class="adm-btn-ghost" data-embed="view" data-embed-select="[data-view-select]" data-embed-url="/admin/views/{id}/edit?embed=1" title="ویرایش سریع نمای انتخاب‌شده"><x-admin.icon name="pencil" />ویرایش این نما</button></div>
+    @endcan
     <label class="adm-field">ترتیب رکوردها
       <select name="order"><option value="">پیش‌فرض (ترتیب دستی)</option>@foreach ($orders as $o)<option value="{{ $o }}" @selected(old('order', $module->settings['order'] ?? '') === $o)>{{ ['position' => 'ترتیب دستی', 'date_desc' => 'تاریخ: جدیدترین اول', 'date_asc' => 'تاریخ: قدیمی‌ترین اول'][$o] }}</option>@endforeach</select></label>
-    <input type="hidden" name="inspect" value="0"><label class="adm-check"><input type="checkbox" name="inspect" value="1" @checked(old('inspect', $module->settings['inspect'] ?? false))> نمای سیستمی «مشاهده پارامترها»: به‌جای نما، همهٔ متغیرهای قابل‌استفاده و ساختار JSON با اولین رکورد واقعی را نشان می‌دهد (برای نوشتن نمای خودتان؛ بعدش خاموشش کنید)</label>
+    <input type="hidden" name="inspect" value="0"><label class="adm-check"><input type="checkbox" name="inspect" value="1" @checked(old('inspect', $module->exists ? ($module->settings['inspect'] ?? false) : true))> نمای سیستمی «مشاهده پارامترها»: به‌جای نما، همهٔ متغیرهای قابل‌استفاده و ساختار JSON با اولین رکورد واقعی را نشان می‌دهد (برای نوشتن نمای خودتان؛ بعدش خاموشش کنید)</label>
     <input type="hidden" name="attachments" value="0"><label class="adm-check"><input type="checkbox" name="attachments" value="1" @checked(old('attachments', $module->settings['attachments'] ?? true))> نمایش پیوست‌ها (تصویر و فایل رکوردها) در نما — خاموش = پیوست‌ها اصلاً کوئری نمی‌شوند و صفحه سریع‌تر است</label>
     {{-- Extra settings the CHOSEN view asks for; the matching group is shown by JS when the view changes (all groups are in the page). --}}
     @foreach ($schemas as $s)

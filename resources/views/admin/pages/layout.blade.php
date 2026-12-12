@@ -26,7 +26,6 @@
 @section('content')
 <div class="adm-toolbar">
   <a class="adm-btn-ghost" href="{{ route('admin.pages.edit', $page) }}"><x-admin.icon name="pencil" />ویرایش صفحه</a>
-  <a class="adm-btn-ghost" href="{{ route('admin.pages') }}"><x-admin.icon name="list" />بازگشت به فهرست</a>
   <span class="adm-toolbar-end adm-hint">قالب: <strong>{{ $page->template?->title ?? 'بدون قالب' }}</strong></span>
   <button type="button" class="adm-btn-ghost" data-dialog-open="adm-templates"><x-admin.icon name="layout-template" />تغییر قالب</button>
 </div>

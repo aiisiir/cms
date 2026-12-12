@@ -34,6 +34,10 @@ class CategoryAdminController extends Controller
         $category = $this->save($request, new Category);
 
         // the form opens empty again for the next one (same parent and language), with a short link to edit this one
+        if ($request->boolean('embed')) { // inside the quick-create popup: go to the edit form, which tells the opener the id
+            return redirect()->route('admin.categories.edit', $category)->with('status', 'دسته ساخته شد.');
+        }
+
         return redirect()->route('admin.categories.create', ['parent' => $category->parent_id])->with('status', 'دسته «'.$category->title.'» ساخته شد.')->with('created', route('admin.categories.edit', $category));
     }
 

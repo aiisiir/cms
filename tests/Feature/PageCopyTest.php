@@ -106,7 +106,7 @@ class PageCopyTest extends TestCase
         $a = $this->page('a');
         $b = $this->page('b');
 
-        $this->post("/admin/pages/{$a->id}/move", ['target_id' => $b->id, 'mode' => 'inside'])->assertRedirect('/admin/pages');
+        $this->post("/admin/pages/{$a->id}/move", ['target_id' => $b->id, 'mode' => 'inside'])->assertRedirect();
         $this->assertSame($b->id, $a->fresh()->parent_id);
         $this->post("/admin/pages/{$b->id}/move", ['target_id' => $a->id, 'mode' => 'inside'])->assertSessionHasErrors('transfer'); // into its own sub-page
 
@@ -114,6 +114,6 @@ class PageCopyTest extends TestCase
         $copy = Page::where('slug', 'a-copy')->firstOrFail();
         $this->assertNull($copy->parent_id);
         $this->assertSame(Status::Draft, $copy->status);
-        $this->get('/admin/pages')->assertOk()->assertSee('a-copy');
+        $this->get('/admin')->assertOk()->assertSee('a-copy');
     }
 }
