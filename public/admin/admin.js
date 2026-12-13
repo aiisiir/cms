@@ -500,3 +500,12 @@ document.querySelectorAll('[data-page-filter]').forEach((box) => {
   };
   q.addEventListener('input', run); st.addEventListener('change', run);
 });
+
+/* A select with [data-switch] shows the [data-when="value"] blocks of its form for the chosen value and makes [data-readonly-when="value"] fields read-only. */
+document.querySelectorAll('[data-switch]').forEach((sel) => {
+  const apply = () => {
+    sel.form.querySelectorAll('[data-when]').forEach((el) => { el.hidden = el.dataset.when !== sel.value; });
+    sel.form.querySelectorAll('[data-readonly-when]').forEach((el) => { el.readOnly = el.dataset.readonlyWhen === sel.value; });
+  };
+  sel.addEventListener('change', apply); apply();
+});

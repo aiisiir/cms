@@ -29,6 +29,7 @@ class SettingsController extends Controller
             'domain' => ['nullable', 'string', 'max:190', Rule::unique('sites', 'domain')->ignore($site->id)],
             'default_language' => ['required', Rule::exists('locales', 'code')->where('site_id', $site->id)],
             'is_active' => ['nullable', 'boolean'],
+            'builder_css' => ['nullable', 'boolean'],
             'locales' => ['nullable', 'array'],
             'locales.*.name' => ['required', 'string', 'max:80'],
             'locales.*.direction' => ['required', Rule::in(['rtl', 'ltr'])],
@@ -41,7 +42,7 @@ class SettingsController extends Controller
         ]);
 
         DB::transaction(function () use ($site, $data): void {
-            $site->update(['name' => $data['name'], 'domain' => $data['domain'] ?? null, 'default_language' => $data['default_language'], 'is_active' => ! empty($data['is_active'])]);
+            $site->update(['name' => $data['name'], 'domain' => $data['domain'] ?? null, 'default_language' => $data['default_language'], 'is_active' => ! empty($data['is_active']), 'builder_css' => ! empty($data['builder_css'])]);
 
             foreach (Locale::where('site_id', $site->id)->get() as $locale) {
                 $row = $data['locales'][$locale->id] ?? null;

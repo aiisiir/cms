@@ -23,6 +23,15 @@
 <div class="adm-card" data-tabs>
 <form method="post" id="page-form" action="{{ $page->exists ? route('admin.pages.update', $page) : route('admin.pages.store') }}" class="adm-form adm-form-wide">
   @csrf
+  @if (session('template_ask'))
+  @php($ask = session('template_ask'))
+  <div class="adm-ask" role="alert">
+    <input type="hidden" name="template_ok" value="1">
+    @if ($ask['hidden'])<p>این قالب بخش‌های «{{ implode('، ', $ask['hidden']) }}» را ندارد؛ ماژول‌های آن‌ها «ناپیدا» می‌شوند (حذف نمی‌شوند).</p>@endif
+    @if ($ask['modules'])<p>این قالب ماژول‌هایی برای بخش‌ها تعریف کرده است. با ماژول‌های این صفحه چه شود؟</p>@include('admin.partials.module-mode')@endif
+    <p>بعد از انتخاب، دوباره «ذخیره» را بزنید.</p>
+  </div>
+  @endif
   @if ($page->exists)@method('PUT')@endif
 
   <div class="adm-form" data-tab="اطلاعات" data-tab-icon="file-text">

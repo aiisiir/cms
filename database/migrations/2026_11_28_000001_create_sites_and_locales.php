@@ -25,6 +25,7 @@ return new class extends Migration
             $t->string('domain', 190)->nullable()->unique()->comment('Null = not bound to a host yet.');
             $t->string('default_language', 8)->comment('Locale code used when content is created without a language.');
             $t->boolean('is_active')->default(true);
+            $t->boolean('builder_css')->default(true)->comment('Page-builder (json) templates get the column-grid css automatically; off = for no template.');
             $t->timestamps();
         });
 

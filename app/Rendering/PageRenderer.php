@@ -2,8 +2,8 @@
 
 namespace App\Rendering;
 
-use App\Models\{Locale, Page, Template};
-use App\Support\{AssetBundle, CspNonce, TemplateHead, TemplateParts};
+use App\Models\{Locale, Page, Site, Template};
+use App\Support\{AssetBundle, CspNonce, TemplateHead, TemplateLayout, TemplateParts};
 
 /**
  * Turns a page into the variables of the Blade shell `site.document`:
@@ -62,7 +62,8 @@ final class PageRenderer
         $head = TemplateHead::render(TemplateHead::merge($template->head_items, $page->head_items), $nonce);
         // Title: a title item wins, then the page's own title, then its name.
         $title = $head['title'] ?? ($page->title ?: $page->name);
-        $css = implode("\n", array_filter([$viewCss, ...($template->css_enabled ?? true ? [(string) $template->css] : [])], 'strlen'));
+        $grid = $template->mode === 'json' && $template->layout_css && Site::query()->whereKey($page->site_id)->value('builder_css') ? TemplateLayout::CSS : '';
+        $css = implode("\n", array_filter([$viewCss, $grid, ...($template->css_enabled ?? true ? [(string) $template->css] : [])], 'strlen'));
         $js = implode("\n", array_filter([$viewJs, ...($template->js_enabled ?? true ? [(string) $template->js] : [])], 'strlen'));
 
         return [

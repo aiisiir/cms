@@ -105,8 +105,8 @@ class TemplateAdminController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:100'],
             'mode' => ['required', Rule::in(Template::MODES)],
-            'html' => ['required_without:layout', 'nullable', 'string'],
-            'layout' => ['nullable', 'string'],
+            'html' => ['required_unless:mode,json', 'nullable', 'string'],
+            'layout' => ['required_if:mode,json', 'nullable', 'string'],
             'confirm_risky' => ['nullable', 'boolean'],
             'module_mode' => ['nullable', Rule::in(['rebuild', 'keep', 'none'])],
             'head_items' => ['nullable', 'array', 'max:60'],
@@ -120,14 +120,13 @@ class TemplateAdminController extends Controller
             throw ValidationException::withMessages(['head_items' => $e->getMessage()]);
         }
         $layout = null;
-        if (filled($data['layout'] ?? null)) { // page builder: the html is generated from the JSON
+        if ($data['mode'] === 'json') { // page builder: the html is generated from the JSON and cannot be written by hand
             try {
                 $layout = TemplateLayout::parse($data['layout']);
             } catch (\InvalidArgumentException $e) {
                 throw ValidationException::withMessages(['layout' => $e->getMessage()]);
             }
             $data['html'] = TemplateLayout::html($layout);
-            $data['mode'] = 'body';
             $risky = TemplateLayout::risky($layout);
             $pages = $template->exists && TemplateLayout::modules($layout) !== [] ? $template->pages()->count() : 0;
             if (($risky && ! $request->boolean('confirm_risky')) || ($pages && ! $request->filled('module_mode'))) { // ask first, the form shows the questions
@@ -135,6 +134,7 @@ class TemplateAdminController extends Controller
             }
         }
         $data['layout'] = $layout;
+        $data['layout_css'] = $request->boolean('layout_css');
         $data['css_enabled'] = $request->boolean('css_enabled');
         $data['js_enabled'] = $request->boolean('js_enabled');
 

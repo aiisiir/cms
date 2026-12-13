@@ -22,6 +22,12 @@ final class TemplateLayout
 {
     public const TAGS = ['div', 'section', 'main', 'header', 'footer', 'nav', 'article', 'aside', 'ul', 'li'];
 
+    /** The grid the generated rows and columns use; printed with the template's css (Template.layout_css and Site.builder_css). */
+    public const CSS = '.cms-row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1rem}'
+        .'.cms-col-1{grid-column:span 1}.cms-col-2{grid-column:span 2}.cms-col-3{grid-column:span 3}.cms-col-4{grid-column:span 4}.cms-col-5{grid-column:span 5}.cms-col-6{grid-column:span 6}'
+        .'.cms-col-7{grid-column:span 7}.cms-col-8{grid-column:span 8}.cms-col-9{grid-column:span 9}.cms-col-10{grid-column:span 10}.cms-col-11{grid-column:span 11}.cms-col-12{grid-column:span 12}'
+        .'@media (max-width:48rem){.cms-row>[class*="cms-col-"]{grid-column:1/-1}}';
+
     private const ROW_KEYS = ['tag', 'attrs', 'columns'];
 
     private const COLUMN_KEYS = ['width', 'tag', 'attrs', 'part', 'modules'];

@@ -17,7 +17,7 @@ class TemplateBuilderTest extends TestCase
 
     private function body(string $layout = self::JSON, array $extra = []): array
     {
-        return ['title' => 'B', 'name' => 'b', 'mode' => 'body', 'layout' => $layout] + $extra;
+        return ['title' => 'B', 'name' => 'b', 'mode' => 'json', 'layout' => $layout, 'layout_css' => 1] + $extra;
     }
 
     public function test_the_json_becomes_markup_with_defaults(): void
@@ -105,5 +105,55 @@ class TemplateBuilderTest extends TestCase
         $this->post('/admin/pages', ['name' => 'New', 'language' => 'fa', 'status' => 'draft', 'template_id' => $t->id])->assertSessionHasNoErrors();
 
         $this->assertSame(3, ModulePlacement::where('part_key', 'hero')->count());
+    }
+
+    public function test_the_generated_html_cannot_be_overwritten_by_hand_in_json_mode(): void
+    {
+        $this->site();
+        $this->actingAs($this->user('superadmin'));
+
+        $this->post('/admin/templates', $this->body(extra: ['html' => '<p>hand</p>']))->assertSessionHasNoErrors();
+
+        $this->assertStringContainsString('cms-row', Template::firstOrFail()->html);
+        $this->assertStringNotContainsString('hand', Template::firstOrFail()->html);
+        $this->post('/admin/templates', ['title' => 'N', 'name' => 'n', 'mode' => 'json'])->assertSessionHasErrors('layout');
+    }
+
+    public function test_giving_a_page_another_json_template_asks_first(): void
+    {
+        $this->site();
+        $this->actingAs($this->user('superadmin'));
+        $this->post('/admin/templates', $this->body())->assertSessionHasNoErrors();
+        $json = Template::firstOrFail();
+        $page = $this->page('home', ['template_id' => $this->template('<main>[{PART_old}]</main>')->id]);
+        $this->place($page, $this->module('Old'), 'old');
+        $form = ['name' => 'home', 'language' => 'fa', 'status' => 'draft', 'template_id' => $json->id];
+
+        $this->put("/admin/pages/{$page->id}", $form)->assertSessionHas('template_ask', ['hidden' => ['old'], 'modules' => true]);
+        $this->assertNotSame($json->id, $page->fresh()->template_id);
+
+        $this->put("/admin/pages/{$page->id}", $form + ['template_ok' => 1, 'module_mode' => 'none']);
+        $this->assertSame($json->id, $page->fresh()->template_id);
+        $this->assertSame(1, ModulePlacement::count()); // nothing added
+    }
+
+    public function test_the_grid_css_comes_with_a_json_template_unless_switched_off(): void
+    {
+        $site = $this->site();
+        $this->actingAs($this->user('superadmin'));
+        $this->post('/admin/templates', $this->body())->assertSessionHasNoErrors();
+        $this->page('home', ['status' => 'published', 'template_id' => Template::firstOrFail()->id]);
+
+        $this->assertStringContainsString('.cms-row{', $this->bundle($this->get('/fa/home')->getContent()));
+
+        $site->update(['builder_css' => false]);
+        $this->assertStringNotContainsString('.cms-row{', $this->bundle($this->get('/fa/home')->getContent()));
+    }
+
+    private function bundle(string $html): string
+    {
+        preg_match('~/assets/[a-f0-9]{32}\.css~', $html, $m);
+
+        return $m ? file_get_contents($this->get($m[0])->baseResponse->getFile()->getPathname()) : '';
     }
 }

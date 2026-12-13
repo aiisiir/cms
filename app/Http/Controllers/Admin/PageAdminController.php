@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Services\TemplateModules;
+use App\Support\TemplateLayout;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use App\Http\Controllers\Controller;
 use App\Models\{Locale, Page, Site, Template};
 use App\Admin\{CategoryOptions, Siblings};
@@ -174,10 +176,18 @@ class PageAdminController extends Controller
         $data += ['slug' => null, 'parent_id' => null, 'is_home' => false, 'categories' => [], 'keywords' => null, 'title' => null]; // a browser omits empty/unchecked fields
         $data['slug'] = Slug::make($data['slug'] ?: ($data['title'] ?: $data['name']));
         $isNew = ! $page->exists;
+        // A page that gets another template: say which parts would become «ناپیدا» and what to do with the modules a json template lists.
+        $newTemplate = ($data['template_id'] ?? null) ? Template::findOrFail($data['template_id']) : null;
+        $changed = $newTemplate && ($isNew || (int) $page->template_id !== $newTemplate->id);
+        if ($changed && ! $isNew && ! $request->boolean('template_ok')) {
+            $hidden = $page->placements()->pluck('part_key')->unique()->reject(fn ($k) => in_array($k, $newTemplate->parts ?? [], true))->values()->all();
+            $modules = TemplateLayout::modules($newTemplate->layout ?? []) !== [];
+            ($hidden || $modules) && throw new HttpResponseException(back()->withInput()->with('template_ask', ['hidden' => $hidden, 'modules' => $modules]));
+        }
 
-        return DB::transaction(function () use ($data, $page, $isNew): Page {
+        return DB::transaction(function () use ($data, $page, $isNew, $newTemplate, $changed, $request): Page {
             $page->fill(Arr::except($data, ['parent_id', 'is_home', 'categories', 'keywords']) + ['updated_by' => Auth::id()] + ($isNew ? ['created_by' => Auth::id()] : []))->save();
-            $page->template_id && ($isNew || $page->wasChanged('template_id')) && app(TemplateModules::class)->apply(Template::findOrFail($page->template_id), $page, 'keep');
+            $changed && app(TemplateModules::class)->apply($newTemplate, $page, $request->input('module_mode', 'keep'));
 
             $parent = $data['parent_id'] ? Page::findOrFail($data['parent_id']) : null;
             if ($isNew || $page->parent_id !== ($parent?->id)) {

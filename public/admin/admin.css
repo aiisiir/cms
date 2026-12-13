@@ -504,3 +504,5 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 .adm-ptree-row small { margin-inline-start: var(--adm-gap-s); }
 .is-slim .adm-ptree-box { display: none; }
 .adm-embed-dialog { inline-size: min(64rem, calc(100vw - 1rem)); }
+[data-when][hidden] { display: none; }
+.adm-ask { padding: var(--adm-gap); border-radius: var(--adm-radius); background: var(--adm-danger-soft); }

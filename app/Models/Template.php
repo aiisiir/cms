@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A page layout written by the super admin: markup with `[{PART_name}]` placeholders (either just the body
- * or, in mode `document`, the whole HTML page), structured head items, and an internal stylesheet/script,
+ * or, in mode `document`, the whole HTML page; in mode `json` the body is generated from `layout`, see App\Support\TemplateLayout), structured head items, and an internal stylesheet/script,
  * each switchable. Versioned (Revisable), so this row
  * is always the current version. `parts` is derived from `html` on every save and is what the
  * "hidden parts and modules" check compares placements against.
@@ -20,13 +20,13 @@ class Template extends Model
 {
     use Audited, BelongsToSite, DuplicatesWithUniqueName, Revisable;
 
-    public const MODES = ['body', 'document'];
+    public const MODES = ['body', 'document', 'json'];
 
-    protected $fillable = ['site_id', 'title', 'name', 'mode', 'html', 'layout', 'head_items', 'css', 'js', 'css_enabled', 'js_enabled', 'created_by', 'updated_by'];
+    protected $fillable = ['site_id', 'title', 'name', 'mode', 'html', 'layout', 'layout_css', 'head_items', 'css', 'js', 'css_enabled', 'js_enabled', 'created_by', 'updated_by'];
 
     protected function casts(): array
     {
-        return ['head_items' => 'array', 'layout' => 'array', 'parts' => 'array', 'css_enabled' => 'boolean', 'js_enabled' => 'boolean'];
+        return ['head_items' => 'array', 'layout' => 'array', 'layout_css' => 'boolean', 'parts' => 'array', 'css_enabled' => 'boolean', 'js_enabled' => 'boolean'];
     }
 
     protected static function booted(): void

@@ -72,6 +72,7 @@
           @if ($t->id !== $page->template_id)
           <form method="post" action="{{ route('admin.pages.layout.template', $page) }}" data-ajax>
             @csrf @method('PUT') <input type="hidden" name="template_id" value="{{ $t->id }}">
+            @if (\App\Support\TemplateLayout::modules($t->layout ?? []))<select name="module_mode" aria-label="ماژول‌های قالب"><option value="keep">ماژول‌های موجود حفظ و جدیدها اضافه شوند</option><option value="rebuild">ماژول‌ها حذف و از نو ساخته شوند</option><option value="none">هیچ تغییری در ماژول‌ها ایجاد نشود</option></select>@endif
             <button type="submit" class="adm-btn-ghost" @if ($impact[$t->id]) data-confirm="این قالب بخش‌های «{{ implode('، ', $impact[$t->id]) }}» را ندارد؛ ماژول‌های آن‌ها «ناپیدا» می‌شوند (حذف نمی‌شوند و با انتقال به بخش دیگر برمی‌گردند). قالب اعمال شود؟" @endif>اعمال به این صفحه</button>
           </form>
           @endif

@@ -17,6 +17,7 @@
     <label class="adm-field">زبان پیش‌فرض
       <select name="default_language">@foreach ($locales as $l)<option value="{{ $l->code }}" @selected(old('default_language', $site->default_language) === $l->code)>{{ $l->name }} ({{ $l->code }})</option>@endforeach</select>
       @error('default_language')<span class="adm-error">{{ $message }}</span>@enderror</label>
+    <label class="adm-check"><input type="checkbox" name="builder_css" value="1" @checked(old('builder_css', $site->builder_css))> CSS ستون‌بندی قالب‌های «صفحه‌ساز JSON» خودکار اضافه شود (برای همهٔ قالب‌ها؛ هر قالب جدا هم تیک خودش را دارد)</label>
     <label class="adm-check"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $site->is_active))> سایت فعال</label>
   </div>
   <div class="adm-form" data-tab="زبان‌ها" data-tab-icon="globe">

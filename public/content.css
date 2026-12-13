@@ -4,8 +4,3 @@
 .bg-1f2937{background-color:#1f2937}.bg-dc2626{background-color:#dc2626}.bg-ea580c{background-color:#ea580c}.bg-ca8a04{background-color:#ca8a04}.bg-16a34a{background-color:#16a34a}.bg-0891b2{background-color:#0891b2}.bg-2563eb{background-color:#2563eb}.bg-7c3aed{background-color:#7c3aed}.bg-db2777{background-color:#db2777}.bg-6b7280{background-color:#6b7280}.bg-ffffff{background-color:#ffffff}
 .fs-12{font-size:12px}.fs-14{font-size:14px}.fs-18{font-size:18px}.fs-24{font-size:24px}.fs-32{font-size:32px}
 .ff-sans{font-family:sans-serif}.ff-serif{font-family:serif}.ff-mono{font-family:monospace}
-
-/* Page-builder templates: 12-column rows (App\Support\TemplateLayout) */
-.cms-row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1rem}
-.cms-col-1{grid-column:span 1}.cms-col-2{grid-column:span 2}.cms-col-3{grid-column:span 3}.cms-col-4{grid-column:span 4}.cms-col-5{grid-column:span 5}.cms-col-6{grid-column:span 6}.cms-col-7{grid-column:span 7}.cms-col-8{grid-column:span 8}.cms-col-9{grid-column:span 9}.cms-col-10{grid-column:span 10}.cms-col-11{grid-column:span 11}.cms-col-12{grid-column:span 12}
-@media (max-width:48rem){.cms-row>[class*="cms-col-"]{grid-column:1/-1}}

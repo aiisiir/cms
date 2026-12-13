@@ -21,9 +21,10 @@ return new class extends Migration
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
             $t->string('title');
             $t->string('name', 100);
-            $t->string('mode', 10)->default('body')->comment('body = html is the page body and the CMS wraps it in <html>; document = html is the whole page (needs </head> and </body>).');
+            $t->string('mode', 10)->default('body')->comment('body = html is the page body and the CMS wraps it in <html>; document = html is the whole page (needs </head> and </body>); json = body markup generated from the page-builder JSON (layout), not edited by hand.');
             $t->longText('html')->comment('Body markup (mode body) or the complete document (mode document); [{PART_name}] marks where a part\'s modules render.');
             $t->json('layout')->nullable()->comment('Page-builder JSON {"rows":[{"columns":[..]}]}: when set, html is generated from it on save; see App\\Support\\TemplateLayout.');
+            $t->boolean('layout_css')->default(true)->comment('Mode json: print the column-grid css (App\\Support\\TemplateLayout::CSS) with the template css; also needs sites.builder_css.');
             $t->json('head_items')->nullable()->comment('Structured <head> items: [{"tag":"meta","attrs":{..}},{"tag":"link",..},{"tag":"script",..},{"tag":"title","text":".."}]; see App\\Support\\TemplateHead.');
             $t->boolean('css_enabled')->default(true)->comment('Print this template\'s internal css.');
             $t->boolean('js_enabled')->default(true)->comment('Print this template\'s internal js.');

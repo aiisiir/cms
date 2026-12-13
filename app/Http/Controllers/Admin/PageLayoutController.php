@@ -28,7 +28,7 @@ class PageLayoutController extends Controller
     {
         $page->load('template');
         $layout = PageLayout::build($page);
-        $templates = Template::query()->orderBy('title')->get(['id', 'title', 'parts']);
+        $templates = Template::query()->orderBy('title')->get(['id', 'title', 'parts', 'layout']);
         $used = collect($layout['parts'])->filter()->keys();
 
         return view('admin.pages.layout', [
@@ -87,8 +87,9 @@ class PageLayoutController extends Controller
     /** The template of this page, chosen on the layout screen (none = the raw layout). Placements of parts the new template lacks become "ناپیدا". */
     public function template(Request $request, Page $page): RedirectResponse
     {
-        $page->update($request->validate(['template_id' => ['nullable', 'integer', 'exists:templates,id']]));
-        $page->template && app(TemplateModules::class)->apply($page->template, $page, 'keep');
+        $data = $request->validate(['template_id' => ['nullable', 'integer', 'exists:templates,id'], 'module_mode' => ['nullable', Rule::in(['rebuild', 'keep', 'none'])]]);
+        $page->update(['template_id' => $data['template_id'] ?? null]);
+        $page->template && app(TemplateModules::class)->apply($page->template, $page, $request->input('module_mode', 'keep'));
 
         return back()->with('status', 'قالب صفحه تغییر کرد.');
     }
