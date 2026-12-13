@@ -22,11 +22,11 @@ class Template extends Model
 
     public const MODES = ['body', 'document'];
 
-    protected $fillable = ['site_id', 'title', 'name', 'mode', 'html', 'head_items', 'css', 'js', 'css_enabled', 'js_enabled', 'created_by', 'updated_by'];
+    protected $fillable = ['site_id', 'title', 'name', 'mode', 'html', 'layout', 'head_items', 'css', 'js', 'css_enabled', 'js_enabled', 'created_by', 'updated_by'];
 
     protected function casts(): array
     {
-        return ['head_items' => 'array', 'parts' => 'array', 'css_enabled' => 'boolean', 'js_enabled' => 'boolean'];
+        return ['head_items' => 'array', 'layout' => 'array', 'parts' => 'array', 'css_enabled' => 'boolean', 'js_enabled' => 'boolean'];
     }
 
     protected static function booted(): void

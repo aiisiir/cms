@@ -23,6 +23,7 @@ return new class extends Migration
             $t->string('name', 100);
             $t->string('mode', 10)->default('body')->comment('body = html is the page body and the CMS wraps it in <html>; document = html is the whole page (needs </head> and </body>).');
             $t->longText('html')->comment('Body markup (mode body) or the complete document (mode document); [{PART_name}] marks where a part\'s modules render.');
+            $t->json('layout')->nullable()->comment('Page-builder JSON {"rows":[{"columns":[..]}]}: when set, html is generated from it on save; see App\\Support\\TemplateLayout.');
             $t->json('head_items')->nullable()->comment('Structured <head> items: [{"tag":"meta","attrs":{..}},{"tag":"link",..},{"tag":"script",..},{"tag":"title","text":".."}]; see App\\Support\\TemplateHead.');
             $t->boolean('css_enabled')->default(true)->comment('Print this template\'s internal css.');
             $t->boolean('js_enabled')->default(true)->comment('Print this template\'s internal js.');

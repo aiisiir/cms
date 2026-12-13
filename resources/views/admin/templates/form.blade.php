@@ -19,6 +19,23 @@
 <div class="adm-card" data-tabs>
 <form method="post" id="template-form" action="{{ $template->exists ? route('admin.templates.update', $template) : route('admin.templates.store') }}" class="adm-form adm-form-wide">
   @csrf @if ($template->exists) @method('PUT') @endif
+  @if (session('layout_ask'))
+  @php($ask = session('layout_ask'))
+  <div class="adm-alert" role="alert">
+    @if ($ask['risky'])
+    <p><strong>هشدار امنیتی:</strong> این ویژگی‌ها می‌توانند اسکریپت اجرا کنند و همان‌طور که نوشته‌اید ذخیره می‌شوند:</p>
+    <ul dir="ltr">@foreach ($ask['risky'] as $r)<li>{{ $r }}</li>@endforeach</ul>
+    <label class="adm-check"><input type="checkbox" name="confirm_risky" value="1"> ریسک را می‌دانم و تأیید می‌کنم</label>
+    @endif
+    @if ($ask['pages'])
+    <p>{{ $ask['pages'] }} صفحه از این قالب استفاده می‌کنند. با ماژول‌های این چیدمان چه شود؟</p>
+    <label class="adm-check"><input type="radio" name="module_mode" value="keep" checked> ماژول‌های موجود بمانند و فقط ماژول‌های جدید اضافه شوند</label>
+    <label class="adm-check"><input type="radio" name="module_mode" value="rebuild"> ماژول‌های این بخش‌ها حذف و از نو ساخته شوند</label>
+    <label class="adm-check"><input type="radio" name="module_mode" value="none"> هیچ تغییری در ماژول‌ها نشود</label>
+    @endif
+    <p>بعد از انتخاب، دوباره «ذخیره» را بزنید.</p>
+  </div>
+  @endif
   <div class="adm-form" data-tab="اطلاعات" data-tab-icon="layout-template">
     <label class="adm-field">عنوان<input name="title" value="{{ old('title', $template->title) }}" required maxlength="255">@error('title')<span class="adm-error">{{ $message }}</span>@enderror</label>
     <label class="adm-field">نام<input name="name" value="{{ old('name', $template->name) }}" required maxlength="100">@error('name')<span class="adm-error">{{ $message }}</span>@enderror</label>
@@ -27,7 +44,10 @@
         <option value="body" @selected(old('mode', $template->mode ?? 'body') === 'body')>آیتم‌های سربرگ (متن قالب بدنهٔ صفحه است؛ سیستم &lt;head&gt; را از آیتم‌ها می‌سازد)</option>
         <option value="document" @selected(old('mode', $template->mode) === 'document')>قالب HTML کامل (از doctype تا &lt;/html&gt; را خودتان می‌نویسید؛ سئو، OpenGraph، CSS و JS با شما)</option>
       </select></label>
-    <label class="adm-field">متن قالب (جای ماژول‌ها: <bdi dir="ltr">[{PART_name}]</bdi>)<textarea name="html" class="adm-code" rows="14" required>{{ old('html', $template->html) }}</textarea>@error('html')<span class="adm-error">{{ $message }}</span>@enderror</label>
+    <label class="adm-field">متن قالب (جای ماژول‌ها: <bdi dir="ltr">[{PART_name}]</bdi>)<textarea name="html" class="adm-code" rows="14">{{ old('html', $template->html) }}</textarea>@error('html')<span class="adm-error">{{ $message }}</span>@enderror</label>
+    <label class="adm-field">صفحه‌ساز (JSON اختیاری): اگر پر شود، متن قالب از روی آن ساخته و جایگزین می‌شود
+      <textarea name="layout" class="adm-code" rows="10" dir="ltr" placeholder='{"rows":[{"columns":[{"width":12,"tag":"section","attrs":{"class":"hero"},"part":"hero","modules":["richtext"]}]}]}'>{{ old('layout', $template->layout ? json_encode($template->layout, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '') }}</textarea>@error('layout')<span class="adm-error">{{ $message }}</span>@enderror</label>
+    <p class="adm-hint">در JSON هر ردیف (rows) ستون‌هایی (columns) دارد. هر ردیف یا ستون می‌تواند tag (فقط div، section، main، header، footer، nav، article، aside، ul، li؛ پیش‌فرض div) و attrs داشته باشد. ستون: width از ۱۲، part (نام بخش) و modules (آرایهٔ نوع ماژول‌ها). برای چیدمان ستونی، CSS فایل <bdi dir="ltr">/content.css</bdi> را در سربرگ قالب بیاورید.</p>
     <label class="adm-check"><input type="checkbox" name="css_enabled" value="1" @checked(old('css_enabled', $template->css_enabled ?? true))> چاپ CSS قالب</label>
     <label class="adm-field">CSS<textarea name="css" class="adm-code">{{ old('css', $template->css) }}</textarea></label>
     <label class="adm-check"><input type="checkbox" name="js_enabled" value="1" @checked(old('js_enabled', $template->js_enabled ?? true))> چاپ JS قالب</label>

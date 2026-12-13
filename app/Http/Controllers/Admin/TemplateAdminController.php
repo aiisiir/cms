@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\TemplateModules;
+use App\Support\TemplateLayout;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Support\Arr;
 use App\Admin\{ListFilter, RevisionList, Siblings};
 use App\Http\Controllers\Controller;
 use App\Models\{Page, Site, Template};
@@ -101,7 +105,10 @@ class TemplateAdminController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:100'],
             'mode' => ['required', Rule::in(Template::MODES)],
-            'html' => ['required', 'string'],
+            'html' => ['required_without:layout', 'nullable', 'string'],
+            'layout' => ['nullable', 'string'],
+            'confirm_risky' => ['nullable', 'boolean'],
+            'module_mode' => ['nullable', Rule::in(['rebuild', 'keep', 'none'])],
             'head_items' => ['nullable', 'array', 'max:60'],
             'head_items.*' => ['array'],
             'css' => ['nullable', 'string'],
@@ -112,9 +119,30 @@ class TemplateAdminController extends Controller
         } catch (\InvalidArgumentException $e) {
             throw ValidationException::withMessages(['head_items' => $e->getMessage()]);
         }
+        $layout = null;
+        if (filled($data['layout'] ?? null)) { // page builder: the html is generated from the JSON
+            try {
+                $layout = TemplateLayout::parse($data['layout']);
+            } catch (\InvalidArgumentException $e) {
+                throw ValidationException::withMessages(['layout' => $e->getMessage()]);
+            }
+            $data['html'] = TemplateLayout::html($layout);
+            $data['mode'] = 'body';
+            $risky = TemplateLayout::risky($layout);
+            $pages = $template->exists && TemplateLayout::modules($layout) !== [] ? $template->pages()->count() : 0;
+            if (($risky && ! $request->boolean('confirm_risky')) || ($pages && ! $request->filled('module_mode'))) { // ask first, the form shows the questions
+                throw new HttpResponseException(back()->withInput()->with('layout_ask', ['risky' => $risky, 'pages' => $pages]));
+            }
+        }
+        $data['layout'] = $layout;
         $data['css_enabled'] = $request->boolean('css_enabled');
         $data['js_enabled'] = $request->boolean('js_enabled');
 
-        return tap($template->fill($data + ['updated_by' => Auth::id()] + ($template->exists ? [] : ['created_by' => Auth::id()])))->save();
+        $template->fill(Arr::except($data, ['confirm_risky', 'module_mode']) + ['updated_by' => Auth::id()] + ($template->exists ? [] : ['created_by' => Auth::id()]))->save();
+        if ($layout && $request->filled('module_mode')) {
+            $template->pages->each(fn ($page) => app(TemplateModules::class)->apply($template, $page, $request->input('module_mode')));
+        }
+
+        return $template;
     }
 }

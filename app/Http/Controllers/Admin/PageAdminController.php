@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\TemplateModules;
 use App\Http\Controllers\Controller;
 use App\Models\{Locale, Page, Site, Template};
 use App\Admin\{CategoryOptions, Siblings};
@@ -176,6 +177,7 @@ class PageAdminController extends Controller
 
         return DB::transaction(function () use ($data, $page, $isNew): Page {
             $page->fill(Arr::except($data, ['parent_id', 'is_home', 'categories', 'keywords']) + ['updated_by' => Auth::id()] + ($isNew ? ['created_by' => Auth::id()] : []))->save();
+            $page->template_id && ($isNew || $page->wasChanged('template_id')) && app(TemplateModules::class)->apply(Template::findOrFail($page->template_id), $page, 'keep');
 
             $parent = $data['parent_id'] ? Page::findOrFail($data['parent_id']) : null;
             if ($isNew || $page->parent_id !== ($parent?->id)) {

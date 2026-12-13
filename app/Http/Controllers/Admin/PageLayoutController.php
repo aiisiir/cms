@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\TemplateModules;
 use App\Admin\{CategoryOptions, PageLayout};
 use App\Http\Controllers\Controller;
 use App\Models\{Module, ModulePlacement, ModuleView, Page, Template};
@@ -87,6 +88,7 @@ class PageLayoutController extends Controller
     public function template(Request $request, Page $page): RedirectResponse
     {
         $page->update($request->validate(['template_id' => ['nullable', 'integer', 'exists:templates,id']]));
+        $page->template && app(TemplateModules::class)->apply($page->template, $page, 'keep');
 
         return back()->with('status', 'قالب صفحه تغییر کرد.');
     }
