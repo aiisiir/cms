@@ -51,23 +51,11 @@ class QuickActionsTest extends TestCase
         $this->assertTrue(collect($res->headers->getCookies())->contains(fn ($c) => str_starts_with($c->getName(), 'remember_web_')));
     }
 
-    public function test_a_module_made_on_the_layout_screen_starts_with_the_parameters_view(): void
+    public function test_a_module_without_a_view_shows_the_parameters_view(): void
     {
         $this->site();
-        $this->actingAs($this->user('superadmin'));
-        $page = $this->page('home', ['template_id' => $this->template()->id]);
-
-        $this->post("/admin/pages/{$page->id}/layout", ['mode' => 'new', 'part_key' => 'hero', 'type_key' => 'news'])->assertSessionHasNoErrors();
-
-        $this->assertTrue(Module::firstOrFail()->settings['inspect']);
-    }
-
-    public function test_a_module_without_a_view_shows_the_parameters_view_while_the_default_is_on(): void
-    {
-        $this->site();
-        config(['cms.inspect_default' => true]);
         $page = $this->page('home', ['status' => 'published', 'template_id' => $this->template('<main>[{PART_a}]</main>')->id]);
-        $this->place($page, $this->module('Plain'), 'a');
+        $this->place($page, $this->module('Plain', ['view_id' => null]), 'a');
 
         $this->get('/fa/home')->assertOk()->assertSee('مشاهدهٔ پارامترهای ماژول');
     }

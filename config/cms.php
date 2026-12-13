@@ -5,9 +5,6 @@ return [
      | Timezone used to turn stored UTC dates into the calendar day shown on the site
      | (record dates, Jalali conversion). Storage itself is always UTC (APP_TIMEZONE).
      */
-    // While the site is being built, a module without its own view shows the parameters view (every variable and the data).
-    // Set CMS_INSPECT_DEFAULT=false at launch so such modules use their type's normal markup again.
-    'inspect_default' => env('CMS_INSPECT_DEFAULT', true),
     'display_timezone' => env('CMS_DISPLAY_TIMEZONE', 'Asia/Tehran'),
 
     /*

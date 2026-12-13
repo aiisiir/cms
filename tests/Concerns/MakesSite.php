@@ -2,7 +2,8 @@
 
 namespace Tests\Concerns;
 
-use App\Models\{Locale, Module, ModulePlacement, Page, Role, Site, Template, User};
+use App\Models\{Locale, Module, ModulePlacement, ModuleView, Page, Role, Site, Template, User};
+use App\Modules\ModuleRegistry;
 
 trait MakesSite
 {
@@ -34,7 +35,13 @@ trait MakesSite
 
     protected function module(string $title = 'Block', array $attrs = []): Module
     {
-        return Module::create(['type_key' => 'news', 'title' => $title, ...$attrs]);
+        return Module::create(['type_key' => 'news', 'title' => $title, 'view_id' => $this->typeView('news')->id, ...$attrs]);
+    }
+
+    /** A module without a view shows the parameters view, so tests that look at a type's normal markup give it that markup as a view. */
+    protected function typeView(string $type): ModuleView
+    {
+        return ModuleView::firstOrCreate(['name' => 'test-'.$type], ['title' => $type, 'module_type' => $type, 'html' => ModuleRegistry::get($type)->defaultViewHtml()]);
     }
 
     protected function place(Page $page, Module $module, string $part, int $position = 0): ModulePlacement

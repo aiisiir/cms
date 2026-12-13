@@ -222,7 +222,7 @@ class PublicPageTest extends TestCase
         $this->site();
         Record::create(['type' => 'richtext', 'name' => 'n', 'title' => 'About', 'status' => 'published', 'content' => '<p>Hi <strong>there</strong></p><script>alert(1)</script>']);
         $page = $this->published('home', ['template_id' => $this->template('[{PART_a}]')->id]);
-        $this->place($page, Module::create(['type_key' => 'richtext', 'title' => 'T']), 'a');
+        $this->place($page, Module::create(['type_key' => 'richtext', 'title' => 'T', 'view_id' => $this->typeView('richtext')->id]), 'a');
 
         $this->get('/fa/home')->assertOk()->assertSee('<p>Hi <strong>there</strong></p>', false)->assertDontSee('alert(1)');
     }

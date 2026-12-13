@@ -19,7 +19,7 @@ class EmbeddingTest extends TestCase
         // Every text module reads its own record: a leaf category of its own keeps the richtext modules apart.
         $cat = Category::create(['title' => $title, 'name' => 'c'.uniqid()]);
         Record::create(['type' => 'richtext', 'name' => $title, 'status' => 'published', 'content' => $html])->syncCategories([$cat->id]);
-        $module = Module::create(['type_key' => 'richtext', 'title' => $title, 'show_title' => false]);
+        $module = Module::create(['type_key' => 'richtext', 'title' => $title, 'show_title' => false, 'view_id' => $this->typeView('richtext')->id]);
         $module->syncCategories([$cat->id]);
 
         return $module;

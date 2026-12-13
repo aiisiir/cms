@@ -44,7 +44,7 @@
     @endcan
     <label class="adm-field">ترتیب رکوردها
       <select name="order"><option value="">پیش‌فرض (ترتیب دستی)</option>@foreach ($orders as $o)<option value="{{ $o }}" @selected(old('order', $module->settings['order'] ?? '') === $o)>{{ ['position' => 'ترتیب دستی', 'date_desc' => 'تاریخ: جدیدترین اول', 'date_asc' => 'تاریخ: قدیمی‌ترین اول'][$o] }}</option>@endforeach</select></label>
-    <input type="hidden" name="inspect" value="0"><label class="adm-check"><input type="checkbox" name="inspect" value="1" @checked(old('inspect', $module->exists ? ($module->settings['inspect'] ?? false) : true))> نمای سیستمی «مشاهده پارامترها»: به‌جای نما، همهٔ متغیرهای قابل‌استفاده و ساختار JSON با اولین رکورد واقعی را نشان می‌دهد (برای نوشتن نمای خودتان؛ بعدش خاموشش کنید)</label>
+    <input type="hidden" name="inspect" value="0"><label class="adm-check"><input type="checkbox" name="inspect" value="1" @checked(old('inspect', $module->settings['inspect'] ?? false))> نمای سیستمی «مشاهده پارامترها»: به‌جای نما، همهٔ متغیرهای قابل‌استفاده و ساختار JSON با اولین رکورد واقعی را نشان می‌دهد (برای نوشتن نمای خودتان؛ بعدش خاموشش کنید)</label>
     <input type="hidden" name="attachments" value="0"><label class="adm-check"><input type="checkbox" name="attachments" value="1" @checked(old('attachments', $module->settings['attachments'] ?? true))> نمایش پیوست‌ها (تصویر و فایل رکوردها) در نما — خاموش = پیوست‌ها اصلاً کوئری نمی‌شوند و صفحه سریع‌تر است</label>
     {{-- Extra settings the CHOSEN view asks for; the matching group is shown by JS when the view changes (all groups are in the page). --}}
     @foreach ($schemas as $s)

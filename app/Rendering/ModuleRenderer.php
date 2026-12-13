@@ -8,7 +8,7 @@ use Mustache\Engine;
 use Throwable;
 
 /**
- * Renders one module: its view with the data from ModuleData. A module without a view shows the system view «مشاهده پارامترها» (ModuleInspector) while config cms.inspect_default is on, else its type's default markup.
+ * Renders one module: its view with the data from ModuleData. A module without a view shows the system view «مشاهده پارامترها» (ModuleInspector).
  * A broken view (syntax error, unknown partial) must not take the whole page down: the error is
  * reported to the error log (App\Support\Diag) and the module is simply left out.
  *
@@ -31,7 +31,7 @@ final class ModuleRenderer
         $context->stack[] = $module->id;
 
         try {
-            if (($module->settings['inspect'] ?? false) || ($view === null && config('cms.inspect_default'))) { // system view «مشاهده پارامترها»: also the default of every module without its own view
+            if (($module->settings['inspect'] ?? false) || $view === null) { // system view «مشاهده پارامترها»: also the default of every module without its own view
                 return ModuleInspector::html(ModuleData::build($module, $page, $calendar));
             }
             $html = $this->mustache->render(
