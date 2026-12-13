@@ -61,4 +61,14 @@ class QuickActionsTest extends TestCase
 
         $this->assertTrue(Module::firstOrFail()->settings['inspect']);
     }
+
+    public function test_a_module_without_a_view_shows_the_parameters_view_while_the_default_is_on(): void
+    {
+        $this->site();
+        config(['cms.inspect_default' => true]);
+        $page = $this->page('home', ['status' => 'published', 'template_id' => $this->template('<main>[{PART_a}]</main>')->id]);
+        $this->place($page, $this->module('Plain'), 'a');
+
+        $this->get('/fa/home')->assertOk()->assertSee('مشاهدهٔ پارامترهای ماژول');
+    }
 }
