@@ -104,7 +104,7 @@ class AdminPanelTest extends TestCase
         $this->post('/admin/pages', ['title' => 'no name', 'language' => 'fa', 'status' => 'draft'])->assertSessionHasErrors('name');
 
         $this->post('/admin/pages', ['name' => 'Raw', 'language' => 'fa', 'status' => 'published', 'content' => '<p>hi</p>'])->assertSessionHasNoErrors();
-        $this->get('/fa/raw')->assertOk()->assertSee('<title>Raw</title>', false)->assertSee('<main><p>hi</p></main>', false);
+        $this->get('/fa/raw')->assertOk()->assertSee('<title>Raw</title>', false)->assertSee('<p>hi</p>', false)->assertSee('<footer', false);
     }
 
     public function test_categories_must_be_leaves_and_keywords_are_saved_from_the_form(): void

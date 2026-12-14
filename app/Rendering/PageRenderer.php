@@ -25,14 +25,14 @@ final class PageRenderer
      */
     public function render(Page $page): array
     {
-        // A page without a template gets the raw layout: just its own content in <main>.
+        // A page without a template gets the raw layout: just its own content in <main>. With a template, the page's own content prints where it has [{PART_content}].
         $template = $page->template ?? new Template(['html' => '<main>[{PART_content}]</main>']);
         $locale = Locale::query()->where(['site_id' => $page->site_id, 'code' => $page->language])->first();
         $calendar = $locale?->calendar ?? 'gregorian';
 
         $parts = [];
         $context = new RenderContext;
-        $page->template === null && $parts['content'] = (string) $this->modules->expand($page->content, $page, $calendar, $context);
+        ($page->template === null || in_array('content', $template->parts ?? [], true)) && $parts['content'] = (string) $this->modules->expand($page->content, $page, $calendar, $context);
         foreach ($page->placements()->with('module.view')->get() as $placement) {
             $module = $placement->module;
             if ($module === null || ! $module->is_enabled || ! in_array($placement->part_key, $template->parts, true)) {

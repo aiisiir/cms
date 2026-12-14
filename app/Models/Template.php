@@ -3,7 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\{Audited, BelongsToSite, DuplicatesWithUniqueName, Revisable};
-use App\Support\TemplateParts;
+use App\Support\{TemplateLayout, TemplateParts};
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -40,5 +41,13 @@ class Template extends Model
     public function pages(): HasMany
     {
         return $this->hasMany(Page::class);
+    }
+
+    /** The template every new page gets: named like the page, a json (page-builder) template with the starter layout. */
+    public static function starterFor(string $title, string $name, int $siteId): self
+    {
+        $layout = TemplateLayout::parse(TemplateLayout::STARTER);
+
+        return static::create(['site_id' => $siteId, 'title' => $title, 'name' => $name, 'mode' => 'json', 'layout' => $layout, 'html' => TemplateLayout::html($layout), 'css' => TemplateLayout::STARTER_CSS, 'created_by' => Auth::id(), 'updated_by' => Auth::id()]);
     }
 }

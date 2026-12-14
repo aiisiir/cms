@@ -186,6 +186,11 @@ class PageAdminController extends Controller
         }
 
         return DB::transaction(function () use ($data, $page, $isNew, $newTemplate, $changed, $request): Page {
+            if ($isNew && ! $newTemplate) { // every page has a template of its own, named like it
+                $newTemplate = Template::starterFor($data['title'] ?: $data['name'], $data['name'], $page->site_id ?? Site::defaultId());
+                $data['template_id'] = $newTemplate->id;
+                $changed = true;
+            }
             $page->fill(Arr::except($data, ['parent_id', 'is_home', 'categories', 'keywords']) + ['updated_by' => Auth::id()] + ($isNew ? ['created_by' => Auth::id()] : []))->save();
             $changed && app(TemplateModules::class)->apply($newTemplate, $page, $request->input('module_mode', 'keep'));
 

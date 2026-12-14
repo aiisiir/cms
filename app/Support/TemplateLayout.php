@@ -28,6 +28,12 @@ final class TemplateLayout
         .'.cms-col-7{grid-column:span 7}.cms-col-8{grid-column:span 8}.cms-col-9{grid-column:span 9}.cms-col-10{grid-column:span 10}.cms-col-11{grid-column:span 11}.cms-col-12{grid-column:span 12}'
         .'@media (max-width:48rem){.cms-row>[class*="cms-col-"]{grid-column:1/-1}}';
 
+    /** What every new page's own template starts with: header, the page content (part «content» prints the page's own text), footer. */
+    public const STARTER = '{"rows":[{"tag":"header","columns":[{"part":"header"}]},{"tag":"main","columns":[{"part":"content"}]},{"tag":"footer","columns":[{"part":"footer"}]}]}';
+
+    public const STARTER_CSS = ':root{--cms-gap:1rem;--cms-soft:#f4f4f5}body{margin:0;font-family:system-ui,sans-serif;line-height:1.7}'
+        .'header,footer{padding:var(--cms-gap);background:var(--cms-soft)}main{padding:var(--cms-gap);min-height:60vh}';
+
     private const ROW_KEYS = ['tag', 'attrs', 'columns'];
 
     private const COLUMN_KEYS = ['width', 'tag', 'attrs', 'part', 'modules'];

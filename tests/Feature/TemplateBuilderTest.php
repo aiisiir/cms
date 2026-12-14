@@ -150,6 +150,20 @@ class TemplateBuilderTest extends TestCase
         $this->assertStringNotContainsString('.cms-row{', $this->bundle($this->get('/fa/home')->getContent()));
     }
 
+    public function test_a_new_page_gets_a_json_template_named_like_it_with_header_content_footer(): void
+    {
+        $this->site();
+        $this->actingAs($this->user('superadmin'));
+
+        $this->post('/admin/pages', ['name' => 'About', 'title' => 'About us', 'language' => 'fa', 'status' => 'published', 'content' => '<p>hello</p>'])->assertSessionHasNoErrors();
+
+        $t = Template::firstOrFail();
+        $this->assertSame(['About us', 'About', 'json'], [$t->title, $t->name, $t->mode]);
+        $this->assertSame(['header', 'content', 'footer'], $t->parts);
+        $this->assertSame($t->id, \App\Models\Page::firstOrFail()->template_id);
+        $this->get('/fa/about')->assertOk()->assertSee('<header', false)->assertSee('<p>hello</p>', false);
+    }
+
     private function bundle(string $html): string
     {
         preg_match('~/assets/[a-f0-9]{32}\.css~', $html, $m);
