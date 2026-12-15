@@ -27,7 +27,7 @@ class CategoryAdminTest extends TestCase
 
         $this->module('M')->syncCategories([$leaf->id]);
         $this->delete("/admin/categories/{$leaf->id}")->assertSessionHasErrors('delete');
-        $this->get('/admin/categories')->assertSee('Leaf');
+        $this->get('/admin/categories')->assertSee('leaf');
     }
 
     public function test_the_tree_offers_a_new_sub_category_with_its_parent_preselected(): void

@@ -11,7 +11,7 @@
 <table class="adm-table">
   <thead><tr><th>کد</th><th>زمان</th><th>خطا</th><th>نشانی</th></tr></thead>
   <tbody>
-  @forelse ($errors as $e)
+  @forelse ($logs as $e)
     <tr>
       <td dir="ltr"><a href="{{ route('admin.errors.show', $e) }}">{{ $e->code }}</a></td>
       <td dir="ltr">{{ $e->created_at->setTimezone(config('cms.display_timezone'))->format('Y-m-d H:i') }}</td>
@@ -23,5 +23,5 @@
   @endforelse
   </tbody>
 </table>
-{{ $errors->links() }}
+{{ $logs->links() }}
 @endsection

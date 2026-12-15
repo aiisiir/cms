@@ -31,9 +31,9 @@ class CodeScreensTest extends TestCase
     {
         $this->actingAs($this->user('superadmin'));
         $this->post('/admin/templates', ['title' => 'Main', 'name' => 'main', 'mode' => 'body', 'html' => '<b id="needle">[{PART_hero}]</b>', 'head_items' => [
-            ['tag' => 'link', 'attrs' => 'rel=stylesheet href=https://x.test/a.css', 'text' => ''],
-            ['tag' => 'script', 'attrs' => 'src=/a.js defer', 'text' => ''],
-            ['tag' => 'style', 'attrs' => '', 'text' => 'p{color:red}'],
+            ['tag' => 'link', 'attrs' => 'rel=stylesheet href=https://x.test/a.css', 'text' => '', 'enabled' => 1],
+            ['tag' => 'script', 'attrs' => 'src=/a.js defer', 'text' => '', 'enabled' => 1],
+            ['tag' => 'style', 'attrs' => '', 'text' => 'p{color:red}', 'enabled' => 1],
             ['tag' => '', 'attrs' => '', 'text' => ''],
         ]])->assertRedirect();
         $t = Template::firstOrFail();
@@ -79,15 +79,15 @@ class CodeScreensTest extends TestCase
     {
         $page = Page::create(['name' => 'p', 'slug' => 'p', 'language' => 'fa', 'status' => 'published', 'head_items' => [['tag' => 'style', 'text' => 'a{b:c}']]]);
         $form = ['name' => 'p', 'language' => 'fa', 'slug' => 'p', 'status' => 'published'];
-        $meta = ['tag' => 'meta', 'attrs' => 'name=robots content=index', 'text' => ''];
+        $meta = ['tag' => 'meta', 'attrs' => 'name=robots content=index', 'text' => '', 'enabled' => 1];
 
         $editor = $this->user('editor');
         $editor->role->permissions()->create(['permission' => 'pages.manage']);
-        $this->actingAs($editor)->put("/admin/pages/{$page->id}", $form + ['head_items' => [['tag' => 'script', 'attrs' => '', 'text' => 'var z=1']]])->assertSessionHasErrors('head_items');
+        $this->actingAs($editor)->put("/admin/pages/{$page->id}", $form + ['head_items' => [['tag' => 'script', 'attrs' => '', 'text' => 'var z=1', 'enabled' => 1]]])->assertSessionHasErrors('head_items');
         $this->put("/admin/pages/{$page->id}", $form + ['head_items' => [$meta]])->assertSessionHasNoErrors();
         $this->assertSame(['meta', 'style'], array_column($page->fresh()->head_items, 'tag'), 'the existing style survives an editor save');
 
-        $this->actingAs($this->user('superadmin'))->put("/admin/pages/{$page->id}", $form + ['head_items' => [['tag' => 'script', 'attrs' => '', 'text' => 'var z=1']]])->assertSessionHasNoErrors();
+        $this->actingAs($this->user('superadmin'))->put("/admin/pages/{$page->id}", $form + ['head_items' => [['tag' => 'script', 'attrs' => '', 'text' => 'var z=1', 'enabled' => 1]]])->assertSessionHasNoErrors();
         $this->assertSame([['tag' => 'script', 'text' => 'var z=1']], $page->fresh()->head_items);
     }
 }

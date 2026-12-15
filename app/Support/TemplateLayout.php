@@ -58,7 +58,7 @@ final class TemplateLayout
             }
             $columns = [];
             foreach (array_values($row['columns']) as $j => $col) {
-                $where = "$at، ستون ".($j + 1);
+                $where = "{$at}، ستون ".($j + 1);
                 self::keys($col, self::COLUMN_KEYS, $where);
                 $width = $col['width'] ?? 12;
                 if (! is_int($width) || $width < 1 || $width > 12) {

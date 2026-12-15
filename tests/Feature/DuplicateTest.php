@@ -35,7 +35,7 @@ class DuplicateTest extends TestCase
         $this->post("/admin/records/{$r->id}/duplicate")->assertRedirect();
 
         $copy = Record::where('id', '!=', $r->id)->firstOrFail();
-        $this->assertSame(['Story (کپی)', 'draft'], [$copy->title, $copy->status]);
+        $this->assertSame(['Story (کپی)', 'draft'], [$copy->title, $copy->status->value]);
         $this->assertNotSame($r->slug, $copy->slug);
         $this->assertSame([$cat->id], $copy->categories()->pluck('categories.id')->all());
         $pivot = $copy->attachments()->firstOrFail()->pivot;

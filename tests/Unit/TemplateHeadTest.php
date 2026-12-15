@@ -12,12 +12,12 @@ class TemplateHeadTest extends TestCase
     public function test_rows_round_trip_and_render_escaped_with_the_nonce(): void
     {
         $rows = [
-            ['tag' => 'title', 'attrs' => '', 'text' => 'Expo'],
-            ['tag' => 'meta', 'attrs' => 'name=viewport content="width=device-width, initial-scale=1"', 'text' => ''],
-            ['tag' => 'link', 'attrs' => 'rel=preload as=font href=/f.woff2 crossorigin', 'text' => ''],
-            ['tag' => 'script', 'attrs' => 'src=https://cdn.test/a.js defer', 'text' => ''],
-            ['tag' => 'script', 'attrs' => '', 'text' => 'var a=1'],
-            ['tag' => 'style', 'attrs' => '', 'text' => 'p{}'],
+            ['tag' => 'title', 'attrs' => '', 'text' => 'Expo', 'enabled' => true],
+            ['tag' => 'meta', 'attrs' => 'name=viewport content="width=device-width, initial-scale=1"', 'text' => '', 'enabled' => true],
+            ['tag' => 'link', 'attrs' => 'rel=preload as=font href=/f.woff2 crossorigin', 'text' => '', 'enabled' => true],
+            ['tag' => 'script', 'attrs' => 'src=https://cdn.test/a.js defer', 'text' => '', 'enabled' => true],
+            ['tag' => 'script', 'attrs' => '', 'text' => 'var a=1', 'enabled' => true],
+            ['tag' => 'style', 'attrs' => '', 'text' => 'p{}', 'enabled' => true],
         ];
         $items = TemplateHead::fromRows($rows);
 

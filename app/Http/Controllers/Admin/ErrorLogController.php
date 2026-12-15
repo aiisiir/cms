@@ -27,7 +27,7 @@ class ErrorLogController extends Controller
             }
         }
 
-        return view('admin.errors.index', ['errors' => $query->paginate(30)->withQueryString()]);
+        return view('admin.errors.index', ['logs' => $query->paginate(30)->withQueryString()]);
     }
 
     public function show(ErrorLog $error): View

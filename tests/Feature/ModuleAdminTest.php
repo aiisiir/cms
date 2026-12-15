@@ -62,7 +62,7 @@ class ModuleAdminTest extends TestCase
         $this->post('/admin/modules', ['type_key' => 'news', 'view_id' => $view->id, 'order' => 'date_desc', 'settings' => ['columns' => '4', 'dark' => 1, 'size' => 'm'], 'icons' => "fa-home\n/img/x.svg|off"])->assertSessionHasNoErrors();
 
         $m = Module::firstOrFail();
-        $this->assertEquals(['columns' => '4', 'dark' => true, 'size' => 'm', 'order' => 'date_desc'], $m->settings);
+        $this->assertEquals(['columns' => '4', 'dark' => true, 'size' => 'm', 'order' => 'date_desc', 'attachments' => false, 'inspect' => false], $m->settings);
         $this->assertSame([['icon' => 'fa-home', 'enabled' => true], ['icon' => '/img/x.svg', 'enabled' => false]], $m->icons);
         $this->get("/admin/modules/{$m->id}/edit")->assertSee('data-view-fields="'.$view->id.'"', false);
         $this->post('/admin/modules', ['type_key' => 'news', 'icons' => 'javascript:alert(1)'])->assertSessionHasErrors('icons');

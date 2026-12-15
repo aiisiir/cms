@@ -161,7 +161,7 @@ class MediaAdminTest extends TestCase
 
     public function test_a_record_saved_from_the_form_can_have_a_featured_image_and_the_upload_answers_with_what_the_form_needs(): void
     {
-        $role = Role::create(['key' => 'superadmin', 'name' => 'Super admin']);
+        $role = Role::firstOrCreate(['key' => 'superadmin'], ['name' => 'Super admin']);
         $this->site();
         $this->actingAs(User::create(['name' => 'A', 'email' => 'a@example.test', 'password' => 'secret-pass-123', 'role_id' => $role->id, 'is_active' => true]));
 
