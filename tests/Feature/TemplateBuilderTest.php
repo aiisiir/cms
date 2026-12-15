@@ -160,8 +160,9 @@ class TemplateBuilderTest extends TestCase
         $t = Template::firstOrFail();
         $this->assertSame(['About us', 'About', 'json'], [$t->title, $t->name, $t->mode]);
         $this->assertSame(['header', 'content', 'footer'], $t->parts);
-        $this->assertSame($t->id, \App\Models\Page::firstOrFail()->template_id);
-        $this->get('/fa/about')->assertOk()->assertSee('<header', false)->assertSee('<p>hello</p>', false);
+        $page = \App\Models\Page::firstOrFail();
+        $this->assertSame($t->id, $page->template_id);
+        $this->get('/fa/'.$page->slug)->assertOk()->assertSee('<header', false)->assertSee('<p>hello</p>', false);
     }
 
     private function bundle(string $html): string

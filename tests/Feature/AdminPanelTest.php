@@ -122,6 +122,6 @@ class AdminPanelTest extends TestCase
         $page = Page::firstOrFail();
         $this->assertSame([$leaf->id], $page->categories()->pluck('categories.id')->all());
         $this->assertEqualsCanonicalizing(['door', 'window'], $page->keywords()->pluck('word')->all());
-        $this->get("/admin/pages/{$page->id}/edit")->assertOk()->assertSee('News / Urgent')->assertDontSee('name="categories[]" value="'.$root->id.'"', false);
+        $this->get("/admin/pages/{$page->id}/edit")->assertOk()->assertSee('news / urgent')->assertDontSee('name="categories[]" value="'.$root->id.'"', false);
     }
 }
