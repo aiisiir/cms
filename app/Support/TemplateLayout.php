@@ -34,6 +34,12 @@ final class TemplateLayout
     public const STARTER_CSS = ':root{--cms-gap:1rem;--cms-soft:#f4f4f5}body{margin:0;font-family:system-ui,sans-serif;line-height:1.7}'
         .'header,footer{padding:var(--cms-gap);background:var(--cms-soft)}main{padding:var(--cms-gap);min-height:60vh}';
 
+    /** The starter as readable JSON: the value the template form starts with. */
+    public static function starterJson(): string
+    {
+        return json_encode(json_decode(self::STARTER, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
     private const ROW_KEYS = ['tag', 'attrs', 'columns'];
 
     private const COLUMN_KEYS = ['width', 'tag', 'attrs', 'part', 'modules'];

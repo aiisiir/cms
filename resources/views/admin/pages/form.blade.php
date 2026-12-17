@@ -55,7 +55,7 @@
     </label>
     <label class="adm-field">قالب
       <select name="template_id">
-        <option value="">— قالب خام (فقط محتوای صفحه) —</option>
+        <option value="">{{ $page->exists ? '— قالب خام (فقط محتوای صفحه) —' : 'قالب پیش‌فرض JSON هم‌نام صفحه (خودکار)' }}</option>
         @foreach ($templates as $template)<option value="{{ $template->id }}" @selected((int) old('template_id', $page->template_id) === $template->id)>{{ $template->title }}</option>@endforeach
       </select>
       @error('template_id')<span class="adm-error">{{ $message }}</span>@enderror

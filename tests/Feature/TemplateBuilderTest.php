@@ -116,7 +116,8 @@ class TemplateBuilderTest extends TestCase
 
         $this->assertStringContainsString('cms-row', Template::firstOrFail()->html);
         $this->assertStringNotContainsString('hand', Template::firstOrFail()->html);
-        $this->post('/admin/templates', ['title' => 'N', 'name' => 'n', 'mode' => 'json'])->assertSessionHasErrors('layout');
+        $this->post('/admin/templates', ['title' => 'N', 'name' => 'n', 'mode' => 'json'])->assertSessionHasNoErrors();
+        $this->assertStringContainsString('{PART_content}', Template::where('name', 'n')->firstOrFail()->html);
     }
 
     public function test_giving_a_page_another_json_template_asks_first(): void

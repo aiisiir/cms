@@ -43,16 +43,14 @@
         <option value="json" @selected(old('mode', $template->mode ?? 'json') === 'json')>صفحه‌ساز JSON (ردیف و ستون و ماژول‌ها را با JSON می‌نویسید؛ متن قالب خودکار ساخته می‌شود و فقط خواندنی است)</option>
         <option value="document" @selected(old('mode', $template->mode) === 'document')>قالب HTML کامل (از doctype تا &lt;/html&gt; را خودتان می‌نویسید؛ سئو، OpenGraph، CSS و JS با شما)</option>
       </select></label>
-    <label class="adm-field" data-when="json">JSON صفحه‌ساز
-      <textarea name="layout" class="adm-code" rows="10" dir="ltr" placeholder='{"rows":[{"columns":[{"width":12,"tag":"section","attrs":{"class":"hero"},"part":"hero","modules":["richtext"]}]}]}'>{{ old('layout', $template->layout ? json_encode($template->layout, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '') }}</textarea>@error('layout')<span class="adm-error">{{ $message }}</span>@enderror</label>
-    <p class="adm-hint" data-when="json">هر ردیف (rows) ستون‌هایی (columns) دارد. ردیف و ستون می‌توانند tag (فقط div، section، main، header، footer، nav، article، aside، ul، li؛ پیش‌فرض div) و attrs داشته باشند. ستون: width از ۱۲، part (نام بخش) و modules (آرایهٔ نوع ماژول‌ها). متن قالب بعد از ذخیره از روی این JSON ساخته می‌شود.</p>
+    <label class="adm-field" data-when="json"><span>JSON صفحه‌ساز <button type="button" class="adm-iconbtn" data-dialog-open="adm-help-json" aria-label="راهنمای JSON" title="راهنما"><x-admin.icon name="info" /></button></span>
+      <textarea name="layout" class="adm-code" rows="14" dir="ltr">{{ old('layout', $template->layout ? json_encode($template->layout, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : \App\Support\TemplateLayout::starterJson()) }}</textarea>@error('layout')<span class="adm-error">{{ $message }}</span>@enderror</label>
     <label class="adm-check" data-when="json"><input type="checkbox" name="layout_css" value="1" @checked(old('layout_css', $template->layout_css ?? true))> CSS ستون‌بندی خودکار اضافه شود (اگر در تنظیمات سایت هم روشن باشد)</label>
-    <label class="adm-field">متن قالب (جای ماژول‌ها: <bdi dir="ltr">[{PART_name}]</bdi>)<textarea name="html" class="adm-code" rows="14" data-readonly-when="json">{{ old('html', $template->html) }}</textarea>@error('html')<span class="adm-error">{{ $message }}</span>@enderror</label>
-    <label class="adm-check"><input type="checkbox" name="css_enabled" value="1" @checked(old('css_enabled', $template->css_enabled ?? true))> چاپ CSS قالب</label>
-    <label class="adm-field">CSS<textarea name="css" class="adm-code">{{ old('css', $template->css) }}</textarea></label>
-    <label class="adm-check"><input type="checkbox" name="js_enabled" value="1" @checked(old('js_enabled', $template->js_enabled ?? true))> چاپ JS قالب</label>
-    <label class="adm-field">JS<textarea name="js" class="adm-code">{{ old('js', $template->js) }}</textarea></label>
-    <p class="adm-hint">در «قالب HTML کامل» فقط CSS/JS نمای ماژول‌ها به سند اضافه می‌شود؛ آیتم‌های سربرگ و CSS/JS قالب استفاده نمی‌شوند.</p>
+    <label class="adm-field"><span>متن قالب <button type="button" class="adm-iconbtn" data-dialog-open="adm-help-html" aria-label="راهنمای متن قالب" title="راهنما"><x-admin.icon name="info" /></button></span><textarea name="html" class="adm-code" rows="14" data-readonly-when="json">{{ old('html', $template->html) }}</textarea>@error('html')<span class="adm-error">{{ $message }}</span>@enderror</label>
+    <label data-hide-when="document" class="adm-check"><input type="checkbox" name="css_enabled" value="1" @checked(old('css_enabled', $template->css_enabled ?? true))> چاپ CSS قالب</label>
+    <label data-hide-when="document" class="adm-field">CSS<textarea name="css" class="adm-code">{{ old('css', $template->css) }}</textarea></label>
+    <label data-hide-when="document" class="adm-check"><input type="checkbox" name="js_enabled" value="1" @checked(old('js_enabled', $template->js_enabled ?? true))> چاپ JS قالب</label>
+    <label data-hide-when="document" class="adm-field">JS<textarea name="js" class="adm-code">{{ old('js', $template->js) }}</textarea></label>
   </div>
   <div class="adm-form" data-tab="آیتم‌های سربرگ" data-tab-icon="globe">
     <p>صفحه می‌تواند آیتم هم‌هویت را override کند؛ title اولویت اول عنوان است.</p>
@@ -74,4 +72,18 @@
 </div>
 @endif
 </div>
+<dialog class="adm-dialog" id="adm-help-json" aria-label="راهنمای JSON">
+  <div class="adm-dialog-box">
+    <p>هر ردیف (<bdi dir="ltr">rows</bdi>) ستون‌هایی (<bdi dir="ltr">columns</bdi>) دارد. ردیف و ستون می‌توانند <bdi dir="ltr">tag</bdi> (فقط div، section، main، header، footer، nav، article، aside، ul، li؛ پیش‌فرض div) و <bdi dir="ltr">attrs</bdi> داشته باشند.</p>
+    <p>ستون: <bdi dir="ltr">width</bdi> از ۱ تا ۱۲، <bdi dir="ltr">part</bdi> (نام بخش) و <bdi dir="ltr">modules</bdi> (آرایهٔ نوع ماژول‌ها). همهٔ کلیدها اختیاری‌اند. اگر خالی بگذارید، چیدمان پیش‌فرض (سربرگ، محتوا، پانویس) استفاده می‌شود.</p>
+    <div class="adm-actions"><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>بستن</button></div>
+  </div>
+</dialog>
+<dialog class="adm-dialog" id="adm-help-html" aria-label="راهنمای متن قالب">
+  <div class="adm-dialog-box">
+    <p>متن قالب همان HTML صفحه است. هر جا بنویسید <bdi dir="ltr">[{PART_name}]</bdi>، ماژول‌های بخشی به نام <bdi dir="ltr">name</bdi> همان‌جا چاپ می‌شوند. <bdi dir="ltr">[{PART_content}]</bdi> محتوای خود صفحه است.</p>
+    <p>در نوع «صفحه‌ساز JSON» این متن از روی JSON ساخته می‌شود و فقط خواندنی است. در «آیتم‌های سربرگ» متن، بدنهٔ صفحه است و سیستم <bdi dir="ltr">&lt;head&gt;</bdi> را می‌سازد. در «قالب HTML کامل» از doctype تا <bdi dir="ltr">&lt;/html&gt;</bdi> با شماست و فقط CSS/JS نمای ماژول‌ها به سند اضافه می‌شود.</p>
+    <div class="adm-actions"><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>بستن</button></div>
+  </div>
+</dialog>
 @endsection

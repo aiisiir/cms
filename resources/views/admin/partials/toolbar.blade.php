@@ -17,4 +17,3 @@
   </form>
   @endisset
 </div>
-@error('delete')<p class="adm-error" role="alert">{{ $message }}</p>@enderror

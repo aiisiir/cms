@@ -70,7 +70,7 @@ class PageAdminController extends Controller
     /** All pages as [Page, depth] rows in tree order. */
     public function create(): View
     {
-        return $this->form(new Page(['language' => Site::query()->whereKey(Site::defaultId())->value('default_language')]));
+        return $this->form(new Page(['language' => Site::query()->whereKey(Site::defaultId())->value('default_language'), 'status' => 'published']));
     }
 
     public function edit(Page $page): View

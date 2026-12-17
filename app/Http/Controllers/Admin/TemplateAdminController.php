@@ -106,7 +106,7 @@ class TemplateAdminController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'mode' => ['required', Rule::in(Template::MODES)],
             'html' => ['required_unless:mode,json', 'nullable', 'string'],
-            'layout' => ['required_if:mode,json', 'nullable', 'string'],
+            'layout' => ['nullable', 'string'],
             'confirm_risky' => ['nullable', 'boolean'],
             'module_mode' => ['nullable', Rule::in(['rebuild', 'keep', 'none'])],
             'head_items' => ['nullable', 'array', 'max:60'],
@@ -122,7 +122,7 @@ class TemplateAdminController extends Controller
         $layout = null;
         if ($data['mode'] === 'json') { // page builder: the html is generated from the JSON and cannot be written by hand
             try {
-                $layout = TemplateLayout::parse($data['layout']);
+                $layout = TemplateLayout::parse(trim((string) ($data['layout'] ?? '')) ?: TemplateLayout::STARTER);
             } catch (\InvalidArgumentException $e) {
                 throw ValidationException::withMessages(['layout' => $e->getMessage()]);
             }

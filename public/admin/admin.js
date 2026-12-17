@@ -418,6 +418,7 @@ window.admToast();
 
 /* Required fields: a red star after the label text (the control carries `required`). */
 window.admRequired = (root) => root.querySelectorAll('label.adm-field').forEach((l) => {
+  l.querySelector(':scope > :is(input, select, textarea)')?.toggleAttribute('aria-invalid', !!l.querySelector(':scope > .adm-error')?.textContent.trim());
   const text = [...l.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
   if (!text || l.querySelector('.adm-req') || !l.querySelector(':scope > :is(input, select, textarea)[required]')) return;
   const wrap = document.createElement('span'); // one grid item: the text and its star stay on the same line
@@ -501,11 +502,19 @@ document.querySelectorAll('[data-page-filter]').forEach((box) => {
   q.addEventListener('input', run); st.addEventListener('change', run);
 });
 
-/* A select with [data-switch] shows the [data-when="value"] blocks of its form for the chosen value and makes [data-readonly-when="value"] fields read-only. */
+/* A select with [data-switch] shows the [data-when="value"] blocks of its form for the chosen value, hides the [data-hide-when="value"] ones and makes [data-readonly-when="value"] fields read-only. */
 document.querySelectorAll('[data-switch]').forEach((sel) => {
   const apply = () => {
     sel.form.querySelectorAll('[data-when]').forEach((el) => { el.hidden = el.dataset.when !== sel.value; });
+    sel.form.querySelectorAll('[data-hide-when]').forEach((el) => { el.hidden = el.dataset.hideWhen === sel.value; });
     sel.form.querySelectorAll('[data-readonly-when]').forEach((el) => { el.readOnly = el.dataset.readonlyWhen === sel.value; });
   };
   sel.addEventListener('change', apply); apply();
+});
+
+/* Help popups: [data-dialog-open="id"] opens that <dialog>; [data-dialog-close] inside it closes it. */
+document.addEventListener('click', (e) => {
+  const open = e.target.closest('[data-dialog-open]');
+  if (open) { e.preventDefault(); document.getElementById(open.dataset.dialogOpen)?.showModal(); }
+  else if (e.target.closest('[data-dialog-close]')) e.target.closest('dialog').close();
 });

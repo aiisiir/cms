@@ -21,9 +21,9 @@
     $kids = $byParent->get($page->id, collect());
   @endphp
   <li class="adm-ptree-item" data-title="{{ mb_strtolower($name.' '.$page->slug) }}" data-status="{{ $page->status->value }}">
-    <div class="adm-ptree-row" data-ctx="{{ json_encode($ctx, JSON_UNESCAPED_UNICODE) }}">
+    <div @class(['adm-ptree-row', 'is-active' => request()->route('page')?->id === $page->id]) data-ctx="{{ json_encode($ctx, JSON_UNESCAPED_UNICODE) }}">
       @if ($kids->isNotEmpty())<button type="button" class="adm-tree-toggle" data-tree-toggle aria-label="باز/بسته"><x-admin.icon name="chevron-down" /></button>@else<span class="adm-tree-spacer"></span>@endif
-      <a href="{{ route('admin.pages.edit', $page) }}" @class(['is-current' => request()->route('page')?->id === $page->id]) title="{{ $name }}">@if ($page->is_home)<x-admin.icon name="house" />@endif{{ $name }}@if ($page->status->value !== 'published')<small class="adm-badge adm-badge-{{ $page->status->value }}">{{ $status[$page->status->value] ?? '' }}</small>@endif</a>
+      <a href="{{ route('admin.pages.edit', $page) }}" title="{{ $name }}">@if ($page->is_home)<x-admin.icon name="house" />@endif{{ $name }}@if ($page->status->value !== 'published')<small class="adm-badge adm-badge-{{ $page->status->value }}">{{ $status[$page->status->value] ?? '' }}</small>@endif</a>
       <button type="button" class="adm-iconbtn" data-ctx-open title="اقدامات" aria-label="اقدامات"><x-admin.icon name="ellipsis" /></button>
     </div>
     @if ($kids->isNotEmpty())@include('admin.partials.page-nodes', ['pages' => $kids])@endif
