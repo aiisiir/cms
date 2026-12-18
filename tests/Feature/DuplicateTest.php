@@ -73,7 +73,7 @@ class DuplicateTest extends TestCase
         $this->assertCount(1, $images);
     }
 
-    public function test_deleting_a_view_sends_its_modules_back_to_the_default_view(): void
+    public function test_deleting_a_view_trashes_it_and_its_modules_keep_the_link(): void
     {
         $v = ModuleView::create(['title' => 'V', 'name' => 'v', 'html' => '<p>x</p>']);
         $m = $this->module('Uses', ['view_id' => $v->id]);
@@ -81,7 +81,8 @@ class DuplicateTest extends TestCase
         $this->get("/admin/views/{$v->id}/edit")->assertOk()->assertSee('Uses');
         $this->delete("/admin/views/{$v->id}")->assertRedirect('/admin/views');
 
-        $this->assertNull($m->fresh()->view_id);
+        $this->assertSame($v->id, $m->fresh()->view_id); // the link waits for a restore; a trashed view is not found, so the default view prints
         $this->assertNull(ModuleView::find($v->id));
+        $this->assertNotNull(ModuleView::onlyTrashed()->find($v->id));
     }
 }

@@ -33,7 +33,7 @@ class RecordAdminTest extends TestCase
         $this->post('/admin/records/news', $this->base(['name' => 'Story']))->assertSessionHasNoErrors();
 
         $this->assertSame(['link', 'news'], Record::orderBy('type')->pluck('type')->all());
-        $this->get('/admin/records/link')->assertOk()->assertSee('<td>Partner</td>', false)->assertDontSee('<td>Story</td>', false); // (the flash message after saving names the last record)
+        $this->get('/admin/records/link')->assertOk()->assertSee('>Partner</span>', false)->assertDontSee('>Story</span>', false); // (the flash message after saving names the last record)
         $this->get('/admin/records/nothing')->assertNotFound();
         $this->post('/admin/records/nothing', $this->base())->assertNotFound();
     }
