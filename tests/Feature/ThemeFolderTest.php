@@ -225,7 +225,7 @@ class ThemeFolderTest extends TestCase
 
     public function test_the_zip_rules_are_edited_in_the_site_settings_and_the_hard_floor_cannot_be_opened(): void
     {
-        $base = ['name' => 'Test', 'default_language' => 'fa'];
+        $base = ['name' => 'Test', 'default_language' => 'fa', 'is_active' => 1]; // an unticked box would switch the site off
 
         $this->put('/admin/settings', $base + ['theme_allowed' => 'css js php'])->assertSessionHasErrors('theme_allowed');
         $this->put('/admin/settings', $base + ['theme_allowed' => 'css, JS .png', 'theme_blocked' => 'zip', 'theme_max_zip_mb' => 5, 'theme_max_unzipped_mb' => 50, 'theme_max_files' => 100, 'theme_max_depth' => 3, 'theme_traversal' => 'skip'])->assertSessionHasNoErrors();
