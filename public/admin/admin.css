@@ -175,7 +175,6 @@
 .adm-form { display: grid; gap: var(--adm-gap); max-inline-size: 40rem; }
 .adm-check { display: flex; align-items: center; gap: var(--adm-gap-s); }
 .adm-actions { display: flex; align-items: center; gap: var(--adm-gap); }
-.adm-ok { padding: var(--adm-gap-s) var(--adm-gap); border: 1px solid var(--adm-ok); border-radius: var(--adm-radius); color: var(--adm-ok); }
 .adm-field select, .adm-field textarea { padding: var(--adm-gap-s); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); font: inherit; background: var(--adm-surface); color: inherit; }
 .adm-field input { padding: var(--adm-gap-s); border: 1px solid var(--adm-line); border-radius: var(--adm-radius); font: inherit; }
 .adm-field input:focus-visible, .adm-btn:focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
@@ -220,7 +219,6 @@
 .adm-is-disabled { border-style: dashed; }
 .adm-is-disabled .adm-slot-title { text-decoration: line-through; color: var(--adm-muted); }
 .adm-badge-hidden { color: var(--adm-warn); border-color: var(--adm-warn); }
-.adm-badge-disabled { color: var(--adm-danger); border-color: var(--adm-danger); }
 .adm-btn-danger { background: var(--adm-danger); }
 
 /* Media library */
@@ -273,7 +271,6 @@
 .adm-attach-item.is-dragging { opacity: var(--adm-drag-opacity); }
 .adm-attach-item img, .adm-attach-item .adm-tile-type { inline-size: 4rem; block-size: 4rem; object-fit: cover; border-radius: var(--adm-radius); }
 .adm-attach-name { flex: 1; min-inline-size: 6rem; overflow-wrap: anywhere; }
-.adm-attach-library { display: grid; gap: var(--adm-gap-s); padding: var(--adm-gap-s); border: 1px dashed var(--adm-line); border-radius: var(--adm-radius); }
 
 /* Small form helpers */
 .adm-fieldset-plain { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
@@ -327,12 +324,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 /* Tree columns + header row */
 .adm-tree-head { display: flex; align-items: center; gap: var(--adm-gap-s); padding: var(--adm-gap-s); margin-block-end: var(--adm-gap-s); background: var(--adm-bg); border-radius: var(--adm-radius); color: var(--adm-muted); font-weight: 700; }
 .adm-tree-head .adm-tree-title { font-weight: 700; color: var(--adm-muted); }
-.adm-tree-status { inline-size: 9rem; }
 .adm-tree-meta { inline-size: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-tree-actions { inline-size: 12rem; justify-content: flex-start; }
 @media (max-width: 56rem) {
   .adm-tree-head { display: none; }
-  .adm-tree-status, .adm-tree-meta, .adm-tree-actions { inline-size: auto; }
+  .adm-tree-meta, .adm-tree-actions { inline-size: auto; }
 }
 
 /* Aside: air under the "new" button; one look for every icon button */
