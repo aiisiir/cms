@@ -518,3 +518,39 @@ document.addEventListener('click', (e) => {
   if (open) { e.preventDefault(); document.getElementById(open.dataset.dialogOpen)?.showModal(); }
   else if (e.target.closest('[data-dialog-close]')) e.target.closest('dialog').close();
 });
+
+/* [data-copy="text"] copies the text to the clipboard and shows a check mark for a moment. */
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-copy]');
+  if (!btn) return;
+  try { await navigator.clipboard.writeText(btn.dataset.copy); } catch { return; } // needs https (or localhost); the readonly field next to it can be copied by hand
+  const was = btn.title; btn.title = 'کپی شد'; btn.classList.add('is-copied');
+  setTimeout(() => { btn.title = was; btn.classList.remove('is-copied'); }, 1500);
+});
+
+/* Folder name of a full-HTML template: checks it while typing (valid / taken by another template / folder already exists)
+   and shows the "share the folder" tick and the merge-or-replace choice only when they matter. The server repeats every check. */
+document.querySelectorAll('[data-theme-name]').forEach((input) => {
+  const form = input.form;
+  const [msg, share, mode, file] = ['[data-theme-msg]', '[data-theme-share]', '[data-theme-zipmode]', '[data-theme-zip]'].map((s) => form.querySelector(s));
+  let timer; let state = {};
+  const paint = () => { share.hidden = !state.taken_by; mode.hidden = !(state.folder && file.files.length); };
+  const check = async () => {
+    const name = input.value.trim();
+    state = {};
+    input.removeAttribute('aria-invalid');
+    if (name) {
+      try {
+        state = await (await fetch(`${input.dataset.url}?name=${encodeURIComponent(name)}&except=${input.dataset.except}`, { headers: { Accept: 'application/json' } })).json();
+      } catch { return; }
+    }
+    msg.textContent = !name ? '' : !state.valid ? 'نام نامعتبر است: فقط حروف کوچک انگلیسی، عدد، خط تیره و آندرلاین (بدون دو خط تیره پشت‌سر هم).'
+      : state.taken_by ? `این نام برای قالب «${state.taken_by}» انتخاب شده است؛ یا نام دیگری بگذارید یا تیک اشتراک را بزنید.`
+      : state.folder ? 'این نام آزاد است و پوشه‌ای با این نام از قبل در سرور هست.' : 'این نام آزاد است.';
+    name && !state.valid && input.setAttribute('aria-invalid', '');
+    paint();
+  };
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(check, 300); });
+  file.addEventListener('change', paint);
+  check();
+});

@@ -7,11 +7,27 @@ use Illuminate\Database\Eloquent\Model;
 /** A website served by this installation (one in 0.0.2). `defaultId()` resolves the active site for new content. */
 class Site extends Model
 {
-    protected $fillable = ['name', 'domain', 'default_language', 'is_active', 'builder_css'];
+    protected $fillable = ['name', 'domain', 'default_language', 'is_active', 'builder_css', 'theme_allowed', 'theme_blocked', 'theme_max_zip_mb', 'theme_max_unzipped_mb', 'theme_max_files', 'theme_max_depth', 'theme_traversal'];
 
     protected function casts(): array
     {
         return ['is_active' => 'boolean', 'builder_css' => 'boolean'];
+    }
+
+    /** The zip-extraction rules saved in the site settings, in the shape App\Services\ThemeZip takes. */
+    public function themeRules(): array
+    {
+        $bytes = fn (?int $mb) => $mb === null ? null : $mb * 1048576;
+
+        return array_filter([ // a null (a site object built in memory, columns not loaded) falls back to the ThemeZip default
+            'allowed' => $this->theme_allowed,
+            'blocked' => $this->theme_blocked,
+            'max_zip' => $bytes($this->theme_max_zip_mb),
+            'max_unzipped' => $bytes($this->theme_max_unzipped_mb),
+            'max_files' => $this->theme_max_files,
+            'max_depth' => $this->theme_max_depth,
+            'traversal' => $this->theme_traversal,
+        ], fn ($v) => $v !== null);
     }
 
     /** 0.0.2 runs a single site; multi-site later only needs to pass site_id explicitly. */

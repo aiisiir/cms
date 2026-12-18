@@ -17,7 +17,7 @@
     <tbody>
     @forelse ($group['items'] as $item)
       <tr>
-        <td>{{ $item->title ?: $item->name }}</td>
+        <td><span class="adm-clip" title="{{ $item->title ?: $item->name }}">{{ $item->title ?: $item->name }}</span></td>
         <td dir="ltr">{{ $item->deleted_at->setTimezone(config('cms.display_timezone'))->format('Y-m-d H:i') }}</td>
         <td>{{ max(0, (int) ceil($days - $item->deleted_at->diffInDays(now()))) }} روز</td>
         <td class="adm-tree-actions">

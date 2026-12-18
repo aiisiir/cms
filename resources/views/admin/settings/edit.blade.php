@@ -42,6 +42,41 @@
     <label class="adm-field">جهت<select name="new[direction]"><option value="rtl">راست‌به‌چپ</option><option value="ltr">چپ‌به‌راست</option></select></label>
     <label class="adm-field">تقویم<select name="new[calendar]"><option value="jalali">شمسی</option><option value="gregorian">میلادی</option></select></label>
   </div>
+  <div class="adm-form" data-tab="آپلود زیپ قالب" data-tab-icon="shield-check">
+    <p class="adm-hint">قوانین استخراج زیپ متعلقات «قالب HTML کامل» (تصویر، css، js، فونت، ویدیو). زیپ در پوشهٔ موقت امن بررسی می‌شود و فقط فایل‌های سالم به <bdi dir="ltr">public/theme/نام‌قالب</bdi> می‌روند. هر مورد ردشده در گزارش خطاها و تاریخچه ثبت می‌شود.</p>
+    <label class="adm-field">پسوندهای مجاز (با فاصله یا ویرگول جدا کنید)
+      <textarea name="theme_allowed" rows="3" dir="ltr" class="adm-code">{{ old('theme_allowed', $site->theme_allowed ?? \App\Services\ThemeZip::DEFAULT_ALLOWED) }}</textarea>
+      @error('theme_allowed')<span class="adm-error">{{ $message }}</span>@enderror
+      <span class="adm-hint">فقط فایل‌هایی با این پسوند استخراج می‌شوند و محتوای واقعی‌شان (نه فقط پسوند) هم بررسی می‌شود. پسوند بدون بررسی محتوای تعریف‌شده (مثلاً wav) رد می‌شود. خالی = پیش‌فرض.</span>
+    </label>
+    <label class="adm-field">فهرست سیاه (پسوندهای ممنوع)
+      <textarea name="theme_blocked" rows="4" dir="ltr" class="adm-code">{{ old('theme_blocked', $site->theme_blocked ?? \App\Services\ThemeZip::DEFAULT_BLOCKED) }}</textarea>
+      @error('theme_blocked')<span class="adm-error">{{ $message }}</span>@enderror
+      <span class="adm-hint">اگر هر بخشی از نام فایل (مثل a.php.jpg) یکی از این‌ها باشد، فایل استخراج نمی‌شود. این‌ها را هرگز نمی‌توان مجاز کرد: <bdi dir="ltr">{{ implode(' ', $themeFloor) }}</bdi></span>
+    </label>
+    <label class="adm-field">سقف حجم فایل زیپ (مگابایت، پیش از استخراج)
+      <input type="number" name="theme_max_zip_mb" min="1" max="2048" value="{{ old('theme_max_zip_mb', $site->theme_max_zip_mb) }}" dir="ltr">@error('theme_max_zip_mb')<span class="adm-error">{{ $message }}</span>@enderror
+      <span class="adm-hint">محدودیت PHP این سرور: <bdi dir="ltr">upload_max_filesize = {{ $phpLimits['upload_max_filesize'] }}</bdi> و <bdi dir="ltr">post_max_size = {{ $phpLimits['post_max_size'] }}</bdi>؛ عدد بالاتر از این‌ها اثری ندارد.</span>
+    </label>
+    <label class="adm-field">سقف حجم کل پس از استخراج (مگابایت)
+      <input type="number" name="theme_max_unzipped_mb" min="1" max="8192" value="{{ old('theme_max_unzipped_mb', $site->theme_max_unzipped_mb) }}" dir="ltr">@error('theme_max_unzipped_mb')<span class="adm-error">{{ $message }}</span>@enderror
+      <span class="adm-hint">هم اندازهٔ اعلام‌شده در زیپ و هم بایت‌هایی که واقعاً خوانده می‌شوند بررسی می‌شود (ضد zip bomb). <bdi dir="ltr">memory_limit = {{ $phpLimits['memory_limit'] }}</bdi>، <bdi dir="ltr">max_execution_time = {{ $phpLimits['max_execution_time'] }}</bdi>؛ استخراج جریانی است و حافظهٔ زیادی نمی‌گیرد.</span>
+    </label>
+    <label class="adm-field">سقف تعداد ورودی‌های زیپ
+      <input type="number" name="theme_max_files" min="1" max="20000" value="{{ old('theme_max_files', $site->theme_max_files) }}" dir="ltr">@error('theme_max_files')<span class="adm-error">{{ $message }}</span>@enderror
+    </label>
+    <label class="adm-field">سقف عمق پوشه‌های تو در تو
+      <input type="number" name="theme_max_depth" min="0" max="30" value="{{ old('theme_max_depth', $site->theme_max_depth) }}" dir="ltr">@error('theme_max_depth')<span class="adm-error">{{ $message }}</span>@enderror
+    </label>
+    <label class="adm-field">اگر مسیر <bdi dir="ltr">../</bdi> یا مسیر مطلق در زیپ بود
+      <select name="theme_traversal">
+        <option value="reject" @selected(old('theme_traversal', $site->theme_traversal) === 'reject')>کل زیپ رد شود (امن‌تر)</option>
+        <option value="skip" @selected(old('theme_traversal', $site->theme_traversal) === 'skip')>فقط همان فایل رد شود و بقیه استخراج شوند</option>
+      </select>
+      <span class="adm-hint">در هر دو حالت هیچ فایلی بیرون از پوشهٔ قالب نوشته نمی‌شود. symlink و hard link همیشه کل زیپ را رد می‌کنند.</span>
+    </label>
+    @unless ($phpLimits['zip'])<p class="adm-error" role="alert">افزونهٔ zip در PHP این سرور فعال نیست؛ آپلود زیپ کار نمی‌کند.</p>@endunless
+  </div>
   @include('admin.partials.form-foot', ['back' => route('admin.dashboard')])
 </form>
 </div>

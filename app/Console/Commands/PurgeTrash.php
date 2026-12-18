@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\{MediaAsset, Module, Page, Record};
+use App\Models\{Category, MediaAsset, Module, ModuleView, Page, Record, Template};
 use App\Support\Diag;
 use Illuminate\Console\Command;
 
@@ -24,8 +24,8 @@ class PurgeTrash extends Command
         $cutoff = now()->subDays(config('cms.trash_days'));
         $purged = 0;
 
-        // Newest-first for pages so children go before their parents.
-        foreach ([Record::class, MediaAsset::class, Module::class, Page::class] as $model) {
+        // Newest-first so children go before their parents (pages, categories); views after modules, templates after pages.
+        foreach ([Record::class, MediaAsset::class, Module::class, Page::class, Template::class, ModuleView::class, Category::class] as $model) {
             $model::onlyTrashed()->where('deleted_at', '<', $cutoff)->orderByDesc('id')->each(function ($item) use (&$purged): void {
                 try {
                     $item->forceDelete();

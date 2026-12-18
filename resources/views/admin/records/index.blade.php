@@ -15,8 +15,8 @@
   <tbody>
   @forelse ($records as $record)
     <tr>
-      <td>{{ $record->name }}</td>
-      <td>{{ $record->title }}</td>
+      <td><span class="adm-clip" title="{{ $record->name }}">{{ $record->name }}</span></td>
+      <td><span class="adm-clip" title="{{ $record->title }}">{{ $record->title }}</span></td>
       <td>{{ $record->language }}</td>
       <td dir="ltr">{{ $record->record_date_jalali }}</td>
       <td><span class="adm-badge adm-badge-{{ $record->status->value }}">{{ $status[$record->status->value] }}</span></td>

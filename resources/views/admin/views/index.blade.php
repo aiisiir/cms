@@ -15,7 +15,7 @@
   <tbody>
   @forelse ($views as $v)
     <tr>
-      <td>{{ $v->title }}@if ($v->is_preset) (آماده)@endif</td>
+      <td><span class="adm-clip" title="{{ $v->title }}">{{ $v->title }}</span>@if ($v->is_preset) (آماده)@endif</td>
       <td dir="ltr">{{ $v->name }}</td>
       <td dir="ltr">{{ $v->module_type ?? '—' }}</td>
       <td class="adm-tree-actions">@include('admin.partials.row-actions', ['edit' => route('admin.views.edit', $v), 'duplicate' => route('admin.views.duplicate', $v), 'delete' => $v->is_preset ? null : [route('admin.views.destroy', $v), 'نما حذف شود؟ ماژول‌هایی که از آن استفاده می‌کنند به نمای پیش‌فرض برمی‌گردند.']])</td>

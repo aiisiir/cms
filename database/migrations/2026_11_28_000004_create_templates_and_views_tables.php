@@ -21,6 +21,7 @@ return new class extends Migration
             $t->foreignId('site_id')->constrained()->cascadeOnDelete();
             $t->string('title');
             $t->string('name', 100);
+            $t->string('theme_name', 80)->nullable()->index()->comment('Mode document: folder under public/theme holding this template\'s images, css, js, fonts (a-z 0-9 - _). "x--orphan" = its template is in the trash. Templates may share a folder.');
             $t->string('mode', 10)->default('body')->comment('body = html is the page body and the CMS wraps it in <html>; document = html is the whole page (needs </head> and </body>); json = body markup generated from the page-builder JSON (layout), not edited by hand.');
             $t->longText('html')->comment('Body markup (mode body) or the complete document (mode document); [{PART_name}] marks where a part\'s modules render.');
             $t->json('layout')->nullable()->comment('Page-builder JSON {"rows":[{"columns":[..]}]}: when set, html is generated from it on save; see App\\Support\\TemplateLayout.');
@@ -34,6 +35,7 @@ return new class extends Migration
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
             $t->timestamps();
+            $t->softDeletes();
         });
 
         Schema::create('views', function (Blueprint $t) {
@@ -51,6 +53,7 @@ return new class extends Migration
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
             $t->timestamps();
+            $t->softDeletes()->comment('Moved to the trash at this time; purged for good after cms.trash_days. The name stays taken while it is there (unique key).');
 
             $t->unique(['site_id', 'name']);
         });

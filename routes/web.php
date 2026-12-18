@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{DashboardController, CategoryAdminController, ErrorLogController, RoleAdminController, UserAdminController, ModuleAdminController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, SettingsController, TrashController};
+use App\Http\Controllers\Admin\{DashboardController, CategoryAdminController, ErrorLogController, RoleAdminController, UserAdminController, ModuleAdminController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, SettingsController, TrashController, ThemeFolderController};
 use App\Http\Controllers\{AssetController, MediaController, PageController};
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -63,6 +63,7 @@ Route::prefix('admin')->middleware(\App\Http\Middleware\KeepEmbed::class)->name(
         Route::middleware('can:templates.manage')->prefix('templates')->whereNumber('template')->name('templates')->group(function (): void {
             Route::get('/', [TemplateAdminController::class, 'index']);
             Route::get('create', [TemplateAdminController::class, 'create'])->name('.create');
+            Route::get('theme-name', [TemplateAdminController::class, 'themeName'])->middleware('throttle:60,1')->name('.theme-name');
             Route::post('/', [TemplateAdminController::class, 'store'])->name('.store');
             Route::get('{template}/edit', [TemplateAdminController::class, 'edit'])->name('.edit');
             Route::put('{template}', [TemplateAdminController::class, 'update'])->name('.update');
@@ -71,6 +72,8 @@ Route::prefix('admin')->middleware(\App\Http\Middleware\KeepEmbed::class)->name(
             Route::get('{template}/preview', [TemplateAdminController::class, 'preview'])->name('.preview');
             Route::post('{template}/revisions/{version}/restore', [TemplateAdminController::class, 'restore'])->whereNumber('version')->name('.restore');
         });
+
+        Route::get('theme-folders', [ThemeFolderController::class, 'index'])->middleware('can:templates.manage')->name('theme-folders');
 
         Route::middleware('can:views.manage')->prefix('views')->whereNumber('view')->name('views')->group(function (): void {
             Route::get('/', [ViewAdminController::class, 'index']);

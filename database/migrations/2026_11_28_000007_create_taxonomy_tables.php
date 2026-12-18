@@ -24,6 +24,7 @@ return new class extends Migration
             $t->string('title');
             $t->string('name', 100);
             $t->timestamps();
+            $t->softDeletes()->comment('Moved to the trash at this time; purged for good after cms.trash_days. Only a category without live sub-categories or uses can be moved there.');
 
             // RESTRICT: a category with children cannot disappear under them. Same-site parents are
             // guaranteed by the application (IsTree::moveTo), not by the database.

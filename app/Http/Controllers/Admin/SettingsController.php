@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\{Locale, Site};
+use App\Services\ThemeZip;
 use Illuminate\Http\{RedirectResponse, Request};
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\{Rule, ValidationException};
 use Illuminate\View\View;
@@ -18,7 +20,12 @@ class SettingsController extends Controller
 {
     public function edit(): View
     {
-        return view('admin.settings.edit', ['site' => Site::findOrFail(Site::defaultId()), 'locales' => Locale::where('site_id', Site::defaultId())->orderBy('code')->get()]);
+        return view('admin.settings.edit', [
+            'site' => Site::findOrFail(Site::defaultId()),
+            'locales' => Locale::where('site_id', Site::defaultId())->orderBy('code')->get(),
+            'themeFloor' => ThemeZip::FLOOR,
+            'phpLimits' => ['upload_max_filesize' => ini_get('upload_max_filesize'), 'post_max_size' => ini_get('post_max_size'), 'memory_limit' => ini_get('memory_limit'), 'max_execution_time' => ini_get('max_execution_time'), 'zip' => class_exists(\ZipArchive::class)],
+        ]);
     }
 
     public function update(Request $request): RedirectResponse
@@ -30,6 +37,13 @@ class SettingsController extends Controller
             'default_language' => ['required', Rule::exists('locales', 'code')->where('site_id', $site->id)],
             'is_active' => ['nullable', 'boolean'],
             'builder_css' => ['nullable', 'boolean'],
+            'theme_allowed' => ['nullable', 'string', 'max:600'],
+            'theme_blocked' => ['nullable', 'string', 'max:800'],
+            'theme_max_zip_mb' => ['nullable', 'integer', 'min:1', 'max:2048'],
+            'theme_max_unzipped_mb' => ['nullable', 'integer', 'min:1', 'max:8192'],
+            'theme_max_files' => ['nullable', 'integer', 'min:1', 'max:20000'],
+            'theme_max_depth' => ['nullable', 'integer', 'min:0', 'max:30'],
+            'theme_traversal' => ['nullable', Rule::in(['reject', 'skip'])],
             'locales' => ['nullable', 'array'],
             'locales.*.name' => ['required', 'string', 'max:80'],
             'locales.*.direction' => ['required', Rule::in(['rtl', 'ltr'])],
@@ -41,8 +55,17 @@ class SettingsController extends Controller
             'new.calendar' => ['nullable', Rule::in(['jalali', 'gregorian'])],
         ]);
 
-        DB::transaction(function () use ($site, $data): void {
-            $site->update(['name' => $data['name'], 'domain' => $data['domain'] ?? null, 'default_language' => $data['default_language'], 'is_active' => ! empty($data['is_active']), 'builder_css' => ! empty($data['builder_css'])]);
+        $allowed = ThemeZip::list((string) ($data['theme_allowed'] ?? ''));
+        if ($open = array_values(array_intersect($allowed, ThemeZip::FLOOR))) {
+            throw ValidationException::withMessages(['theme_allowed' => 'این پسوندها هیچ‌وقت مجاز نمی‌شوند: '.implode('، ', $open).'. از فهرست مجاز بردارید.']);
+        }
+        // Only what the form sent is changed; an empty allowed list means "the defaults", an empty blocked list stays empty (the hard floor still applies).
+        $theme = array_filter(Arr::only($data, ['theme_max_zip_mb', 'theme_max_unzipped_mb', 'theme_max_files', 'theme_max_depth', 'theme_traversal']), fn ($v) => $v !== null);
+        array_key_exists('theme_allowed', $data) && $theme['theme_allowed'] = $allowed === [] ? null : implode(' ', $allowed);
+        array_key_exists('theme_blocked', $data) && $theme['theme_blocked'] = implode(' ', ThemeZip::list((string) $data['theme_blocked']));
+
+        DB::transaction(function () use ($site, $data, $theme): void {
+            $site->update(['name' => $data['name'], 'domain' => $data['domain'] ?? null, 'default_language' => $data['default_language'], 'is_active' => ! empty($data['is_active']), 'builder_css' => ! empty($data['builder_css'])] + $theme);
 
             foreach (Locale::where('site_id', $site->id)->get() as $locale) {
                 $row = $data['locales'][$locale->id] ?? null;

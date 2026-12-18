@@ -26,6 +26,13 @@ return new class extends Migration
             $t->string('default_language', 8)->comment('Locale code used when content is created without a language.');
             $t->boolean('is_active')->default(true);
             $t->boolean('builder_css')->default(true)->comment('Page-builder (json) templates get the column-grid css automatically; off = for no template.');
+            $t->string('theme_allowed', 600)->nullable()->comment('Zip of a full-HTML template: extensions that may be extracted (space separated); null = App\\Services\\ThemeZip::DEFAULT_ALLOWED.');
+            $t->string('theme_blocked', 800)->nullable()->comment('Extensions refused in any part of a file name (a.php.jpg); null = ThemeZip::DEFAULT_BLOCKED. ThemeZip::FLOOR is blocked whatever is saved here.');
+            $t->unsignedInteger('theme_max_zip_mb')->default(20)->comment('Largest zip upload, before extraction.');
+            $t->unsignedInteger('theme_max_unzipped_mb')->default(100)->comment('Largest total size after extraction (declared and really read).');
+            $t->unsignedInteger('theme_max_files')->default(500)->comment('Most entries in one zip.');
+            $t->unsignedTinyInteger('theme_max_depth')->default(6)->comment('Deepest folder nesting inside a zip.');
+            $t->string('theme_traversal', 6)->default('reject')->comment('A "../" or absolute path in a zip: reject = refuse the whole zip, skip = skip only that entry (always logged).');
             $t->timestamps();
         });
 

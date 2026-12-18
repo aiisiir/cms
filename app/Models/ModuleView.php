@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\{Audited, BelongsToSite, DuplicatesWithUniqueName, Revisable};
+use App\Models\Concerns\{Audited, BelongsToSite, DuplicatesWithUniqueName, Revisable, TrashesAtomically};
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ModuleView extends Model
 {
-    use Audited, BelongsToSite, DuplicatesWithUniqueName, Revisable;
+    use Audited, BelongsToSite, DuplicatesWithUniqueName, Revisable, TrashesAtomically;
 
     protected $table = 'views';
 

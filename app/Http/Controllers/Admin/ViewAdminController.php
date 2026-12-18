@@ -63,13 +63,11 @@ class ViewAdminController extends Controller
         if ($view->is_preset) {
             return back()->withErrors(['delete' => 'نمای آماده حذف نمی‌شود.']);
         }
-        // The confirm dialog already listed the modules using it: they go back to their type's default view.
-        DB::transaction(function () use ($view): void {
-            Module::withTrashed()->where('view_id', $view->id)->update(['view_id' => null]);
-            $view->delete();
-        });
+        // The confirm dialog already listed the modules using it. They keep pointing at it but print their type's default view while it is in
+        // the trash (a trashed view is not found), so a restore reconnects them; the purge sets their view to none (foreign key).
+        $view->delete();
 
-        return redirect()->route('admin.views')->with('status', 'نما حذف شد.');
+        return redirect()->route('admin.views')->with('status', 'نما به زباله‌دان رفت و تا '.config('cms.trash_days').' روز قابل بازگردانی است.');
     }
 
     public function restore(ModuleView $view, int $version): RedirectResponse

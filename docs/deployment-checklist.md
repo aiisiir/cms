@@ -19,8 +19,13 @@
 - [ ] بعد از seed: نماهای آماده (`preset-*`) ساخته شده‌اند.
 
 ## Trash (زباله‌دان) and scheduler
-- `CMS_TRASH_DAYS` (default 30): how long deleted pages/records/modules stay restorable.
+- `CMS_TRASH_DAYS` (default 30): how long deleted pages, records, modules, media, templates (with their theme folder), views and categories stay restorable.
 - The host must run `php artisan schedule:run` every minute (cron); it runs `cms:purge-trash` daily at 03:30 (deletes expired items with their history).
+
+## Template zips (theme folders)
+- PHP extension `zip` must be on (the settings screen warns when it is not). `public/theme/` must be writable by PHP and is **not** in git (only `public/theme/.htaccess` is): do not let a deploy delete it, and include it in backups.
+- `public/theme/.htaccess` (no script execution, no listing, nosniff, a CSP on svg) needs the same Apache overrides the root `.htaccess` already uses; verify once by opening `/theme/anything.php` (must be 403/404) after putting a harmless file there.
+- Limits are edited in the panel (site settings); PHP's `upload_max_filesize` / `post_max_size` still cap a single upload.
 
 ## PHP ini (uploads)
 - `upload_max_filesize` and `post_max_size` must be at least `CMS_MEDIA_MAX_KB` (post_max_size a bit larger); `max_file_uploads` ≥ files per drag-and-drop batch; `memory_limit` must fit the largest image (`max_pixels` × ~5 bytes) while resizing.

@@ -15,7 +15,7 @@
   <tbody>
   @foreach ($users as $u)
     <tr>
-      <td>{{ $u->name }}</td>
+      <td><span class="adm-clip" title="{{ $u->name }}">{{ $u->name }}</span></td>
       <td dir="ltr">{{ $u->email }}</td>
       <td>{{ $u->role->name }}</td>
       <td>{{ $u->is_active ? 'فعال' : 'غیرفعال' }}</td>

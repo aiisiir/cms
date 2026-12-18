@@ -2,7 +2,8 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\{Audited, BelongsToSite, DuplicatesWithUniqueName, Revisable};
+use App\Models\Concerns\{Audited, BelongsToSite, DuplicatesWithUniqueName, Revisable, TrashesAtomically};
+use App\Services\ThemeFolders;
 use App\Support\{TemplateLayout, TemplateParts};
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
@@ -19,11 +20,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Template extends Model
 {
-    use Audited, BelongsToSite, DuplicatesWithUniqueName, Revisable;
+    use Audited, BelongsToSite, DuplicatesWithUniqueName, Revisable, TrashesAtomically;
 
     public const MODES = ['body', 'document', 'json'];
 
-    protected $fillable = ['site_id', 'title', 'name', 'mode', 'html', 'layout', 'layout_css', 'head_items', 'css', 'js', 'css_enabled', 'js_enabled', 'created_by', 'updated_by'];
+    protected $fillable = ['site_id', 'title', 'name', 'theme_name', 'mode', 'html', 'layout', 'layout_css', 'head_items', 'css', 'js', 'css_enabled', 'js_enabled', 'created_by', 'updated_by'];
 
     protected function casts(): array
     {
@@ -35,6 +36,22 @@ class Template extends Model
         // No return value: a non-null one would stop the model's other saving listeners.
         static::saving(function (self $t): void {
             $t->parts = TemplateParts::extract((string) $t->html);
+        });
+        // The foreign key no longer stops a move to the trash (a soft delete is only an update), so the rule is kept here.
+        static::deleting(function (self $t): void {
+            if (Page::withTrashed()->where('template_id', $t->id)->exists()) {
+                throw new \LogicException('A template that pages still use cannot be deleted.');
+            }
+        });
+        // The theme folder (zip contents) follows the template through the trash. Closures return nothing: a value would stop the other listeners.
+        static::deleted(function (self $t): void {
+            $t->isForceDeleting() || app(ThemeFolders::class)->orphan($t);
+        });
+        static::restored(function (self $t): void {
+            app(ThemeFolders::class)->unorphan($t);
+        });
+        static::forceDeleted(function (self $t): void {
+            app(ThemeFolders::class)->purge($t);
         });
     }
 

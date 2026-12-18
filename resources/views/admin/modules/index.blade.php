@@ -16,7 +16,7 @@
   @forelse ($modules as $m)
     <tr>
       <td>{{ $m->id }}</td>
-      <td>{{ $m->title ?: '(بدون عنوان)' }}</td>
+      <td><span class="adm-clip" title="{{ $m->title }}">{{ $m->title ?: '(بدون عنوان)' }}</span></td>
       <td dir="ltr">{{ $m->type_key }}</td>
       <td>{{ $m->placements_count }}</td>
       <td>{{ $m->is_enabled ? 'بله' : 'خیر' }}</td>

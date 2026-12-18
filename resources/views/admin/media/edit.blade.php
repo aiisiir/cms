@@ -43,8 +43,10 @@
 </form>
 <div data-tab="پیش‌نمایش و مشخصات" data-tab-icon="image">
   @if ($asset->kind === 'image')<img src="{{ $asset->controllerUrl() }}?w=600" alt="{{ $asset->alt }}" class="adm-preview">@endif
+  <label class="adm-field">لینک فایل (برای استفاده در قالب و متن)
+    <span class="adm-copy"><input value="{{ $asset->url() }}" readonly dir="ltr" onfocus="this.select()"><button type="button" class="adm-btn-ghost" data-copy="{{ $asset->url() }}"><x-admin.icon name="link" />کپی لینک</button></span>
+  </label>
   <dl class="adm-facts" dir="ltr">
-    <dt>url</dt><dd>{{ $asset->url() }}</dd>
     <dt>type / mime / format</dt><dd>{{ $asset->kind }} / {{ $asset->mime }} / {{ $asset->format() }}</dd>
     <dt>size</dt><dd>{{ number_format($asset->size) }} bytes</dd>
     @if ($asset->width)<dt>dimension</dt><dd>{{ $asset->width }} x {{ $asset->height }}</dd>@endif

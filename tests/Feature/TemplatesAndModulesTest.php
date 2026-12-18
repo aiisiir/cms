@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\{Module, ModulePlacement, ModuleView, Template};
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use Tests\Concerns\MakesSite;
@@ -47,7 +46,7 @@ class TemplatesAndModulesTest extends TestCase
         $t = $this->template();
         $this->page('home', ['template_id' => $t->id]);
 
-        $this->expectException(QueryException::class);
+        $this->expectException(\LogicException::class); // a template is moved to the trash (soft delete), so the model refuses; the foreign key still guards the purge
         $t->delete();
     }
 

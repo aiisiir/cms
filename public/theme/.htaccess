@@ -1,0 +1,36 @@
+# Files of full-HTML templates (extracted from their zips). Nothing in here may ever run or change how the server behaves;
+# the zip extraction already refuses these names, this is the second wall in case one gets in by hand (FTP).
+Options -ExecCGI -Indexes -MultiViews
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+RemoveHandler .php .phtml .pht .phps .phar .cgi .pl .py .shtml
+RemoveType .php .phtml .phar
+
+# Any dot-part of the name counts: a.php.jpg is refused too.
+<FilesMatch "(?i)\.(php[0-9]?|phtml|pht|phps|phar|inc|cgi|pl|py|shtml?|htaccess|htpasswd)(\.|$)">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    # An svg opened on its own page cannot run script (inside <img> it never could).
+    <FilesMatch "(?i)\.svg$">
+        Header set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"
+    </FilesMatch>
+</IfModule>
+
+# Template css/js are not versioned by the CMS: a day, so a re-uploaded zip shows within a day even if ?v= was forgotten.
+<IfModule mod_expires.c>
+    ExpiresByType text/css "access plus 1 day"
+    ExpiresByType application/javascript "access plus 1 day"
+    ExpiresByType text/javascript "access plus 1 day"
+</IfModule>

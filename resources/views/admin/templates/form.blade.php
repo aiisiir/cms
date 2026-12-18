@@ -17,8 +17,16 @@
   'delete' => $template->exists ? [route('admin.templates.destroy', $template), 'قالب حذف شود؟ اگر صفحه‌ای از آن استفاده کند حذف نمی‌شود.'] : null,
 ])
 <div class="adm-card" data-tabs>
-<form method="post" id="template-form" action="{{ $template->exists ? route('admin.templates.update', $template) : route('admin.templates.store') }}" class="adm-form adm-form-wide">
+<form method="post" id="template-form" action="{{ $template->exists ? route('admin.templates.update', $template) : route('admin.templates.store') }}" class="adm-form adm-form-wide" enctype="multipart/form-data">
   @csrf @if ($template->exists) @method('PUT') @endif
+  @if (session('theme_report'))
+  @php($report = session('theme_report'))
+  <div class="adm-ask" role="status">
+    <p><strong>زیپ استخراج شد:</strong> {{ $report['files'] }} فایل ({{ number_format($report['bytes'] / 1024) }} کیلوبایت) در <bdi dir="ltr">theme/{{ $report['folder'] }}</bdi>.@if ($report['skipped']) {{ count($report['skipped']) }} مورد استخراج نشد:@endif</p>
+    @if ($report['skipped'])<ul dir="ltr">@foreach (array_slice($report['skipped'], 0, 50) as $s)<li>{{ $s['path'] }} — {{ $s['reason'] }}</li>@endforeach</ul>@endif
+    @foreach ($report['warnings'] as $w)<p><strong>هشدار امنیتی:</strong> {{ $w }}</p>@endforeach
+  </div>
+  @endif
   @if (session('layout_ask'))
   @php($ask = session('layout_ask'))
   <div class="adm-alert" role="alert">
@@ -43,6 +51,23 @@
         <option value="json" @selected(old('mode', $template->mode ?? 'json') === 'json')>صفحه‌ساز JSON (ردیف و ستون و ماژول‌ها را با JSON می‌نویسید؛ متن قالب خودکار ساخته می‌شود و فقط خواندنی است)</option>
         <option value="document" @selected(old('mode', $template->mode) === 'document')>قالب HTML کامل (از doctype تا &lt;/html&gt; را خودتان می‌نویسید؛ سئو، OpenGraph، CSS و JS با شما)</option>
       </select></label>
+    <div class="adm-form" data-when="document">
+      <label class="adm-field"><span>نام پوشهٔ متعلقات (اجباری) <button type="button" class="adm-iconbtn" data-dialog-open="adm-help-theme" aria-label="راهنمای متعلقات قالب" title="راهنما"><x-admin.icon name="info" /></button></span>
+        <input name="theme_name" value="{{ old('theme_name', $template->theme_name) }}" maxlength="{{ \App\Services\ThemeFolders::MAX_NAME }}" dir="ltr" autocomplete="off" spellcheck="false" data-theme-name data-url="{{ route('admin.templates.theme-name') }}" data-except="{{ $template->id }}">
+        <span class="adm-hint" data-theme-msg role="status"></span>
+        @error('theme_name')<span class="adm-error">{{ $message }}</span>@enderror</label>
+      <label class="adm-check" data-theme-share hidden><input type="checkbox" name="share_theme" value="1" @checked(old('share_theme'))> اشتراک: این نام برای قالب دیگری انتخاب شده؛ این قالب هم به همان پوشه (و همان فایل‌ها) اشاره کند</label>
+      <label class="adm-field">زیپ متعلقات (اختیاری؛ تصویر، css، js، فونت، ویدیو)
+        <input type="file" name="theme_zip" accept=".zip,application/zip" data-theme-zip>
+        <span class="adm-hint">فایل‌ها باید مستقیم در ریشهٔ زیپ باشند (نه داخل یک پوشهٔ اضافه). در HTML با آدرس <bdi dir="ltr">/theme/{{ $template->theme_name ?: 'نام' }}/…</bdi> صدایشان کنید.@if (! $themeLimits['zip']) <strong>افزونهٔ zip روی این سرور فعال نیست.</strong>@endif</span>
+        @error('theme_zip')<span class="adm-error">{{ $message }}</span>@enderror</label>
+      <fieldset class="adm-field" data-theme-zipmode hidden>
+        <legend>پوشه از قبل فایل دارد؛ با زیپ جدید چه شود؟</legend>
+        <label class="adm-check"><input type="radio" name="zip_mode" value="merge" @checked(old('zip_mode') === 'merge')> ادغام: فایل‌های هم‌نام بازنویسی شوند و بقیهٔ فایل‌های قبلی بمانند</label>
+        <label class="adm-check"><input type="radio" name="zip_mode" value="replace" @checked(old('zip_mode') === 'replace')> جایگزینی: همهٔ فایل‌های قبلی حذف شوند و فقط زیپ جدید بماند</label>
+        @error('zip_mode')<span class="adm-error">{{ $message }}</span>@enderror
+      </fieldset>
+    </div>
     <label class="adm-field" data-when="json"><span>JSON صفحه‌ساز <button type="button" class="adm-iconbtn" data-dialog-open="adm-help-json" aria-label="راهنمای JSON" title="راهنما"><x-admin.icon name="info" /></button></span>
       <textarea name="layout" class="adm-code" rows="14" dir="ltr">{{ old('layout', $template->layout ? json_encode($template->layout, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : \App\Support\TemplateLayout::starterJson()) }}</textarea>@error('layout')<span class="adm-error">{{ $message }}</span>@enderror</label>
     <label class="adm-check" data-when="json"><input type="checkbox" name="layout_css" value="1" @checked(old('layout_css', $template->layout_css ?? true))> CSS ستون‌بندی خودکار اضافه شود (اگر در تنظیمات سایت هم روشن باشد)</label>
@@ -83,6 +108,17 @@
   <div class="adm-dialog-box">
     <p>متن قالب همان HTML صفحه است. هر جا بنویسید <bdi dir="ltr">[{PART_name}]</bdi>، ماژول‌های بخشی به نام <bdi dir="ltr">name</bdi> همان‌جا چاپ می‌شوند. <bdi dir="ltr">[{PART_content}]</bdi> محتوای خود صفحه است.</p>
     <p>در نوع «صفحه‌ساز JSON» این متن از روی JSON ساخته می‌شود و فقط خواندنی است. در «آیتم‌های سربرگ» متن، بدنهٔ صفحه است و سیستم <bdi dir="ltr">&lt;head&gt;</bdi> را می‌سازد. در «قالب HTML کامل» از doctype تا <bdi dir="ltr">&lt;/html&gt;</bdi> با شماست و فقط CSS/JS نمای ماژول‌ها به سند اضافه می‌شود.</p>
+    <div class="adm-actions"><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>بستن</button></div>
+  </div>
+</dialog>
+<dialog class="adm-dialog" id="adm-help-theme" aria-label="راهنمای متعلقات قالب">
+  <div class="adm-dialog-box">
+    <p><strong>نام پوشه:</strong> فقط حروف کوچک انگلیسی، عدد، خط تیره و آندرلاین؛ دو خط تیره پشت‌سر هم ممنوع است (برای علامت زباله‌دان کنار گذاشته شده). مثال: <bdi dir="ltr">expo-2026</bdi>. تکراری‌نبودن همین‌جا هنگام تایپ بررسی می‌شود و هنگام ذخیره دوباره.</p>
+    <p><strong>آدرس‌ها:</strong> فایل‌ها در <bdi dir="ltr">theme/نام</bdi> قرار می‌گیرند. در HTML حتماً با اسلش اول بنویسید: <bdi dir="ltr">&lt;link rel="stylesheet" href="/theme/expo-2026/css/app.css?v=2"&gt;</bdi> (بدون اسلش، در صفحه‌های زیرمسیر خراب می‌شود). برای دیدن فایل جدید به‌جای کش قدیمی، شماره <bdi dir="ltr">?v=</bdi> را عوض کنید. کدهای قالب شما را سیستم تغییر نمی‌دهد.</p>
+    <p><strong>زیپ:</strong> فقط پسوندهای مجاز استخراج می‌شوند و محتوای واقعی فایل بررسی می‌شود؛ مورد رد‌شده با دلیلش نشان داده و ثبت می‌شود. فهرست مجاز و سیاه و سقف‌ها در «تنظیمات سایت ← آپلود زیپ قالب» است. اسکریپت از CDN خارجی و iframe بیرونی با سیاست امنیتی سایت بسته است؛ فایل را در زیپ بگذارید.</p>
+    <p><strong>اشتراک:</strong> چند قالب می‌توانند به یک پوشه اشاره کنند. تا وقتی قالب دیگری (یا آدرس <bdi dir="ltr">theme/نام/</bdi> در قالب، نما یا صفحه‌ای) از پوشه استفاده کند، پاک نمی‌شود.</p>
+    <p><strong>حذف:</strong> با حذف قالب، اگر کس دیگری از پوشه استفاده نکند، نام پوشه و قالب به <bdi dir="ltr">نام--orphan</bdi> تغییر می‌کند و هر دو {{ config('cms.trash_days') }} روز در زباله‌دان می‌مانند، بعد پاک می‌شوند. با بازگردانی، اگر نام قبلی آزاد باشد خودکار برمی‌گردد وگرنه با همان نام orphan می‌ماند و خودتان اصلاحش می‌کنید.</p>
+    <p><strong>تغییر نام:</strong> اگر نام را عوض کنید و قالب دیگری از پوشهٔ قبلی استفاده نکند، فقط نام پوشه عوض می‌شود؛ آدرس‌های داخل کدتان را خودتان اصلاح کنید.</p>
     <div class="adm-actions"><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>بستن</button></div>
   </div>
 </dialog>

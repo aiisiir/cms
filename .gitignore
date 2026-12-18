@@ -20,3 +20,6 @@
 Thumbs.db
 !.env.production.example
 release.zip
+# Extracted template zips (one folder per template); only the guard file is versioned.
+/public/theme/*
+!/public/theme/.htaccess

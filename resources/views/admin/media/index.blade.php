@@ -34,8 +34,9 @@
         @else
           <span class="adm-tile-type" dir="ltr">.{{ $asset->format() }}</span>
         @endif
-        <span class="adm-tile-name">{{ $asset->title ?: $asset->name }}</span>
+        <span class="adm-tile-name" title="{{ $asset->title ?: $asset->name }}">{{ $asset->title ?: $asset->name }}</span>
       </a>
+      <button type="button" class="adm-iconbtn" data-copy="{{ $asset->url() }}" title="کپی لینک" aria-label="کپی لینک"><x-admin.icon name="link" /></button>
       <form method="post" action="{{ route('admin.media.destroy', $asset) }}" class="adm-inline">@csrf @method('DELETE')<button type="submit" class="adm-iconbtn is-danger" data-confirm="فایل به زباله‌دان برود؟ اگر جایی استفاده شود حذف نمی‌شود." title="حذف" aria-label="حذف"><x-admin.icon name="trash-2" /></button></form>
     </li>
   @empty

@@ -15,7 +15,7 @@
   <tbody>
   @forelse ($templates as $t)
     <tr>
-      <td>{{ $t->title }}</td>
+      <td><span class="adm-clip" title="{{ $t->title }}">{{ $t->title }}</span></td>
       <td dir="ltr">{{ $t->name }}</td>
       <td dir="ltr">{{ implode(', ', $t->parts) }}</td>
       <td>{{ $t->pages_count }}</td>

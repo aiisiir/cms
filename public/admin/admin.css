@@ -497,7 +497,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 .adm-ptree-item.is-closed > .adm-ptree-row .adm-tree-toggle .adm-ico { transform: rotate(90deg); }
 .adm-ptree-row { display: flex; align-items: center; gap: 0; border-radius: var(--adm-radius); }
 .adm-ptree-row:hover { background: var(--adm-side-hover); }
-.adm-side .adm-ptree-row > a { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.2rem var(--adm-gap-s); }
+.adm-side .adm-ptree-row > a { flex: 1; inline-size: auto; min-inline-size: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: thin; padding: 0.2rem var(--adm-gap-s); }
 .adm-ptree-row.is-active { background: var(--adm-accent-soft); font-weight: 700; }
 .adm-ptree-row .adm-iconbtn { opacity: 0; padding: 0.15rem; }
 .adm-ptree-row:hover .adm-iconbtn, .adm-ptree-row .adm-iconbtn:focus-visible { opacity: 1; }
@@ -505,6 +505,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 .adm-ptree-row small { margin-inline-start: var(--adm-gap-s); }
 .is-slim .adm-ptree-box { display: none; }
 .adm-embed-dialog { inline-size: min(64rem, calc(100vw - 1rem)); }
-[data-when][hidden] { display: none; }
+[data-when][hidden], [data-hide-when][hidden] { display: none; }
 .adm-ask { padding: var(--adm-gap); border-radius: var(--adm-radius); background: var(--adm-danger-soft); }
 .adm-ptree-row > a:hover { background: transparent; }
+/* A long name scrolls inside its own cell; the action buttons stay in view. */
+.adm-clip { display: block; max-inline-size: var(--adm-clip-w); overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
+:root { --adm-clip-w: 18rem; }
+.adm-copy { display: flex; gap: var(--adm-gap-s); align-items: center; }
+.adm-copy input { flex: 1; min-inline-size: 0; }
+[data-copy].is-copied { color: var(--adm-ok); }
+.adm-field[hidden], .adm-check[hidden], fieldset[hidden] { display: none; }
+[data-theme-msg]:empty { display: none; }

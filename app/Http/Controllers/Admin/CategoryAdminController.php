@@ -75,7 +75,7 @@ class CategoryAdminController extends Controller
         }
         $category->delete();
 
-        return redirect()->route('admin.categories')->with('status', 'دسته حذف شد.');
+        return redirect()->route('admin.categories')->with('status', 'دسته به زباله‌دان رفت و تا '.config('cms.trash_days').' روز قابل بازگردانی است.');
     }
 
     private function form(Category $category): View

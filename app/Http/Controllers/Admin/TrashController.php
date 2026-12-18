@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Auth\Permission;
 use App\Http\Controllers\Controller;
-use App\Models\{MediaAsset, Module, Page, Record};
+use App\Models\{Category, MediaAsset, Module, ModuleView, Page, Record, Template};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -22,6 +22,9 @@ class TrashController extends Controller
         'record' => [Record::class, Permission::Records, 'رکوردها'],
         'media' => [MediaAsset::class, Permission::Media, 'رسانه‌ها'],
         'module' => [Module::class, Permission::Modules, 'ماژول‌ها'],
+        'template' => [Template::class, Permission::Templates, 'قالب‌ها'],
+        'view' => [ModuleView::class, Permission::Views, 'نماها'],
+        'category' => [Category::class, Permission::Categories, 'دسته‌بندی‌ها'],
     ];
 
     public function index(): View
@@ -41,8 +44,8 @@ class TrashController extends Controller
     {
         $item = $this->find($type, $id);
         $item->restore();
-        // A page whose parent is still in the trash comes back at the top level (it would be invisible otherwise).
-        if ($item instanceof Page && $item->parent_id !== null && Page::withTrashed()->whereKey($item->parent_id)->whereNotNull('deleted_at')->exists()) {
+        // A page or category whose parent is still in the trash comes back at the top level (it would be invisible otherwise).
+        if (($item instanceof Page || $item instanceof Category) && $item->parent_id !== null && $item::withTrashed()->whereKey($item->parent_id)->whereNotNull('deleted_at')->exists()) {
             $item->moveTo(null, 'inside');
         }
 
