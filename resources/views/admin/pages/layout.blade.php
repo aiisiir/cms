@@ -28,6 +28,7 @@
   <a class="adm-btn-ghost" href="{{ route('admin.pages.edit', $page) }}"><x-admin.icon name="pencil" />ویرایش صفحه</a>
   <span class="adm-toolbar-end adm-hint">قالب: <strong>{{ $page->template?->title ?? 'بدون قالب' }}</strong></span>
   <button type="button" class="adm-btn-ghost" data-dialog-open="adm-templates"><x-admin.icon name="layout-template" />تغییر قالب</button>
+  @if ($page->template)@can('templates.manage')<a class="adm-btn-ghost" href="{{ route('admin.templates.edit', $page->template) }}"><x-admin.icon name="pencil" />ویرایش قالب</a>@endcan @endif
 </div>
 
 @if ($layout['partKeys'] === [])
@@ -41,7 +42,7 @@
         <h2 class="adm-part-title" dir="ltr">{{ $key }}</h2>
         <span class="adm-part-add">
           @can('modules.manage')<button type="button" class="adm-btn-ghost" data-add-part="{{ $key }}" data-add-mode="new"><x-admin.icon name="plus" />ماژول جدید</button>@endcan
-          <button type="button" class="adm-btn-ghost" data-add-part="{{ $key }}" data-add-mode="existing"><x-admin.icon name="import" />درون‌گذاری ماژول</button>
+          <button type="button" class="adm-btn-ghost" data-add-part="{{ $key }}" data-add-mode="existing"><x-admin.icon name="import" />افزودن ماژول موجود</button>
         </span>
       </div>
       <ul class="adm-slots" data-sortable data-part="{{ $key }}">
@@ -98,7 +99,7 @@
       <label class="adm-field">ماژول موجود (همان ماژول، نه نسخهٔ جدید؛ تغییرش در همهٔ صفحه‌های دارای آن دیده می‌شود)
         <select name="module_id" required>@foreach ($modules as $module)<option value="{{ $module->id }}">{{ $module->title }} · {{ $module->type_key }} · #{{ $module->id }}</option>@endforeach</select>
       </label>
-      <div class="adm-actions"><button type="submit" class="adm-btn">درون‌گذاری</button></div>
+      <div class="adm-actions"><button type="submit" class="adm-btn">افزودن</button></div>
     </form>
     <div class="adm-actions"><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>بستن</button></div>
   </div>

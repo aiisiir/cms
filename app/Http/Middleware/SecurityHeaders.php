@@ -28,6 +28,7 @@ class SecurityHeaders
             "default-src 'self'",
             "script-src 'self' 'nonce-{$n}'",
             "style-src 'self' 'nonce-{$n}' https:",
+            ...($nonce->styleAttributes ? ["style-src-attr 'unsafe-inline'"] : []),
             "img-src 'self' data: https:",
             "media-src 'self'",
             "font-src 'self' data: https:",

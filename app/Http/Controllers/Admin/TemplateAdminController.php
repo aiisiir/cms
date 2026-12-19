@@ -38,11 +38,11 @@ class TemplateAdminController extends Controller
         return $this->form(new Template);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $t = $this->save($request, new Template);
 
-        return redirect()->route('admin.templates.edit', $t)->with('status', 'قالب ساخته شد.');
+        return $this->finish(redirect()->route('admin.templates.edit', $t)->with('status', 'قالب ساخته شد.'));
     }
 
     public function edit(Template $template): View
@@ -50,11 +50,11 @@ class TemplateAdminController extends Controller
         return $this->form($template);
     }
 
-    public function update(Request $request, Template $template): RedirectResponse
+    public function update(Request $request, Template $template): RedirectResponse|JsonResponse
     {
         $this->save($request, $template);
 
-        return back()->with('status', 'ذخیره شد.');
+        return $this->finish(back()->with('status', 'ذخیره شد.'));
     }
 
     public function duplicate(Template $template): RedirectResponse
@@ -132,7 +132,7 @@ class TemplateAdminController extends Controller
             'js' => ['nullable', 'string'],
             'theme_name' => ['required_if:mode,document', 'nullable', 'string', 'max:'.ThemeFolders::MAX_NAME, 'regex:'.ThemeFolders::NAME_RULE],
             'share_theme' => ['nullable', 'boolean'],
-            'zip_mode' => ['nullable', Rule::in(['merge', 'replace'])],
+            'zip_mode' => ['nullable', Rule::in(['merge', 'replace', 'add'])],
         ], [
             'theme_name.required_if' => 'برای قالب HTML کامل، نام پوشهٔ متعلقات را وارد کنید.',
             'theme_name.regex' => 'نام پوشه فقط حروف کوچک انگلیسی، عدد، خط تیره و آندرلاین می‌تواند باشد (دو خط تیره پشت‌سر هم ممنوع است).',
@@ -200,7 +200,7 @@ class TemplateAdminController extends Controller
             ! $upload->isValid() => $this->uploadError($upload),
             strtolower($upload->getClientOriginalExtension()) !== 'zip' => 'فایل باید پسوند zip داشته باشد.',
             ! $name => 'برای آپلود زیپ، نام پوشه لازم است.',
-            ThemeFolders::exists($name) && ! $request->filled('zip_mode') => 'پوشه از قبل فایل دارد؛ انتخاب کنید ادغام شود یا قبلی حذف و جایگزین شود.',
+            ThemeFolders::exists($name) && ! $request->filled('zip_mode') => 'پوشه از قبل فایل دارد؛ انتخاب کنید ادغام شود، قبلی حذف و جایگزین شود، یا فقط فایل‌های جدید اضافه شوند.',
             default => null,
         };
         if ($error) {
@@ -208,6 +208,12 @@ class TemplateAdminController extends Controller
         }
 
         return [$name, $upload];
+    }
+
+    /** The zip form uploads with fetch to show progress: it gets the address to go to (the flash messages wait in the session for that next page). */
+    private function finish(RedirectResponse $redirect): RedirectResponse|JsonResponse
+    {
+        return request()->wantsJson() ? response()->json(['redirect' => $redirect->getTargetUrl()]) : $redirect;
     }
 
     private function uploadError(UploadedFile $file): string
@@ -229,7 +235,7 @@ class TemplateAdminController extends Controller
         } catch (ThemeZipException $e) {
             Audit::log('template.theme_zip_refused', $template, $meta + ['reason' => $e->getMessage()]);
 
-            throw new HttpResponseException(redirect()->route('admin.templates.edit', $template)->withErrors(['theme_zip' => 'زیپ رد شد و چیزی استخراج نشد: '.$e->getMessage()])->with('status', 'قالب ذخیره شد، اما زیپ استخراج نشد.'));
+            throw new HttpResponseException($this->finish(redirect()->route('admin.templates.edit', $template)->withErrors(['theme_zip' => 'زیپ رد شد و چیزی استخراج نشد: '.$e->getMessage()])->with('status', 'قالب ذخیره شد، اما زیپ استخراج نشد.')));
         }
         Audit::log('template.theme_zip', $template, $meta + ['files' => $result['files'], 'bytes' => $result['bytes'], 'skipped' => array_slice($result['skipped'], 0, 100), 'skipped_count' => count($result['skipped']), 'warnings' => $result['warnings']]);
         session()->flash('theme_report', ['folder' => $name] + $result);

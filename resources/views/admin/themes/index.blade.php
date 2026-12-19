@@ -9,7 +9,14 @@
 @section('title', 'متعلقات قالب‌ها')
 @section('content')
 @php($labels = ['used' => 'در حال استفاده', 'unused' => 'بدون قالب', 'orphan' => 'قالبش در زباله‌دان است', 'missing' => 'پوشه هنوز ساخته نشده'])
-<p>پوشه‌های <bdi dir="ltr">public/theme</bdi>؛ هر قالب HTML کامل یک پوشه دارد و چند قالب می‌توانند یک پوشه را شریک باشند. پوشهٔ «بدون قالب» معمولاً از آپلود دستی (FTP) مانده است. پوشهٔ <bdi dir="ltr">--orphan</bdi> با قالبش {{ $days }} روز در زباله‌دان می‌ماند و بعد پاک می‌شود.</p>
+<p class="adm-hint"><button type="button" class="adm-iconbtn" data-dialog-open="adm-help-folders" aria-label="راهنمای پوشه‌ها" title="راهنما"><x-admin.icon name="info" /></button> راهنمای این صفحه</p>
+<dialog class="adm-dialog" id="adm-help-folders" aria-labelledby="adm-help-folders-title">
+  <div class="adm-dialog-box">
+    <h2 class="adm-part-title" id="adm-help-folders-title">پوشه‌های متعلقات قالب</h2>
+    <p>پوشه‌های <bdi dir="ltr">public/theme</bdi>؛ هر قالب HTML کامل یک پوشه دارد و چند قالب می‌توانند یک پوشه را شریک باشند. پوشهٔ «بدون قالب» معمولاً از آپلود دستی (FTP) مانده است. پوشهٔ <bdi dir="ltr">--orphan</bdi> با قالبش {{ $days }} روز در زباله‌دان می‌ماند و بعد پاک می‌شود.</p>
+    <div class="adm-actions"><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>بستن</button></div>
+  </div>
+</dialog>
 <table class="adm-table">
   <thead><tr><th>پوشه</th><th>وضعیت</th><th>فایل‌ها</th><th>حجم</th><th>قالب‌ها</th><th>صفحه‌ها</th></tr></thead>
   <tbody>

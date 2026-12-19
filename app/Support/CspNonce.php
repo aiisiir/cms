@@ -12,6 +12,9 @@ final class CspNonce
 {
     public readonly string $value;
 
+    /** Set by the page renderer for a full-HTML (document) template: its author owns the page, so style="" attributes may be used (scripts still need the nonce). */
+    public bool $styleAttributes = false;
+
     public function __construct()
     {
         $this->value = base64_encode(random_bytes(16));

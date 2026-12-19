@@ -65,8 +65,10 @@
         <legend>پوشه از قبل فایل دارد؛ با زیپ جدید چه شود؟</legend>
         <label class="adm-check"><input type="radio" name="zip_mode" value="merge" @checked(old('zip_mode') === 'merge')> ادغام: فایل‌های هم‌نام بازنویسی شوند و بقیهٔ فایل‌های قبلی بمانند</label>
         <label class="adm-check"><input type="radio" name="zip_mode" value="replace" @checked(old('zip_mode') === 'replace')> جایگزینی: همهٔ فایل‌های قبلی حذف شوند و فقط زیپ جدید بماند</label>
+        <label class="adm-check"><input type="radio" name="zip_mode" value="add" @checked(old('zip_mode') === 'add')> فقط افزودن: فایل‌های موجود دست نخورند و فقط فایل‌های تازهٔ زیپ اضافه شوند</label>
         @error('zip_mode')<span class="adm-error">{{ $message }}</span>@enderror
       </fieldset>
+      <div class="adm-upload" data-upload hidden role="status"><progress max="100" value="0"></progress><span data-upload-text></span><button type="button" class="adm-btn adm-btn-quiet" data-upload-cancel>لغو بارگذاری</button></div>
     </div>
     <label class="adm-field" data-when="json"><span>JSON صفحه‌ساز <button type="button" class="adm-iconbtn" data-dialog-open="adm-help-json" aria-label="راهنمای JSON" title="راهنما"><x-admin.icon name="info" /></button></span>
       <textarea name="layout" class="adm-code" rows="14" dir="ltr">{{ old('layout', $template->layout ? json_encode($template->layout, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : \App\Support\TemplateLayout::starterJson()) }}</textarea>@error('layout')<span class="adm-error">{{ $message }}</span>@enderror</label>

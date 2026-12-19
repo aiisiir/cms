@@ -275,4 +275,17 @@ class ThemeFolderTest extends TestCase
         $this->post("/admin/trash/category/{$leaf->id}/restore"); // its parent is still in the trash: it returns at the top
         $this->assertNull(Category::find($leaf->id)->parent_id);
     }
+
+    public function test_only_full_html_pages_may_use_style_attributes_and_scripts_still_need_the_nonce(): void
+    {
+        $doc = $this->template('<!doctype html><html><body><p style="color:red">[{PART_a}]</p></body></html>', 'doc');
+        $doc->update(['mode' => 'document', 'theme_name' => 'doc']);
+        $this->page('full', ['status' => 'published', 'template_id' => $doc->id]);
+        $this->page('plain', ['status' => 'published', 'template_id' => $this->template('<main>[{PART_a}]</main>', 'plain')->id]);
+
+        $csp = $this->get('/fa/full')->assertOk()->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("style-src-attr 'unsafe-inline'", $csp);
+        $this->assertMatchesRegularExpression("~script-src 'self' 'nonce-[^']+'(;|$)~", $csp);
+        $this->assertStringNotContainsString('style-src-attr', $this->get('/fa/plain')->assertOk()->headers->get('Content-Security-Policy'));
+    }
 }

@@ -70,7 +70,7 @@ final class ThemeZip
     }
 
     /**
-     * @param  string  $mode  'replace' (the old folder is removed) or 'merge' (same-named files are overwritten, the rest stays)
+     * @param  string  $mode  'replace' (the old folder is removed), 'merge' (same-named files are overwritten, the rest stays) or 'add' (existing files are never touched, only new ones are added)
      * @return array{files: int, bytes: int, skipped: list<array{path: string, reason: string}>, warnings: list<string>}
      *
      * @throws ThemeZipException the archive is refused as a whole; nothing was changed in $target
@@ -96,9 +96,13 @@ final class ThemeZip
                 throw new ThemeZipException('هیچ فایل مجازی در زیپ نبود؛ چیزی استخراج نشد.');
             }
             $this->modes($work);
-            $this->place($work, $target, $mode);
+            $kept = $this->place($work, $target, $mode);
+            foreach ($kept as $rel) {
+                $skipped[] = ['path' => $rel, 'reason' => 'از قبل در پوشه بود و دست نخورد'];
+            }
+            $placed = array_filter($written, fn ($w) => ! in_array($w['rel'], $kept, true));
 
-            return ['files' => count($written), 'bytes' => array_sum(array_column($written, 'size')), 'skipped' => $skipped, 'warnings' => $warnings];
+            return ['files' => count($placed), 'bytes' => array_sum(array_column($placed, 'size')), 'skipped' => $skipped, 'warnings' => $warnings];
         } catch (ThemeZipException $e) {
             $this->note('warning', 'theme zip refused: '.$e->getMessage(), ['target' => $target]);
             throw $e;
@@ -434,17 +438,16 @@ final class ThemeZip
         }
     }
 
-    private function place(string $work, string $target, string $mode): void
+    /** @return list<string> files of the zip that were not written because 'add' mode found them already there */
+    private function place(string $work, string $target, string $mode): array
     {
         $parent = dirname($target);
         is_dir($parent) || mkdir($parent, 0755, true);
         if (is_link($target) || is_link($parent)) {
             throw new ThemeZipException('پوشهٔ مقصد لینک است؛ ذخیره نشد.');
         }
-        if ($mode === 'merge' && is_dir($target)) {
-            $this->copyTree($work, $target);
-
-            return;
+        if ($mode !== 'replace' && is_dir($target)) {
+            return $this->copyTree($work, $target, $mode === 'merge');
         }
         $old = null;
         if (is_dir($target)) { // replace: swap the old folder out first, so a failure can put it back
@@ -464,11 +467,14 @@ final class ThemeZip
             throw $e instanceof ThemeZipException ? $e : new ThemeZipException('انتقال به پوشهٔ نهایی ناموفق بود؛ وضعیت قبلی برگردانده شد.', 0, $e);
         }
         $old && $this->remove($old);
+
+        return [];
     }
 
-    /** Copies file by file; each file is written beside its place and renamed over it (atomic), links on the way refuse the whole job. */
-    private function copyTree(string $from, string $to): void
+    /** Copies file by file; each file is written beside its place and renamed over it (atomic), links on the way refuse the whole job. Without $overwrite existing files stay and are returned. */
+    private function copyTree(string $from, string $to, bool $overwrite = true): array
     {
+        $kept = [];
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($from, RecursiveDirectoryIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST) as $item) {
             $dest = $to.'/'.substr($item->getPathname(), strlen($from) + 1);
             if (is_link($dest)) {
@@ -482,6 +488,11 @@ final class ThemeZip
             if (is_dir($dest)) {
                 throw new ThemeZipException('در پوشهٔ مقصد یک پوشه با نام این فایل وجود دارد؛ ادغام انجام نشد.');
             }
+            if (! $overwrite && file_exists($dest)) {
+                $kept[] = substr($item->getPathname(), strlen($from) + 1);
+
+                continue;
+            }
             $part = $dest.'.part-'.bin2hex(random_bytes(4));
             if (! copy($item->getPathname(), $part) || ! rename($part, $dest)) {
                 @unlink($part);
@@ -489,6 +500,8 @@ final class ThemeZip
             }
             chmod($dest, 0644);
         }
+
+        return $kept;
     }
 
     /** Recursive delete that never follows a link. */

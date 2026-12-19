@@ -1,0 +1,77 @@
+{
+  "rows": [
+    {
+      "tag": "header",
+      "attrs": { "class": "topbar", "id": "topbar" },
+      "columns": [
+        { "width": 4, "tag": "nav", "attrs": { "class": "topbar-social", "aria-label": "شبکه‌های اجتماعی" }, "part": "social", "modules": ["link"] },
+        { "width": 2, "tag": "div", "attrs": { "class": "topbar-language" }, "part": "language" },
+        { "width": 6, "tag": "div", "attrs": { "class": "topbar-contact" }, "part": "topbar_contact", "modules": ["contact"] }
+      ]
+    },
+    {
+      "tag": "header",
+      "attrs": { "class": "site-header", "id": "site-header" },
+      "columns": [
+        { "width": 3, "tag": "div", "attrs": { "class": "site-logo" }, "part": "logo", "modules": ["richtext"] },
+        { "width": 7, "tag": "nav", "attrs": { "class": "main-menu", "aria-label": "منوی اصلی" }, "part": "main_menu", "modules": ["link"] },
+        { "width": 2, "tag": "div", "attrs": { "class": "site-search", "role": "search" }, "part": "search" }
+      ]
+    },
+    {
+      "tag": "section",
+      "attrs": { "class": "hero", "id": "hero", "aria-label": "اسلایدر" },
+      "columns": [
+        { "width": 12, "tag": "div", "attrs": { "class": "hero-slider" }, "part": "slider", "modules": ["news"] }
+      ]
+    },
+    {
+      "tag": "main",
+      "attrs": { "class": "page-main", "id": "main" },
+      "columns": [
+        { "width": 8, "tag": "article", "attrs": { "class": "page-content" }, "part": "content" },
+        { "width": 4, "tag": "aside", "attrs": { "class": "page-sidebar" }, "part": "sidebar", "modules": ["link", "contact"] }
+      ]
+    },
+    {
+      "tag": "section",
+      "attrs": { "class": "latest-news", "id": "news" },
+      "columns": [
+        { "width": 12, "tag": "div", "attrs": { "class": "latest-news-list" }, "part": "latest_news", "modules": ["news"] }
+      ]
+    },
+    {
+      "tag": "section",
+      "attrs": { "class": "about", "id": "about" },
+      "columns": [
+        { "width": 6, "tag": "div", "attrs": { "class": "about-text" }, "part": "about_text", "modules": ["richtext"] },
+        { "width": 6, "tag": "div", "attrs": { "class": "about-media" }, "part": "about_media", "modules": ["richtext"] }
+      ]
+    },
+    {
+      "tag": "section",
+      "attrs": { "class": "partners", "id": "partners", "aria-label": "شرکت‌های همکار" },
+      "columns": [
+        { "width": 12, "tag": "div", "attrs": { "class": "partners-list" }, "part": "partners", "modules": ["link"] }
+      ]
+    },
+    {
+      "tag": "footer",
+      "attrs": { "class": "site-footer", "id": "site-footer" },
+      "columns": [
+        { "width": 3, "tag": "div", "attrs": { "class": "footer-logo" }, "part": "footer_logo", "modules": ["richtext"] },
+        { "width": 3, "tag": "nav", "attrs": { "class": "footer-links", "aria-label": "پیوندهای پایین صفحه" }, "part": "footer_links", "modules": ["link"] },
+        { "width": 3, "tag": "div", "attrs": { "class": "footer-contact" }, "part": "footer_contact", "modules": ["contact"] },
+        { "width": 3, "tag": "div", "attrs": { "class": "footer-map" }, "part": "footer_map", "modules": ["richtext"] }
+      ]
+    },
+    {
+      "tag": "footer",
+      "attrs": { "class": "bottom-bar", "id": "bottom-bar" },
+      "columns": [
+        { "width": 8, "tag": "div", "attrs": { "class": "copyright" }, "part": "copyright", "modules": ["richtext"] },
+        { "width": 4, "tag": "nav", "attrs": { "class": "footer-social", "aria-label": "شبکه‌های اجتماعی" }, "part": "footer_social", "modules": ["link"] }
+      ]
+    }
+  ]
+}

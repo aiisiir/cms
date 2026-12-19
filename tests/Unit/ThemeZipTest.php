@@ -233,6 +233,19 @@ class ThemeZipTest extends TestCase
         $this->noTempLeft();
     }
 
+    public function test_add_mode_never_touches_existing_files(): void
+    {
+        mkdir($this->target, 0755, true);
+        file_put_contents($this->target.'/same.css', 'old');
+
+        $result = $this->extractor()->extract($this->zip(['same.css' => 'new', 'added.css' => 'new']), $this->target, 'add');
+
+        $this->assertSame('old', file_get_contents($this->target.'/same.css'));
+        $this->assertSame('new', file_get_contents($this->target.'/added.css'));
+        $this->assertSame(1, $result['files']);
+        $this->assertSame([['path' => 'same.css', 'reason' => 'از قبل در پوشه بود و دست نخورد']], $result['skipped']);
+    }
+
     public function test_replace_removes_the_old_files_and_merge_keeps_them(): void
     {
         mkdir($this->target.'/old', 0755, true);

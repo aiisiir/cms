@@ -52,6 +52,7 @@ final class PageRenderer
         if ($template->mode === 'document') {
             // The template is the whole page and its author owns everything in it (title, SEO, Open Graph, css, js).
             // Only what the modules' views need is added, so the modules still look and work right.
+            $this->nonce->styleAttributes = true; // static designs are full of style="…" attributes, which a nonce cannot cover
             $document = $this->before($body, '</head>', $link(AssetBundle::url($viewCss, 'css')), false);
             $document = $this->before($document, '</body>', $script(AssetBundle::url($viewJs, 'js')), true);
 

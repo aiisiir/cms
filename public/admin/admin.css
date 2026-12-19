@@ -470,9 +470,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 @keyframes adm-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .adm-loader i, .adm-toast { animation-duration: 3s; } }
 
-/* Layout: module title edit */
-.adm-rename { display: inline-flex; gap: var(--adm-gap-s); align-items: center; }
-.adm-rename[hidden] { display: none; }
+/* Layout: module title edit (pencil -> field + tick, on the title's own line) */
+.adm-slot-title { display: flex; align-items: center; gap: var(--adm-gap-s); }
+.adm-slot-text { flex: 0 1 auto; min-inline-size: 0; overflow-wrap: anywhere; }
+.adm-rename { display: inline-flex; flex: 1; align-items: center; gap: 2px; min-inline-size: 0; margin: 0; }
+.adm-rename input { flex: 1; min-inline-size: 6rem; padding: 0.2rem var(--adm-gap-s); border: 1px solid transparent; border-radius: var(--adm-radius); background: var(--adm-bg); box-shadow: var(--adm-shadow-in); color: var(--adm-text); font: inherit; }
+.adm-rename .adm-iconbtn { padding: 0.1rem; }
+.adm-rename .adm-ico { inline-size: 1rem; block-size: 1rem; }
+.adm-rename .adm-ico + .adm-ico, .adm-rename.is-editing .adm-ico:first-child { display: none; }
+.adm-rename.is-editing .adm-ico + .adm-ico { display: inline; color: var(--adm-ok); }
+.adm-slot-title:has(.is-editing) .adm-slot-text { display: none; }
 
 /* Quick-create popup: another panel screen inside an iframe; there the menu and bars are hidden */
 .adm-embed-dialog iframe { inline-size: 100%; block-size: calc(100dvh - 5rem); border: 0; border-radius: var(--adm-radius); background: var(--adm-bg); }
@@ -493,7 +500,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 .adm-ptree-item.is-closed > .adm-ptree-row .adm-tree-toggle .adm-ico { transform: rotate(90deg); }
 .adm-ptree-row { display: flex; align-items: center; gap: 0; border-radius: var(--adm-radius); }
 .adm-ptree-row:hover { background: var(--adm-side-hover); }
-.adm-side .adm-ptree-row > a { flex: 1; inline-size: auto; min-inline-size: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: thin; padding: 0.2rem var(--adm-gap-s); }
+.adm-side .adm-ptree-row > a:not(.adm-iconbtn) { flex: 1; inline-size: auto; min-inline-size: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: thin; padding: 0.2rem var(--adm-gap-s); }
 .adm-ptree-row.is-active { background: var(--adm-accent-soft); font-weight: 700; }
 .adm-ptree-row .adm-iconbtn { opacity: 0; padding: 0.15rem; }
 .adm-ptree-row:hover .adm-iconbtn, .adm-ptree-row .adm-iconbtn:focus-visible { opacity: 1; }
@@ -503,7 +510,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 .adm-embed-dialog { inline-size: min(64rem, calc(100vw - 1rem)); }
 [data-when][hidden], [data-hide-when][hidden] { display: none; }
 .adm-ask { padding: var(--adm-gap); border-radius: var(--adm-radius); background: var(--adm-danger-soft); }
-.adm-ptree-row > a:hover { background: transparent; }
+.adm-ptree-row > a:not(.adm-iconbtn):hover { background: transparent; }
 /* A long name scrolls inside its own cell; the action buttons stay in view. */
 .adm-clip { display: block; max-inline-size: var(--adm-clip-w); overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
 :root { --adm-clip-w: 18rem; }
@@ -512,3 +519,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 [data-copy].is-copied { color: var(--adm-ok); }
 .adm-field[hidden], .adm-check[hidden], fieldset[hidden] { display: none; }
 [data-theme-msg]:empty { display: none; }
+
+/* Zip upload progress (template form) */
+.adm-upload { display: flex; flex-wrap: wrap; align-items: center; gap: var(--adm-gap-s); }
+.adm-upload[hidden], .adm-upload progress[hidden] { display: none; }
+.adm-upload progress { flex: 1; min-inline-size: 10rem; accent-color: var(--adm-accent); }
+.adm-upload.is-failed [data-upload-text] { color: var(--adm-danger); }

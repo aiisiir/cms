@@ -11,11 +11,10 @@
 <li class="adm-slot @if ($hidden) adm-is-hidden @endif @if (! $item['enabled']) adm-is-disabled @endif" data-placement="{{ $item['id'] }}" @unless ($hidden) draggable="true" @endunless>
   <span class="adm-slot-type" title="{{ $item['type'] }}"><x-admin.icon :name="$item['icon']" /></span>
   <span class="adm-slot-title @unless ($item['show_title']) is-untitled @endunless">
-    {{ $item['title'] }}
+    <span class="adm-slot-text">{{ $item['title'] }}
     @if (! $item['enabled'])<span class="adm-slot-flag" title="ماژول خاموش است و در صفحه دیده نمی‌شود"><x-admin.icon name="eye-off" /></span>
-    @elseif (! $item['show_title'])<span class="adm-slot-flag" title="عنوان این ماژول در صفحه نمایش داده نمی‌شود"><x-admin.icon name="eye-off" /></span>@endif
-    @if ($canModules && ! $hidden)<button type="button" class="adm-iconbtn" data-rename title="تغییر عنوان" aria-label="تغییر عنوان"><x-admin.icon name="pencil" /></button>
-    <form method="post" action="{{ route('admin.modules.quick', $item['module_id']) }}" class="adm-rename" data-ajax hidden>@csrf<input name="title" value="{{ $item['title'] }}" maxlength="255" aria-label="عنوان"><button type="submit" class="adm-iconbtn" aria-label="ذخیره"><x-admin.icon name="check" /></button></form>@endif
+    @elseif (! $item['show_title'])<span class="adm-slot-flag" title="عنوان این ماژول در صفحه نمایش داده نمی‌شود"><x-admin.icon name="eye-off" /></span>@endif</span>
+    @if ($canModules && ! $hidden)<form method="post" action="{{ route('admin.modules.quick', $item['module_id']) }}" class="adm-rename" data-ajax>@csrf @method('PUT')<input name="title" value="{{ $item['title'] }}" maxlength="255" aria-label="عنوان" hidden><button type="button" class="adm-iconbtn" data-rename title="تغییر عنوان" aria-label="تغییر عنوان"><x-admin.icon name="pencil" /><x-admin.icon name="check" /></button></form>@endif
   </span>
   <span class="adm-slot-meta" dir="ltr">{{ $item['type_key'] }} #{{ $item['module_id'] }}</span>
   @if ($hidden)<span class="adm-badge adm-badge-hidden">ناپیدا</span>@endif

@@ -38,11 +38,12 @@ main.addEventListener('submit', (e) => {
 
 main.addEventListener('click', (e) => {
   const rename = e.target.closest('[data-rename]');
-  if (rename) { // pencil: the title turns into a field (Enter saves, Esc cancels)
-    const form = rename.parentElement.querySelector('.adm-rename');
-    form.hidden = false; rename.hidden = true;
-    form.querySelector('input').focus();
-    form.addEventListener('keydown', (k) => { if (k.key === 'Escape') { form.hidden = true; rename.hidden = false; } }, { once: true });
+  if (rename) { // pencil turns the title into a field and itself into a tick; the tick saves (Enter saves, Esc cancels)
+    const form = rename.closest('.adm-rename');
+    if (form.classList.contains('is-editing')) { form.requestSubmit(); return; }
+    const field = form.querySelector('input');
+    form.classList.add('is-editing'); field.hidden = false; field.focus(); field.select();
+    field.addEventListener('keydown', (k) => { if (k.key === 'Escape') { form.classList.remove('is-editing'); field.hidden = true; field.value = field.defaultValue; } });
     return;
   }
   const open = e.target.closest('[data-dialog-open]');

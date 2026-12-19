@@ -553,4 +553,38 @@ document.querySelectorAll('[data-theme-name]').forEach((input) => {
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(check, 300); });
   file.addEventListener('change', paint);
   check();
+  uploadWithProgress(form, file);
 });
+
+/* The zip goes up with XMLHttpRequest (fetch cannot report upload progress). Cancelling aborts the request: PHP only starts the save after the whole
+   body has arrived, so an aborted upload never touches the template or the folder. Once the bytes are all sent the cancel button hides (the server is saving). */
+function uploadWithProgress(form, file) {
+  const box = form.querySelector('[data-upload]');
+  const [bar, text, cancel] = ['progress', '[data-upload-text]', '[data-upload-cancel]'].map((s) => box.querySelector(s));
+  const buttons = form.querySelectorAll('button[type=submit]');
+  let xhr;
+  const reset = (message, failed) => { buttons.forEach((b) => { b.disabled = false; }); cancel.hidden = true; text.textContent = message; box.classList.toggle('is-failed', failed); bar.hidden = true; };
+  form.addEventListener('submit', (e) => {
+    if (e.defaultPrevented || !file.files.length) return;
+    e.preventDefault();
+    xhr = new XMLHttpRequest();
+    xhr.open('POST', form.action);
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    buttons.forEach((b) => { b.disabled = true; });
+    box.hidden = false; box.classList.remove('is-failed'); bar.hidden = false; bar.value = 0; cancel.hidden = false;
+    xhr.upload.onprogress = (p) => { if (p.lengthComputable) { bar.value = Math.round((p.loaded / p.total) * 100); text.textContent = `در حال بارگذاری… ${bar.value}٪`; } };
+    xhr.upload.onload = () => { bar.value = 100; cancel.hidden = true; text.textContent = 'بارگذاری کامل شد؛ در حال بررسی و استخراج فایل‌ها…'; };
+    xhr.onload = () => {
+      let body = {};
+      try { body = JSON.parse(xhr.responseText); } catch { /* not JSON: the server refused before our code ran */ }
+      if (xhr.status >= 200 && xhr.status < 300 && body.redirect) { window.location.assign(body.redirect); return; }
+      const errors = body.errors ? Object.values(body.errors).flat().join(' ') : '';
+      reset(errors || (xhr.status === 413 ? 'حجم درخواست از post_max_size این سرور بیشتر است؛ زیپ را کوچک‌تر کنید.' : body.message || 'ذخیره نشد؛ دوباره تلاش کنید.'), true);
+    };
+    xhr.onerror = () => reset('اتصال قطع شد؛ چیزی ذخیره نشد. دوباره تلاش کنید.', true);
+    xhr.onabort = () => reset('بارگذاری لغو شد؛ هیچ تغییری ذخیره نشد.', false);
+    xhr.send(new FormData(form, e.submitter));
+  });
+  cancel.addEventListener('click', () => xhr?.abort());
+}
