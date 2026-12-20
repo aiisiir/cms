@@ -26,7 +26,8 @@ class SecurityHeaders
 
         $response->headers->set('Content-Security-Policy', implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'nonce-{$n}'",
+            implode(' ', ["script-src 'self' 'nonce-{$n}'", ...array_map(fn ($h) => 'https://'.$h, $nonce->scriptHosts)]),
+            ...($nonce->inlineEvents ? ["script-src-attr 'unsafe-inline'"] : []),
             "style-src 'self' 'nonce-{$n}' https:",
             ...($nonce->styleAttributes ? ["style-src-attr 'unsafe-inline'"] : []),
             "img-src 'self' data: https:",

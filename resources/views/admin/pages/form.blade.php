@@ -17,7 +17,7 @@
 @include('admin.partials.toolbar', [
   'form' => 'page-form',
   'links' => $page->exists ? [[route('admin.pages.layout', $page), 'layout-template', 'مدیریت چیدمان'], ['/'.$page->language.($page->is_home ? '' : '/'.$page->slug), 'eye', 'مشاهدهٔ صفحه']] : [],
-  'duplicate' => $page->exists ? route('admin.pages.duplicate', $page) : null,
+  'copyDialog' => $page->exists ? route('admin.pages.copy', $page) : null,
   'delete' => $page->exists ? [route('admin.pages.destroy', $page), 'صفحه به زباله‌دان می‌رود و تا '.config('cms.trash_days').' روز قابل بازگردانی است. ادامه می‌دهید؟'] : null,
 ])
 <div class="adm-card" data-tabs>

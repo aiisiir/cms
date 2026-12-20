@@ -77,6 +77,15 @@
     </label>
     @unless ($phpLimits['zip'])<p class="adm-error" role="alert">افزونهٔ zip در PHP این سرور فعال نیست؛ آپلود زیپ کار نمی‌کند.</p>@endunless
   </div>
+  <div class="adm-form" data-tab="اسکریپت خارجی (CDN)" data-tab-icon="shield-alert">
+    <p class="adm-hint">به‌صورت پیش‌فرض صفحه‌های سایت فقط اسکریپت‌های همین سایت را اجرا می‌کنند. اگر قالب شما از CDN اسکریپت می‌خواند (مثل jsDelivr)، هاستش را اینجا بنویسید.</p>
+    <label class="adm-field">هاست‌های مجاز برای اسکریپت (هر خط یکی؛ مثل <bdi dir="ltr">cdn.jsdelivr.net</bdi> یا <bdi dir="ltr">*.example.com</bdi>)
+      <textarea name="script_hosts" rows="3" dir="ltr" class="adm-code" data-danger="هشدار امنیتی: هر اسکریپتی که از این هاست‌ها بیاید در سایت شما با همهٔ دسترسی‌های صفحه اجرا می‌شود. اگر آن هاست هک شود یا فایل عوض شود، سایت و بازدیدکنندگان شما در خطر می‌افتند (سرقت اطلاعات، تبلیغ و بدافزار). فقط هاست‌هایی را اضافه کنید که کاملاً به آن‌ها اعتماد دارید و بهتر است فایل‌ها را داخل زیپ قالب بگذارید. این کار خطرناک است و مسئولیتش با شماست. ادامه می‌دهید؟" data-danger-confirm="confirm_script_hosts">{{ old('script_hosts', implode("\n", $site->scriptHosts())) }}</textarea>
+      <input type="hidden" name="confirm_script_hosts" value="0">
+      @error('script_hosts')<span class="adm-error">{{ $message }}</span>@enderror
+      <span class="adm-hint">فقط نام هاست، بدون https و مسیر. خالی = فقط همین سایت. این تنظیم فقط برای صفحه‌های عمومی است، نه پنل. برداشتن هاست تأیید نمی‌خواهد.</span>
+    </label>
+  </div>
   @include('admin.partials.form-foot', ['back' => route('admin.dashboard')])
 </form>
 </div>

@@ -204,9 +204,9 @@ document.querySelectorAll('[data-reveal]').forEach((b) => b.addEventListener('cl
 
 /* - [data-confirm="question"] on a submit button: asks in the shared dialog first, then submits that button's form. */
 const confirmBox = document.getElementById('adm-confirm');
-const ask = (text, then) => {
+const ask = (text, then, otherwise) => {
   confirmBox.querySelector('[data-confirm-text]').textContent = text;
-  confirmBox.addEventListener('close', () => { if (confirmBox.returnValue === 'ok') then(); }, { once: true });
+  confirmBox.addEventListener('close', () => { confirmBox.returnValue === 'ok' ? then() : otherwise?.(); }, { once: true });
   confirmBox.returnValue = '';
   confirmBox.showModal();
 };
@@ -218,6 +218,18 @@ if (confirmBox && confirmBox.showModal) {
     ask(b.dataset.confirm, () => { b.dataset.confirmed = '1'; b.click(); });
   });
 }
+
+/* - [data-danger="warning"] [data-danger-confirm="field"] on a checkbox or textarea: turning it on / adding something asks with that warning first;
+     "ok" sets the form's hidden `field` to 1 (the server refuses the change without it), anything else puts the old value back. */
+document.querySelectorAll('[data-danger]').forEach((el) => {
+  const flag = el.form.querySelector(`[name="${el.dataset.dangerConfirm}"]`);
+  const words = (t) => t.toLowerCase().split(/[\s,]+/).filter(Boolean);
+  const risky = () => (el.type === 'checkbox' ? el.checked : words(el.value).some((w) => !words(el.defaultValue).includes(w))); // only a NEW word is risky
+  el.addEventListener('change', () => {
+    if (!risky()) { flag.value = '0'; return; }
+    ask(el.dataset.danger, () => { flag.value = '1'; }, () => { el.type === 'checkbox' ? el.checked = el.defaultChecked : el.value = el.defaultValue; flag.value = '0'; });
+  });
+});
 
 /* - [data-ctx] rows (page tree, categories): right-click (or the "⋯" button) opens a menu built from the row's JSON
      data-ctx: [{label, icon, href?, target?, dialog?, danger?}]. An item with `dialog` opens <dialog id=...> and passes
@@ -273,9 +285,15 @@ const openDialog = (id, row, item) => {
     el.matches('form') ? (el.action = v) : (el.textContent = v);
   });
   dialog.querySelectorAll('[data-hide-id]').forEach((el) => { el.hidden = String(el.dataset.hideId) === String(item.id); });
+  dialog.querySelector('form')?.reset(); // a choice made last time is not kept (the modules question must be answered again)
   dialog.querySelector('[data-pick-first]')?.click();
   dialog.showModal();
 };
+/* [data-page-copy="url"] (page edit toolbar): opens the same "copy to…" dialog as the page tree's menu. */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-page-copy]');
+  b && openDialog('adm-copy', null, { action: b.dataset.pageCopy, id: null });
+});
 document.querySelectorAll('[data-ctx]').forEach((row) => {
   row.addEventListener('contextmenu', (e) => { e.preventDefault(); openCtx(row, e.clientX, e.clientY); });
   row.querySelector('[data-ctx-open]')?.addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); openCtx(row, r.left, r.bottom); });

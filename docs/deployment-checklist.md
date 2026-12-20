@@ -50,3 +50,10 @@ The sanitiser turns the editor's styles into classes (`c-<hex>`, `bg-<hex>`, `fs
 
 ## Error-log times
 Rows logged before this version carry the database server's local time, so they show 3:30 too late; new rows are correct.
+
+## Script policy columns (added 2026-12-20, no rebuild needed)
+Existing database: run once in phpMyAdmin (new databases get them from the migrations):
+```sql
+ALTER TABLE templates ADD COLUMN inline_events TINYINT(1) NOT NULL DEFAULT 0 AFTER js_enabled;
+ALTER TABLE sites ADD COLUMN script_hosts VARCHAR(600) NULL AFTER theme_traversal;
+```

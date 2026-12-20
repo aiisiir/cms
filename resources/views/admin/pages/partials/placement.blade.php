@@ -8,7 +8,8 @@
     Removing a card only takes the module off THIS page (confirm first); the module itself stays.
 --}}
 @php($canModules = auth()->user()?->can('modules.manage'))
-<li class="adm-slot @if ($hidden) adm-is-hidden @endif @if (! $item['enabled']) adm-is-disabled @endif" data-placement="{{ $item['id'] }}" @unless ($hidden) draggable="true" @endunless>
+@php($sharedNames = collect($item['shared_with'])->pluck('title')->implode('، '))
+<li class="adm-slot @if ($item['shared_with']) adm-is-shared @endif @if ($hidden) adm-is-hidden @endif @if (! $item['enabled']) adm-is-disabled @endif" data-placement="{{ $item['id'] }}" @unless ($hidden) draggable="true" @endunless>
   <span class="adm-slot-type" title="{{ $item['type'] }}"><x-admin.icon :name="$item['icon']" /></span>
   <span class="adm-slot-title @unless ($item['show_title']) is-untitled @endunless">
     <span class="adm-slot-text">{{ $item['title'] }}
@@ -16,6 +17,7 @@
     @elseif (! $item['show_title'])<span class="adm-slot-flag" title="عنوان این ماژول در صفحه نمایش داده نمی‌شود"><x-admin.icon name="eye-off" /></span>@endif</span>
     @if ($canModules && ! $hidden)<form method="post" action="{{ route('admin.modules.quick', $item['module_id']) }}" class="adm-rename" data-ajax>@csrf @method('PUT')<input name="title" value="{{ $item['title'] }}" maxlength="255" aria-label="عنوان" hidden><button type="button" class="adm-iconbtn" data-rename title="تغییر عنوان" aria-label="تغییر عنوان"><x-admin.icon name="pencil" /><x-admin.icon name="check" /></button></form>@endif
   </span>
+  @if ($item['shared_with'])<span class="adm-badge adm-badge-shared" title="این ماژول مشترک است؛ تغییرش در این صفحه‌ها هم دیده می‌شود: {{ $sharedNames }}"><x-admin.icon name="link" />مشترک با {{ count($item['shared_with']) }} صفحه</span>@endif
   <span class="adm-slot-meta" dir="ltr">{{ $item['type_key'] }} #{{ $item['module_id'] }}</span>
   @if ($hidden)<span class="adm-badge adm-badge-hidden">ناپیدا</span>@endif
   <span class="adm-slot-actions">
@@ -76,6 +78,7 @@
       <label class="adm-field">آیکن‌ها <small>(هر خط یک آیکن؛ <bdi dir="ltr">|off</bdi> = پنهان)</small><textarea name="icons" class="adm-code" rows="1" dir="ltr">{{ $item['icons'] }}</textarea></label>
       <label class="adm-field">کد کوتاه (برای درج در محتوای ماژول دیگر)
         <span class="adm-reveal"><input value="{{ $item['shortcode'] }}" readonly dir="ltr" class="adm-code"><button type="button" class="adm-iconbtn" data-copy="{{ $item['shortcode'] }}" title="کپی کد" aria-label="کپی کد"><x-admin.icon name="clipboard" /></button></span></label>
+      @if ($item['shared_with'])<p class="adm-hint">ماژول مشترک است؛ با تغییر آن، صفحه‌های زیر هم عوض می‌شوند: @foreach ($item['shared_with'] as $other)<a href="{{ route('admin.pages.layout', $other['id']) }}">{{ $other['title'] }}</a>{{ ! $loop->last ? '، ' : '' }}@endforeach</p>@endif
       <p><a href="{{ route('admin.modules.edit', $item['module_id']) }}">همهٔ تنظیمات ماژول…</a></p>
       <div class="adm-actions"><button type="submit" class="adm-btn"><x-admin.icon name="save" />ذخیره</button><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>انصراف</button></div>
     </form>

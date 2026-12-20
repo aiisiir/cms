@@ -525,3 +525,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 .adm-upload[hidden], .adm-upload progress[hidden] { display: none; }
 .adm-upload progress { flex: 1; min-inline-size: 10rem; accent-color: var(--adm-accent); }
 .adm-upload.is-failed [data-upload-text] { color: var(--adm-danger); }
+
+/* Layout: a module that other pages share (one module, many pages) */
+.adm-is-shared { border-inline-start: 3px solid var(--adm-accent); background: var(--adm-accent-soft); }
+.adm-badge-shared { color: var(--adm-accent); border-color: var(--adm-accent); }
+.adm-badge-shared .adm-ico { inline-size: 0.9rem; block-size: 0.9rem; margin-inline-end: 2px; }

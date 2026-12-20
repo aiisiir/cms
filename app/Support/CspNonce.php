@@ -15,6 +15,12 @@ final class CspNonce
     /** Set by the page renderer for a full-HTML (document) template: its author owns the page, so style="" attributes may be used (scripts still need the nonce). */
     public bool $styleAttributes = false;
 
+    /** Set by the page renderer from the template's "inline events" tick: onclick="…" attributes may run (a risk the super admin confirmed in the panel). */
+    public bool $inlineEvents = false;
+
+    /** Set by the page renderer from the site settings: external hosts (CDNs) scripts may load from (the super admin confirmed the risk in the panel). */
+    public array $scriptHosts = [];
+
     public function __construct()
     {
         $this->value = base64_encode(random_bytes(16));

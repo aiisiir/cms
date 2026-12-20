@@ -13,7 +13,6 @@
       ['label' => 'مشاهدهٔ صفحه', 'icon' => 'eye', 'href' => $view, 'target' => '_blank'],
       ['label' => 'ویرایش', 'icon' => 'pencil', 'href' => route('admin.pages.edit', $page)],
       ['label' => 'مدیریت چیدمان', 'icon' => 'layout-template', 'href' => route('admin.pages.layout', $page)],
-      ['label' => 'کپی سریع', 'icon' => 'copy', 'post' => route('admin.pages.duplicate', $page)],
       ['label' => 'کپی…', 'icon' => 'copy', 'dialog' => 'adm-copy', 'action' => route('admin.pages.copy', $page), 'id' => $page->id],
       ['label' => 'انتقال…', 'icon' => 'folder-input', 'dialog' => 'adm-move', 'action' => route('admin.pages.move', $page), 'id' => $page->id],
     ];

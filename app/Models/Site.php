@@ -7,11 +7,20 @@ use Illuminate\Database\Eloquent\Model;
 /** A website served by this installation (one in 0.0.2). `defaultId()` resolves the active site for new content. */
 class Site extends Model
 {
-    protected $fillable = ['name', 'domain', 'default_language', 'is_active', 'builder_css', 'theme_allowed', 'theme_blocked', 'theme_max_zip_mb', 'theme_max_unzipped_mb', 'theme_max_files', 'theme_max_depth', 'theme_traversal'];
+    protected $fillable = ['name', 'domain', 'default_language', 'is_active', 'builder_css', 'theme_allowed', 'theme_blocked', 'theme_max_zip_mb', 'theme_max_unzipped_mb', 'theme_max_files', 'theme_max_depth', 'theme_traversal', 'script_hosts'];
 
     protected function casts(): array
     {
         return ['is_active' => 'boolean', 'builder_css' => 'boolean'];
+    }
+
+    /** One host of the script allow-list: cdn.example.com or *.example.com (no scheme, port or path; at least one dot). */
+    public const HOST_RULE = '/^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/';
+
+    /** @return list<string> the external hosts public pages may load scripts from (empty = same origin only) */
+    public function scriptHosts(): array
+    {
+        return array_values(array_filter(preg_split('/\s+/', trim((string) $this->script_hosts)) ?: [], fn ($h) => preg_match(self::HOST_RULE, $h) === 1));
     }
 
     /** The zip-extraction rules saved in the site settings, in the shape App\Services\ThemeZip takes. */

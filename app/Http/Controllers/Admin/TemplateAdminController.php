@@ -132,6 +132,8 @@ class TemplateAdminController extends Controller
             'js' => ['nullable', 'string'],
             'theme_name' => ['required_if:mode,document', 'nullable', 'string', 'max:'.ThemeFolders::MAX_NAME, 'regex:'.ThemeFolders::NAME_RULE],
             'share_theme' => ['nullable', 'boolean'],
+            'inline_events' => ['nullable', 'boolean'],
+            'confirm_inline_events' => ['nullable', 'boolean'],
             'zip_mode' => ['nullable', Rule::in(['merge', 'replace', 'add'])],
         ], [
             'theme_name.required_if' => 'برای قالب HTML کامل، نام پوشهٔ متعلقات را وارد کنید.',
@@ -162,9 +164,13 @@ class TemplateAdminController extends Controller
         $data['layout_css'] = $request->boolean('layout_css');
         $data['css_enabled'] = $request->boolean('css_enabled');
         $data['js_enabled'] = $request->boolean('js_enabled');
+        $data['inline_events'] = $request->boolean('inline_events');
+        if ($data['inline_events'] && ! $template->inline_events && ! $request->boolean('confirm_inline_events')) { // turning it on is a security decision: the form asks first, the server insists
+            throw ValidationException::withMessages(['inline_events' => 'روشن‌کردن رویدادهای درون‌خطی باید با تأیید خطر انجام شود.']);
+        }
 
         $oldTheme = $template->theme_name;
-        $template->fill(Arr::except($data, ['confirm_risky', 'module_mode', 'share_theme', 'zip_mode']) + ['updated_by' => Auth::id()] + ($template->exists ? [] : ['created_by' => Auth::id()]))->save();
+        $template->fill(Arr::except($data, ['confirm_risky', 'module_mode', 'share_theme', 'zip_mode', 'confirm_inline_events']) + ['updated_by' => Auth::id()] + ($template->exists ? [] : ['created_by' => Auth::id()]))->save();
         if ($themeName) { // the folder follows a renamed template when nothing else needs the old one; the code of the template is never touched
             $oldTheme && app(ThemeFolders::class)->move($template, $oldTheme, $themeName);
             $upload && $this->extractZip($upload, $template, $themeName, $request->input('zip_mode', 'replace'));

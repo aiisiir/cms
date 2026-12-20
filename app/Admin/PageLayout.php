@@ -22,19 +22,37 @@ final class PageLayout
         $parts = array_fill_keys($partKeys, []);
         $hidden = [];
 
-        foreach ($page->placements()->with('module.categories')->get() as $placement) {
+        $placements = $page->placements()->with('module.categories')->get();
+        $sharedWith = self::sharedWith($page, $placements->pluck('module_id')->all());
+
+        foreach ($placements as $placement) {
             if ($placement->module === null) {
                 continue; // the module is in the trash; its placement stays and comes back with it
             }
-            $item = self::item($placement);
+            $item = self::item($placement, $sharedWith[$placement->module_id] ?? []);
             in_array($placement->part_key, $partKeys, true) ? $parts[$placement->part_key][] = $item : $hidden[] = $item;
         }
 
         return ['parts' => $parts, 'hidden' => $hidden, 'partKeys' => $partKeys];
     }
 
+    /**
+     * The other pages that show each of these modules (one query): a module placed on several pages is ONE shared module,
+     * so a change made here shows there too.
+     *
+     * @return array<int, list<array{id: int, title: string}>> module id => pages
+     */
+    private static function sharedWith(Page $page, array $moduleIds): array
+    {
+        return ModulePlacement::query()->whereIn('module_id', $moduleIds)->where('page_id', '!=', $page->id)->with('page:id,title,name')->get()
+            ->filter(fn ($p) => $p->page !== null) // a page in the trash is not listed
+            ->groupBy('module_id')
+            ->map(fn ($group) => $group->unique('page_id')->map(fn ($p) => ['id' => $p->page->id, 'title' => $p->page->title ?: $p->page->name])->values()->all())
+            ->all();
+    }
+
     /** @return array<string, mixed> */
-    private static function item(ModulePlacement $p): array
+    private static function item(ModulePlacement $p, array $sharedWith): array
     {
         $m = $p->module;
 
@@ -42,6 +60,7 @@ final class PageLayout
             'id' => $p->id,
             'part_key' => $p->part_key,
             'module_id' => $m->id,
+            'shared_with' => $sharedWith,
             'title' => $m->title,
             'type' => $m->type()->label,
             'type_key' => $m->type_key,

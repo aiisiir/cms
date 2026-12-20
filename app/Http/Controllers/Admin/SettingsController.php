@@ -44,6 +44,8 @@ class SettingsController extends Controller
             'theme_max_files' => ['nullable', 'integer', 'min:1', 'max:20000'],
             'theme_max_depth' => ['nullable', 'integer', 'min:0', 'max:30'],
             'theme_traversal' => ['nullable', Rule::in(['reject', 'skip'])],
+            'script_hosts' => ['nullable', 'string', 'max:600'],
+            'confirm_script_hosts' => ['nullable', 'boolean'],
             'locales' => ['nullable', 'array'],
             'locales.*.name' => ['required', 'string', 'max:80'],
             'locales.*.direction' => ['required', Rule::in(['rtl', 'ltr'])],
@@ -63,6 +65,17 @@ class SettingsController extends Controller
         $theme = array_filter(Arr::only($data, ['theme_max_zip_mb', 'theme_max_unzipped_mb', 'theme_max_files', 'theme_max_depth', 'theme_traversal']), fn ($v) => $v !== null);
         array_key_exists('theme_allowed', $data) && $theme['theme_allowed'] = $allowed === [] ? null : implode(' ', $allowed);
         array_key_exists('theme_blocked', $data) && $theme['theme_blocked'] = implode(' ', ThemeZip::list((string) $data['theme_blocked']));
+
+        if (array_key_exists('script_hosts', $data)) {
+            $hosts = array_values(array_unique(preg_split('/[\s,]+/', strtolower(trim((string) $data['script_hosts'])), -1, PREG_SPLIT_NO_EMPTY)));
+            if ($bad = array_filter($hosts, fn ($h) => preg_match(Site::HOST_RULE, $h) !== 1)) {
+                throw ValidationException::withMessages(['script_hosts' => 'فقط نام هاست بنویسید، مثل cdn.example.com یا *.example.com (بدون https و بدون مسیر). نامعتبر: '.implode('، ', $bad)]);
+            }
+            if (array_diff($hosts, $site->scriptHosts()) !== [] && ! $request->boolean('confirm_script_hosts')) { // a NEW host is a security decision: the form asks first, the server insists
+                throw ValidationException::withMessages(['script_hosts' => 'افزودن هاست خارجی باید با تأیید خطر انجام شود.']);
+            }
+            $theme['script_hosts'] = $hosts === [] ? null : implode(' ', $hosts);
+        }
 
         DB::transaction(function () use ($site, $data, $theme): void {
             $site->update(['name' => $data['name'], 'domain' => $data['domain'] ?? null, 'default_language' => $data['default_language'], 'is_active' => ! empty($data['is_active']), 'builder_css' => ! empty($data['builder_css'])] + $theme);

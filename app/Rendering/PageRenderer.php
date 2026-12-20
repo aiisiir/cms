@@ -42,6 +42,9 @@ final class PageRenderer
             $html === null || $parts[$placement->part_key] = ($parts[$placement->part_key] ?? '').$html;
         }
 
+        $this->nonce->inlineEvents = (bool) $template->inline_events; // (a page without a template has none)
+        $this->nonce->scriptHosts = Site::query()->find($page->site_id)?->scriptHosts() ?? [];
+
         $body = TemplateParts::fill((string) $template->html, $parts);
         $nonce = $this->nonce->value;
         $viewCss = implode("\n", $context->css);
