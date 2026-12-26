@@ -16,11 +16,11 @@ class RecordImportController extends Controller
         $page = Page::findOrFail($request->integer('page_id')); // the records take the language of the page they are entered from
 
         try {
-            $count = $importer->import($module, $page->language, (string) $request->input('json'), $request->file('zip'));
+            $done = $importer->import($module, $page->language, (string) $request->input('json'), $request->file('zip'));
         } catch (ImportException $e) {
             return response()->json(['errors' => $e->errors], 422);
         }
 
-        return response()->json(['message' => "{$count} رکورد ساخته شد."]);
+        return response()->json(['message' => "{$done['count']} رکورد ساخته شد.", 'warnings' => $done['warnings']]);
     }
 }

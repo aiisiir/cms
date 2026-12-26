@@ -33,23 +33,31 @@ final class RecordImporter
 
     private const FILE_NAME = '/^[\p{L}\p{N}][\p{L}\p{N} ._()\-]{0,150}$/u';
 
-    /** @return int the number of records created; @throws ImportException with every problem found */
-    public function import(Module $module, string $language, string $json, ?UploadedFile $zip): int
+    /**
+     * @return array{count: int, warnings: list<string>}
+     *
+     * @throws ImportException with every problem that makes the import unsafe or the JSON wrong.
+     *   A file the JSON names but the zip lacks is NOT an error: the record is made without it and a warning says so.
+     *   A file in the zip that no record names is NOT stored: it is dropped with a warning.
+     */
+    public function import(Module $module, string $language, string $json, ?UploadedFile $zip): array
     {
         $records = $this->records($json, $module->type_key);
         $names = $this->mediaNames($records);
-        $entries = $this->zipEntries($zip, $names);
+        [$entries, $warnings] = $this->zipEntries($zip, $names);
 
         $created = [];
         $stored = [];
         try {
-            return DB::transaction(function () use ($module, $language, $records, $zip, $entries, &$created, &$stored): int {
+            // ONE transaction: every record, keyword, category link, attachment and media row commits together or not at all.
+            // Files are not transactional, so every stored path is remembered and removed again on ANY failure (including a failed commit).
+            $count = DB::transaction(function () use ($module, $language, $records, $zip, $entries, &$created, &$stored): int {
                 $categories = $module->categories()->pluck('categories.id')->all();
                 $site = Site::defaultId();
                 $archive = $zip ? $this->open($zip) : null;
                 foreach ($records as $i => $r) {
                     $assets = [];
-                    foreach (array_unique([...($r['images'] ?? []), ...($r['files'] ?? [])]) as $name) {
+                    foreach (array_filter(array_unique([...($r['images'] ?? []), ...($r['files'] ?? [])]), fn ($n) => isset($entries[$n])) as $name) { // a missing file is skipped (warned about before)
                         $assets[$name] = $stored[$name] ??= $this->store($archive, $entries[$name], $name, $r['title'] ?? $r['name'], $language, $i + 1, $created);
                     }
                     $record = new Record([
@@ -62,13 +70,14 @@ final class RecordImporter
                     $record->save();
                     $record->syncCategories($categories);
                     $record->syncKeywords($r['keywords'] ?? []);
-                    $ids = array_values(array_map(fn ($n) => $assets[$n]->id, array_unique([...($r['images'] ?? []), ...($r['files'] ?? [])])));
-                    $record->syncAttachments($ids, isset($r['featured']) ? $assets[$r['featured']]->id : null);
+                    $record->syncAttachments(array_values(array_map(fn ($a) => $a->id, $assets)), isset($r['featured'], $assets[$r['featured']]) ? $assets[$r['featured']]->id : null);
                 }
                 $archive?->close();
 
                 return count($records);
             });
+
+            return ['count' => $count, 'warnings' => $warnings];
         } catch (\Throwable $e) {
             foreach ($created as $asset) { // the rows rolled back; the files must not stay behind
                 Storage::disk(config('cms.media.disk'))->delete($asset);
@@ -168,17 +177,14 @@ final class RecordImporter
     }
 
     /**
-     * Checks the zip against the names the JSON uses: every name must be in the zip and every file of the zip must be used.
-     * @return array<string, int> name => entry index
+     * Safety checks on EVERY entry of the zip (errors), then the match with the names the JSON uses (warnings only).
+     * @return array{0: array<string, int>, 1: list<string>} [name => entry index of the files to store, warnings]
      */
     private function zipEntries(?UploadedFile $zip, array $names): array
     {
         if ($zip === null) {
-            $names && throw new ImportException(['JSON فایل معرفی کرده ('.implode('، ', array_slice($names, 0, 5)).(count($names) > 5 ? '، …' : '').') ولی فایل zip پیوست نشده است.']);
-
-            return [];
+            return [[], $names ? ['فایل zip پیوست نشده؛ رکوردها بدون این فایل‌ها ساخته شدند: '.implode('، ', $names)] : []];
         }
-        $names === [] && throw new ImportException(['فایل zip پیوست شده ولی هیچ رکوردی در JSON به فایلی (images یا files) اشاره نمی‌کند.']);
         $zip->getSize() > self::MAX_ZIP && throw new ImportException(['فایل zip بیش از '.(self::MAX_ZIP / 1048576).' مگابایت است.']);
         $archive = $this->open($zip);
         $archive->numFiles > self::MAX_ENTRIES && throw new ImportException(['zip بیش از '.self::MAX_ENTRIES.' فایل دارد.']);
@@ -212,13 +218,15 @@ final class RecordImporter
         $total > self::MAX_ZIP && $errors[] = 'مجموع حجم فایل‌های zip بیش از حد مجاز است.';
         $archive->close();
 
-        $missing = array_diff($names, array_keys($found));
-        $extra = array_diff(array_keys($found), $names);
-        $missing && $errors[] = 'در zip نیست ولی در JSON آمده: '.implode('، ', $missing);
-        $extra && $errors[] = 'در zip هست ولی در JSON نیامده: '.implode('، ', $extra);
         $errors && throw new ImportException($errors);
 
-        return $found;
+        $missing = array_diff($names, array_keys($found));
+        $extra = array_diff(array_keys($found), $names);
+        $warnings = [];
+        $missing && $warnings[] = 'در zip نبود؛ رکوردها بدون این فایل‌ها ساخته شدند: '.implode('، ', $missing);
+        $extra && $warnings[] = 'در JSON نیامده بود؛ ذخیره نشد و دور ریخته شد: '.implode('، ', $extra);
+
+        return [array_diff_key($found, array_flip($extra)), $warnings];
     }
 
     private function mb(int $bytes): string

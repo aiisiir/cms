@@ -117,7 +117,7 @@ main.addEventListener('submit', async (e) => {
   try {
     const res = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
     const body = await res.json().catch(() => ({}));
-    if (res.ok) { ok.textContent = body.message; ok.hidden = false; form.querySelector('textarea').value = ''; form.querySelector('input[type=file]').value = ''; return; }
+    if (res.ok) { ok.replaceChildren(body.message, ...(body.warnings || []).map((w) => Object.assign(document.createElement('div'), { className: 'adm-warn', textContent: '⚠ ' + w }))); ok.hidden = false; form.querySelector('textarea').value = ''; form.querySelector('input[type=file]').value = ''; return; }
     const errors = Array.isArray(body.errors) ? body.errors : Object.values(body.errors || {}).flat();
     list.replaceChildren(...(errors.length ? errors : [res.status === 413 ? 'حجم zip از post_max_size این سرور بیشتر است.' : 'انجام نشد؛ دوباره تلاش کنید.']).map((t) => Object.assign(document.createElement('li'), { textContent: t })));
     list.hidden = false;

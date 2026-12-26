@@ -540,3 +540,4 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 .adm-error-list { margin: 0; padding-inline-start: 1.2rem; color: var(--adm-danger); max-block-size: 10rem; overflow-y: auto; }
 .adm-error-list[hidden] { display: none; }
 pre.adm-code { min-height: 0; max-block-size: 16rem; overflow: auto; margin: 0; white-space: pre; }
+.adm-warn { color: var(--adm-warning, var(--adm-danger)); }

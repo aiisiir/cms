@@ -57,7 +57,7 @@ class RecordImportTest extends TestCase
         $this->send(['records' => [
             ['title' => 'One', 'name' => 'one', 'date' => '2026-12-26T10:30', 'keywords' => ['a', 'b'], 'images' => ['cover.png'], 'featured' => 'cover.png'],
             ['name' => 'Two', 'status' => 'draft'],
-        ]], $this->zip(['cover.png' => $this->png()]))->assertOk()->assertJson(['message' => '2 رکورد ساخته شد.']);
+        ]], $this->zip(['cover.png' => $this->png()]))->assertOk()->assertJson(['message' => '2 رکورد ساخته شد.', 'warnings' => []]);
 
         $one = Record::where('name', 'one')->firstOrFail();
         $this->assertSame(['fa', 'news', 'published'], [$one->language, $one->type, $one->status->value]);
@@ -75,19 +75,28 @@ class RecordImportTest extends TestCase
         $this->assertSame(0, Record::count());
     }
 
-    public function test_file_names_must_match_both_ways(): void
+    public function test_a_missing_file_only_warns_and_an_extra_file_is_dropped_with_a_warning(): void
     {
-        $r = ['records' => [['name' => 'a', 'images' => ['one.png']]]];
-        $this->send($r)->assertStatus(422); // named but no zip
-        $this->send($r, $this->zip(['other.png' => $this->png()]))->assertStatus(422)->assertSee('one.png', false);
-        $this->send($r, $this->zip(['one.png' => $this->png(), 'extra.png' => $this->png()]))->assertStatus(422)->assertSee('extra.png', false);
-        $this->send($r, $this->zip(['dir/one.png' => $this->png()]))->assertStatus(422);
+        $r = ['records' => [['name' => 'a', 'images' => ['one.png', 'gone.png'], 'featured' => 'gone.png']]];
+        $res = $this->send($r)->assertOk(); // no zip at all: the record is made without its files
+        $this->assertStringContainsString('one.png', implode(' ', $res->json('warnings')));
+        $this->assertSame(0, Record::firstOrFail()->attachments()->count());
+
+        $res = $this->send(['records' => [['name' => 'b', 'images' => ['one.png']]]], $this->zip(['one.png' => $this->png(), 'extra.png' => $this->png()]))->assertOk();
+        $this->assertStringContainsString('extra.png', implode(' ', $res->json('warnings')));
+        $this->assertSame(1, MediaAsset::count()); // the extra file was not stored
+    }
+
+    public function test_a_folder_inside_the_zip_is_refused(): void
+    {
+        $this->send(['records' => [['name' => 'a', 'images' => ['one.png']]]], $this->zip(['dir/one.png' => $this->png()]))->assertStatus(422);
         $this->assertSame([0, 0], [Record::count(), MediaAsset::count()]);
     }
 
     public function test_a_fake_image_is_refused_and_nothing_stays_behind(): void
     {
-        $this->send(['records' => [['name' => 'a', 'images' => ['x.png']]]], $this->zip(['x.png' => '<?php echo 1;']))->assertStatus(422);
+        // the first record and its good file are already written when the second one fails: everything must go
+        $this->send(['records' => [['name' => 'a', 'images' => ['ok.png']], ['name' => 'b', 'images' => ['x.png']]]], $this->zip(['ok.png' => $this->png(), 'x.png' => '<?php echo 1;']))->assertStatus(422);
         $this->assertSame([0, 0], [Record::count(), MediaAsset::count()]);
         $this->assertSame([], Storage::disk(config('cms.media.disk'))->allFiles());
     }
