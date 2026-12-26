@@ -160,7 +160,11 @@ final class RecordImporter
             return null;
         }
         foreach (['Y-m-d\TH:i', 'Y-m-d'] as $format) {
-            $d = is_string($value) ? CarbonImmutable::createFromFormat('!'.$format, $value, config('cms.display_timezone')) : false;
+            try { // Carbon throws on a value that does not fit the format
+                $d = is_string($value) ? CarbonImmutable::createFromFormat('!'.$format, $value, config('cms.display_timezone')) : false;
+            } catch (\Carbon\Exceptions\InvalidFormatException) {
+                continue;
+            }
             if ($d && $d->format($format) === $value) {
                 return $d->utc();
             }

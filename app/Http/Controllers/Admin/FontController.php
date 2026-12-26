@@ -42,7 +42,7 @@ class FontController extends Controller
         $site = Site::findOrFail(Site::defaultId());
         $site->forceFill(['fonts' => [...($site->fonts ?? []), ['id' => $id, 'family' => $data['family'], 'weight' => (int) $data['weight'], 'style' => $data['style'], 'file' => $file]]])->save();
 
-        Audit::log('site.font_added', $site, ['family' => $data['family'], 'file' => $file]);
+        Audit::log('site.font_added', null, ['family' => $data['family'], 'file' => $file]);
 
         return back()->with('status', 'فونت اضافه شد؛ در همهٔ صفحه‌ها با نام «'.$data['family'].'» قابل استفاده است.');
     }
@@ -53,7 +53,7 @@ class FontController extends Controller
         $font = collect($site->fonts ?? [])->firstWhere('id', $id) ?? abort(404);
         $site->forceFill(['fonts' => collect($site->fonts)->reject(fn ($f) => $f['id'] === $id)->values()->all() ?: null])->save();
         File::delete(public_path('fonts/'.basename($font['file'])));
-        Audit::log('site.font_removed', $site, ['family' => $font['family'], 'file' => $font['file']]);
+        Audit::log('site.font_removed', null, ['family' => $font['family'], 'file' => $font['file']]);
 
         return back()->with('status', 'فونت حذف شد.');
     }
