@@ -25,7 +25,8 @@
       <button type="button" class="adm-iconbtn" data-move="up" title="بالا" aria-label="بالا"><x-admin.icon name="chevron-up" /></button>
       <button type="button" class="adm-iconbtn" data-move="down" title="پایین" aria-label="پایین"><x-admin.icon name="chevron-down" /></button>
     @endunless
-    @can('records.manage')<a class="adm-iconbtn" href="{{ route('admin.records.create', ['type' => $item['type_key'], 'categories' => $item['category_ids']]) }}" title="درج رکورد برای این ماژول" aria-label="درج رکورد برای این ماژول"><x-admin.icon name="plus" /></a>@endcan
+    @can('records.manage')<a class="adm-iconbtn" href="{{ route('admin.records.create', ['type' => $item['type_key'], 'categories' => $item['category_ids']]) }}" title="درج رکورد برای این ماژول" aria-label="درج رکورد برای این ماژول"><x-admin.icon name="plus" /></a>
+    <button type="button" class="adm-iconbtn" data-dialog-open="adm-import-{{ $item['id'] }}" title="درج سریع رکورد با JSON" aria-label="درج سریع رکورد با JSON"><x-admin.icon name="file-json" /></button>@endcan
     @if ($canModules)
       <form method="post" action="{{ route('admin.modules.quick', $item['module_id']) }}" class="adm-inline" data-ajax>
         @csrf @method('PUT')
@@ -51,6 +52,30 @@
       <button type="submit" class="adm-btn adm-btn-quiet">انتقال</button>
     </form>
   @endif
+  @can('records.manage')
+  <dialog class="adm-dialog" id="adm-import-{{ $item['id'] }}" aria-label="درج سریع رکورد">
+    <form method="post" action="{{ route('admin.records.import', $item['module_id']) }}" enctype="multipart/form-data" class="adm-dialog-box adm-form" data-import>
+      @csrf
+      <input type="hidden" name="page_id" value="{{ $page->id }}">
+      <h2 class="adm-part-title">درج سریع رکورد در «{{ $item['title'] }}» <button type="button" class="adm-iconbtn" data-dialog-open="adm-import-help-{{ $item['id'] }}" title="راهنما و نمونهٔ کامل" aria-label="راهنما"><x-admin.icon name="info" /></button></h2>
+      <label class="adm-field">JSON رکوردها<textarea name="json" class="adm-code" rows="8" dir="ltr" spellcheck="false" required placeholder='{"records": [ … ]}'></textarea></label>
+      <label class="adm-field">فایل zip متعلقات (اختیاری)<input type="file" name="zip" accept=".zip,application/zip"></label>
+      <ul class="adm-error-list" data-import-errors hidden></ul>
+      <p class="adm-hint" data-import-ok hidden></p>
+      <div class="adm-actions"><button type="submit" class="adm-btn"><x-admin.icon name="upload" />درج</button><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>بستن</button></div>
+    </form>
+  </dialog>
+  <dialog class="adm-dialog" id="adm-import-help-{{ $item['id'] }}" aria-label="راهنمای درج سریع">
+    <div class="adm-dialog-box">
+      @php($sample = json_encode(\App\Services\RecordImporter::sample($item['type_key']), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
+      <p>هر رکورد در دستهٔ این ماژول و به زبان همین صفحه ساخته می‌شود. فقط <bdi dir="ltr">name</bdi> (یا <bdi dir="ltr">title</bdi>) اجباری است{{ $item['type_key'] === 'link' ? '؛ برای پیوند، url هم اجباری است' : '' }}. <bdi dir="ltr">status</bdi>: <bdi dir="ltr">published</bdi> (پیش‌فرض) یا <bdi dir="ltr">draft</bdi>. <bdi dir="ltr">date</bdi>: <bdi dir="ltr">2026-12-26T10:30</bdi> یا <bdi dir="ltr">2026-12-26</bdi>.</p>
+      <p>فایل‌ها: نام‌های <bdi dir="ltr">images</bdi> و <bdi dir="ltr">files</bdi> باید دقیقاً با نام فایل‌های داخل zip یکی باشد (همه در ریشهٔ zip، بدون پوشه). <bdi dir="ltr">featured</bdi> یکی از images است. هر فایلی که در JSON هست باید در zip باشد و هر فایل zip باید در JSON آمده باشد. عنوان و alt هر فایل از عنوان رکورد گرفته می‌شود.</p>
+      <p>اگر هر بخش خطا داشته باشد هیچ رکوردی ساخته نمی‌شود و خطاها با شمارهٔ رکورد نشان داده می‌شوند. حداکثر {{ \App\Services\RecordImporter::MAX_RECORDS }} رکورد.</p>
+      <pre class="adm-code" dir="ltr">{{ $sample }}</pre>
+      <div class="adm-actions"><button type="button" class="adm-btn" data-copy="{{ $sample }}"><x-admin.icon name="clipboard" />کپی نمونه</button><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>بستن</button></div>
+    </div>
+  </dialog>
+  @endcan
   @if ($canModules)
   <dialog class="adm-dialog" id="adm-cats-{{ $item['id'] }}" aria-label="دسته‌بندی ماژول">
     <form method="post" action="{{ route('admin.modules.quick', $item['module_id']) }}" class="adm-dialog-box adm-form" data-ajax>
