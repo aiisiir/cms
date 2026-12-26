@@ -70,16 +70,25 @@ class SiteFontsTest extends TestCase
         $this->assertSame('@font-face{font-family:"Vazirmatn";font-weight:400;font-style:normal;font-display:swap;src:url("/fonts/vazirmatn-400-ab12cd34.woff2") format("woff2")}', $css);
     }
 
+    /** The text of the page's css bundle(s): view/template css goes into /assets/<hash>.css, not inline. */
+    private function pageCss(string $url): string
+    {
+        $html = $this->get($url)->assertOk()->getContent();
+        preg_match_all('#/assets/([a-f0-9]{32})\.css#', $html, $m);
+
+        return implode("\n", array_map(fn ($h) => (string) file_get_contents(\App\Support\AssetBundle::path($h, 'css')), $m[1]));
+    }
+
     public function test_only_the_fonts_a_template_or_page_chose_are_printed_and_the_choice_is_validated(): void
     {
         $this->post('/admin/fonts', ['family' => 'Vazirmatn', 'weight' => 400, 'style' => 'normal', 'font' => $this->font('v.woff2', 'wOF2'.str_repeat('x', 40))]);
         $template = $this->template('<main>[{PART_hero}]</main>');
         $page = $this->page('fa-home', ['template_id' => $template->id, 'status' => 'published', 'language' => 'fa']);
 
-        $this->get('/fa/fa-home')->assertOk()->assertDontSee('@font-face', false); // nothing chosen, nothing printed
+        $this->assertStringNotContainsString('@font-face', $this->pageCss('/fa/fa-home')); // nothing chosen, nothing printed
 
         $template->update(['fonts' => ['Vazirmatn']]);
-        $this->get('/fa/fa-home')->assertOk()->assertSee('font-family:"Vazirmatn"', false);
+        $this->assertStringContainsString('font-family:"Vazirmatn"', $this->pageCss('/fa/fa-home'));
 
         $this->put('/admin/pages/'.$page->id, ['name' => 'fa-home', 'language' => 'fa', 'status' => 'published', 'template_id' => $template->id, 'fonts' => ['Nope']])->assertSessionHasErrors('fonts.0');
     }
