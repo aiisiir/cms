@@ -76,10 +76,10 @@ class ModuleScaffoldTest extends TestCase
         [$a, $b] = [Module::orderBy('id')->first(), Module::orderByDesc('id')->first()];
         $shared = $a->view_id;
 
-        $this->put("/admin/modules/{$b->id}/quick", ['own_view' => 1, 'view_html' => '<i>mine</i>'])->assertSessionHasNoErrors();
+        $this->put("/admin/modules/{$b->id}/quick", ['own_view' => 1, 'own_name' => 'My box', 'own_html' => '<i>mine</i>'])->assertSessionHasNoErrors();
         $this->assertNotSame($shared, $b->fresh()->view_id);
         $this->assertSame('<i>mine</i>', $b->fresh()->view->html);
-        $this->assertSame('Home - اخبار', $b->fresh()->view->title);
+        $this->assertSame('My box', $b->fresh()->view->title);
         $this->assertSame($shared, $a->fresh()->view_id);
         $this->assertSame(\App\Rendering\ModuleInspector::HTML, $a->fresh()->view->html); // the shared one is untouched
     }

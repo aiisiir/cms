@@ -50,10 +50,10 @@ final class ModuleScaffold
     }
 
     /** A private copy of the module's view (named "<page> - <module>") for the module that wants to differ from the others. */
-    public function ownView(Module $module, ?Page $page): ModuleView
+    public function ownView(Module $module, ?Page $page, ?string $title = null): ModuleView
     {
         $label = ($page ? ($page->title ?: $page->name).' - ' : '').($module->title ?: ModuleRegistry::get($module->type_key)->label);
-        $copy = $module->view->replicate(['is_preset', 'created_at', 'updated_at', 'deleted_at'])->fill(['title' => mb_substr($label, 0, 255), 'name' => 'module-'.$module->id, 'is_preset' => false, 'created_by' => Auth::id(), 'updated_by' => Auth::id()]);
+        $copy = $module->view->replicate(['is_preset', 'created_at', 'updated_at', 'deleted_at'])->fill(['title' => mb_substr(filled($title) ? $title : $label, 0, 255), 'name' => 'module-'.$module->id, 'is_preset' => false, 'created_by' => Auth::id(), 'updated_by' => Auth::id()]);
         $copy->save();
         $module->update(['view_id' => $copy->id]);
 

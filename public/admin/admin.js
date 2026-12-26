@@ -522,10 +522,13 @@ document.querySelectorAll('[data-page-filter]').forEach((box) => {
 
 /* A select with [data-switch] shows the [data-when="value"] blocks of its form for the chosen value, hides the [data-hide-when="value"] ones and makes [data-readonly-when="value"] fields read-only. */
 const applySwitch = (sel) => {
-  sel.form.querySelectorAll('[data-when]').forEach((el) => { el.hidden = el.dataset.when !== sel.value; });
-  sel.form.querySelectorAll('[data-hide-when]').forEach((el) => { el.hidden = el.dataset.hideWhen === sel.value; });
-  sel.form.querySelectorAll('[data-readonly-when]').forEach((el) => { el.readOnly = el.dataset.readonlyWhen === sel.value; });
+  const scope = sel.closest('[data-switch-scope]') ?? sel.form; // a block can have its own select (the own-view fieldset)
+  scope.querySelectorAll('[data-when]').forEach((el) => { el.hidden = el.dataset.when !== sel.value; });
+  scope.querySelectorAll('[data-hide-when]').forEach((el) => { el.hidden = el.dataset.hideWhen === sel.value; });
+  scope.querySelectorAll('[data-readonly-when]').forEach((el) => { el.readOnly = el.dataset.readonlyWhen === sel.value; });
 };
+/* The own-view block is sent only while it is open: a closed <details> keeps its fieldset disabled. */
+document.addEventListener('toggle', (e) => { if (e.target.matches?.('[data-own-view]')) e.target.querySelector('fieldset').disabled = !e.target.open; }, true);
 /* Delegated, so a select that arrives with a swapped page (layout screen) works without a reload. */
 document.addEventListener('change', (e) => e.target.matches?.('[data-switch]') && applySwitch(e.target));
 window.admSwitches = (root = document) => root.querySelectorAll('[data-switch]').forEach(applySwitch);

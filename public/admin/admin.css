@@ -554,3 +554,8 @@ pre.adm-code { min-height: 0; max-block-size: 16rem; overflow: auto; margin: 0; 
 .adm-ptree-row:hover { background: var(--adm-side-hover-strong); color: var(--adm-accent-text); }
 .adm-ptree-row.is-active { background: var(--adm-accent); color: var(--adm-accent-text); font-weight: 700; }
 .adm-ptree-row.is-active :is(a, .adm-iconbtn, .adm-tree-toggle, small), .adm-ptree-row:hover :is(a, .adm-tree-toggle, small) { color: inherit; }
+
+/* «اعمال نمای اختصاصی»: the summary is the button; its block opens right under it. */
+.adm-own-view > summary { display: inline-block; list-style: none; cursor: pointer; }
+.adm-own-view > summary::-webkit-details-marker { display: none; }
+.adm-own-view fieldset { display: grid; gap: var(--adm-gap-s); margin: var(--adm-gap-s) 0 0; padding: 0; border: 0; }

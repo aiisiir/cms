@@ -109,7 +109,18 @@
         @endforeach
         @if ($item['view']['preset'] || $item['view']['users'] > 1)
         <span class="adm-hint">{{ $item['view']['preset'] ? 'نمای آماده است و ویرایش نمی‌شود.' : 'این نما برای '.$item['view']['users'].' ماژول استفاده می‌شود؛ تغییر کد برای همه‌ی آن‌ها اعمال می‌شود.' }}</span>
-        <label class="adm-check"><input type="checkbox" name="own_view" value="1"> نمای اختصاصی برای همین ماژول (ساخت کپی قابل‌ویرایش)</label>
+        <details class="adm-own-view" data-own-view>
+          <summary class="adm-btn adm-btn-quiet">اعمال نمای اختصاصی</summary>
+          <fieldset disabled data-switch-scope>
+            <input type="hidden" name="own_view" value="1">
+            <label class="adm-field">نام نمای اختصاصی<input name="own_name" maxlength="255" value="{{ $page->title ?: $page->name }} - {{ $item['title'] }}"></label>
+            <select data-switch aria-label="کد نمای اختصاصی" class="adm-code-pick"><option value="">کد نما: بستن</option><option value="html">کد نما: Mustache</option><option value="css">کد نما: CSS</option><option value="js">کد نما: JS</option></select>
+            @foreach (['html' => 'Mustache', 'css' => 'CSS', 'js' => 'JS'] as $part => $label)
+            <textarea name="own_{{ $part }}" class="adm-code" rows="6" dir="ltr" spellcheck="false" aria-label="{{ $label }}" data-when="{{ $part }}" hidden>{{ $item['view'][$part] }}</textarea>
+            @endforeach
+            <span class="adm-hint">با ذخیره، فقط همین ماژول یک نمای تازه (کپی از نمای فعلی با کدی که اینجا نوشتید) می‌گیرد؛ بقیه دست نمی‌خورند.</span>
+          </fieldset>
+        </details>
         @endif
       </div>
       @endif @endcan

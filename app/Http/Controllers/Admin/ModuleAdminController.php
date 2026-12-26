@@ -74,19 +74,24 @@ class ModuleAdminController extends Controller
             'view_html' => ['nullable', 'string'], // the module's view code, edited from the gear popup (super admin only)
             'view_css' => ['nullable', 'string'],
             'view_js' => ['nullable', 'string'],
-            'own_view' => ['boolean'], // give this module its own copy of the view first (a shared or shipped one is never changed by accident)
+            'own_view' => ['boolean'], // the «نمای اختصاصی» button was used: this module gets its own copy of the view, made from own_name / own_html / own_css / own_js
+            'own_name' => ['nullable', 'string', 'max:255'],
+            'own_html' => ['nullable', 'string'],
+            'own_css' => ['nullable', 'string'],
+            'own_js' => ['nullable', 'string'],
             'categories_sent' => ['boolean'], // the gear/category popups send the whole choice, so "none ticked" is a choice too
             'categories' => ['array'],
             'categories.*' => ['integer', 'exists:categories,id'],
         ]);
         $ids = $request->boolean('categories_sent') ? $data['categories'] ?? [] : null;
         $code = Arr::only($data, ['view_html', 'view_css', 'view_js']);
-        unset($data['categories'], $data['categories_sent'], $data['own_view'], $data['view_html'], $data['view_css'], $data['view_js']);
+        $own = $request->boolean('own_view') ? ['name' => $data['own_name'] ?? null, 'code' => ['view_html' => $data['own_html'] ?? null, 'view_css' => $data['own_css'] ?? null, 'view_js' => $data['own_js'] ?? null]] : null;
+        unset($data['categories'], $data['categories_sent'], $data['own_view'], $data['own_name'], $data['own_html'], $data['own_css'], $data['own_js'], $data['view_html'], $data['view_css'], $data['view_js']);
         array_key_exists('attachments', $data) && $data['settings'] = ['attachments' => $data['attachments']] + ($module->settings ?? []);
         unset($data['attachments']);
         array_key_exists('icons', $data) && $data['icons'] = $this->parseIcons((string) $data['icons']);
         $module->update($data + ['updated_by' => Auth::id()]);
-        $request->boolean('own_view') && $this->giveOwnView($module->fresh('view'), $scaffold);
+        $own && $this->giveOwnView($module->fresh('view'), $scaffold, $own['name']) && ($code = $own['code']);
         $code === [] || $this->saveViewCode($module->fresh(), $code);
         try {
             $ids !== null && $module->syncCategories($ids);
@@ -97,11 +102,14 @@ class ModuleAdminController extends Controller
         return back()->with('status', 'ماژول ذخیره شد.');
     }
 
-    private function giveOwnView(Module $module, ModuleScaffold $scaffold): void
+    /** @return true so the caller can switch to the new view's code */
+    private function giveOwnView(Module $module, ModuleScaffold $scaffold, ?string $name): bool
     {
         Gate::authorize('views.manage');
         $module->view ?? throw ValidationException::withMessages(['view_html' => 'ماژول نما ندارد؛ اول یک نما انتخاب کنید.']);
-        $scaffold->ownView($module, Page::query()->whereHas('placements', fn ($q) => $q->where('module_id', $module->id))->first());
+        $scaffold->ownView($module, Page::query()->whereHas('placements', fn ($q) => $q->where('module_id', $module->id))->first(), $name);
+
+        return true;
     }
 
     /** The Mustache/CSS/JS fields of the gear popup write into the module's own view (shared by every module that uses it). A shipped preset is never edited. */
