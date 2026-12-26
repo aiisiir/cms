@@ -80,6 +80,7 @@
     </label>
     <x-admin.picker name="categories" label="دسته‌بندی‌ها (فقط دسته‌های انتهایی)" :options="$categoryOptions" :selected="old('categories', $categoryIds)" />
     @error('categories')<span class="adm-error">{{ $message }}</span>@enderror
+    @include('admin.partials.font-select', ['selected' => old('fonts', $page->fonts ?? [])])
     <label class="adm-check">
       <input type="checkbox" name="is_home" value="1" @checked(old('is_home', $page->is_home))> صفحهٔ اصلی این زبان
     </label>

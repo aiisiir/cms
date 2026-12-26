@@ -45,7 +45,8 @@ final class PageRenderer
         $this->nonce->inlineEvents = (bool) $template->inline_events; // (a page without a template has none)
         $site = Site::query()->find($page->site_id);
         $this->nonce->scriptHosts = $site?->scriptHosts() ?? [];
-        $site?->fonts && $context->css['fonts'] = SiteFonts::css($site->fonts); // the site's uploaded fonts, usable by name in any template's css
+        $families = array_merge($template->fonts ?? [], $page->fonts ?? []); // only the fonts this template and this page chose
+        $site?->fonts && $families && $context->css['fonts'] = SiteFonts::css($site->fonts, $families);
 
         $body = TemplateParts::fill((string) $template->html, $parts);
         $nonce = $this->nonce->value;

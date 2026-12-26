@@ -24,11 +24,11 @@ class Template extends Model
 
     public const MODES = ['body', 'document', 'json'];
 
-    protected $fillable = ['site_id', 'title', 'name', 'theme_name', 'mode', 'html', 'layout', 'layout_css', 'head_items', 'css', 'js', 'css_enabled', 'js_enabled', 'inline_events', 'created_by', 'updated_by'];
+    protected $fillable = ['site_id', 'title', 'name', 'theme_name', 'mode', 'html', 'layout', 'layout_css', 'head_items', 'css', 'js', 'css_enabled', 'js_enabled', 'inline_events', 'fonts', 'created_by', 'updated_by'];
 
     protected function casts(): array
     {
-        return ['head_items' => 'array', 'layout' => 'array', 'layout_css' => 'boolean', 'parts' => 'array', 'css_enabled' => 'boolean', 'js_enabled' => 'boolean', 'inline_events' => 'boolean'];
+        return ['head_items' => 'array', 'layout' => 'array', 'layout_css' => 'boolean', 'parts' => 'array', 'css_enabled' => 'boolean', 'js_enabled' => 'boolean', 'inline_events' => 'boolean', 'fonts' => 'array'];
     }
 
     protected static function booted(): void

@@ -61,5 +61,7 @@ ALTER TABLE sites ADD COLUMN script_hosts VARCHAR(600) NULL AFTER theme_traversa
 ## Site fonts column (added 2026-12-26, no rebuild needed)
 ```sql
 ALTER TABLE sites ADD COLUMN fonts JSON NULL AFTER script_hosts;
+ALTER TABLE templates ADD COLUMN fonts JSON NULL AFTER inline_events;
+ALTER TABLE pages ADD COLUMN fonts JSON NULL AFTER head_items;
 ```
 `public/fonts/` must be writable and kept by deploys (fonts uploaded in the panel live there; it is git-ignored).

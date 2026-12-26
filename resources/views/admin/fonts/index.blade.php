@@ -9,7 +9,7 @@
 @section('title', 'فونت‌ها')
 @section('content')
 <div class="adm-card">
-  <p class="adm-hint">فایل فونت را اینجا بارگذاری کنید و در CSS قالب فقط نام آن را بنویسید، مثلاً <bdi dir="ltr"><code>font-family: 'Vazirmatn', sans-serif;</code></bdi>. نیازی به لینک‌دادن یا ویرایش قالب نیست. فونت از خود سایت بارگذاری می‌شود (سریع‌تر و بدون وابستگی به سرویس خارجی). فرمت پیشنهادی woff2 است.</p>
+  <p class="adm-hint">فایل فونت را اینجا بارگذاری کنید سپس در فرم قالب یا صفحه همان فونت را تیک بزنید و در CSS فقط نام آن را بنویسید، مثلاً <bdi dir="ltr"><code>font-family: 'Vazirmatn', sans-serif;</code></bdi>. فقط فونت‌های تیک‌خوردهٔ هر قالب/صفحه چاپ می‌شوند. فونت از خود سایت بارگذاری می‌شود (سریع‌تر و بدون وابستگی به سرویس خارجی). فرمت پیشنهادی woff2 است.</p>
   <form method="post" action="{{ route('admin.fonts.store') }}" enctype="multipart/form-data" class="adm-form">
     @csrf
     <div class="adm-row">

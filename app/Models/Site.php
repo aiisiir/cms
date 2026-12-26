@@ -23,6 +23,12 @@ class Site extends Model
         return array_values(array_filter(preg_split('/\s+/', trim((string) $this->script_hosts)) ?: [], fn ($h) => preg_match(self::HOST_RULE, $h) === 1));
     }
 
+    /** @return list<string> the family names of the uploaded fonts (what a template or a page may choose) */
+    public function fontFamilies(): array
+    {
+        return array_values(array_unique(array_column($this->fonts ?? [], 'family')));
+    }
+
     /** The zip-extraction rules saved in the site settings, in the shape App\Services\ThemeZip takes. */
     public function themeRules(): array
     {

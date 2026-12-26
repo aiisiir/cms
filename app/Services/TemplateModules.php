@@ -52,7 +52,7 @@ final class TemplateModules
     private function add(Page $page, string $part, string $typeKey): void
     {
         $type = ModuleRegistry::get($typeKey);
-        $module = Module::create(['type_key' => $type->key, 'title' => $type->label.' — '.($page->title ?: $page->name).' / '.$part, 'record_limit' => $type->defaultLimit, 'created_by' => Auth::id(), 'updated_by' => Auth::id()]);
+        $module = Module::create(['type_key' => $type->key, 'title' => $type->label, 'record_limit' => $type->defaultLimit, 'created_by' => Auth::id(), 'updated_by' => Auth::id()]);
         $this->scaffold->apply($module, $page);
         ModulePlacement::create(['page_id' => $page->id, 'part_key' => $part, 'module_id' => $module->id, 'position' => (int) ModulePlacement::where(['page_id' => $page->id, 'part_key' => $part])->max('position') + 1]);
     }

@@ -24,7 +24,7 @@ final class ModuleScaffold
 
     public function apply(Module $module, ?Page $page = null): void
     {
-        $label = ($page ? ($page->title ?: $page->name).' - ' : '').($page ? ModuleRegistry::get($module->type_key)->label : ($module->title ?: ModuleRegistry::get($module->type_key)->label));
+        $label = ($page ? ($page->title ?: $page->name).' - ' : '').($module->title ?: ModuleRegistry::get($module->type_key)->label);
 
         if ($module->view_id === null) {
             $view = ModuleView::create([

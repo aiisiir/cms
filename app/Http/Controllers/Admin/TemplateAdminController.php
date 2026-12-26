@@ -133,6 +133,8 @@ class TemplateAdminController extends Controller
             'theme_name' => ['required_if:mode,document', 'nullable', 'string', 'max:'.ThemeFolders::MAX_NAME, 'regex:'.ThemeFolders::NAME_RULE],
             'share_theme' => ['nullable', 'boolean'],
             'inline_events' => ['nullable', 'boolean'],
+            'fonts' => ['nullable', 'array'],
+            'fonts.*' => ['string', Rule::in(Site::query()->find(Site::defaultId())?->fontFamilies() ?? [])],
             'confirm_inline_events' => ['nullable', 'boolean'],
             'zip_mode' => ['nullable', Rule::in(['merge', 'replace', 'add'])],
         ], [
@@ -164,6 +166,7 @@ class TemplateAdminController extends Controller
         $data['layout_css'] = $request->boolean('layout_css');
         $data['css_enabled'] = $request->boolean('css_enabled');
         $data['js_enabled'] = $request->boolean('js_enabled');
+        $data['fonts'] = $data['fonts'] ?? [];
         $data['inline_events'] = $request->boolean('inline_events');
         if ($data['inline_events'] && ! $template->inline_events && ! $request->boolean('confirm_inline_events')) { // turning it on is a security decision: the form asks first, the server insists
             throw ValidationException::withMessages(['inline_events' => 'روشن‌کردن رویدادهای درون‌خطی باید با تأیید خطر انجام شود.']);

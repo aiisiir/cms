@@ -163,6 +163,8 @@ class PageAdminController extends Controller
             'categories' => ['nullable', 'array'],
             'categories.*' => ['integer', 'exists:categories,id'],
             'keywords' => ['nullable', 'string', 'max:1000'],
+            'fonts' => ['nullable', 'array'],
+            'fonts.*' => ['string', Rule::in(Site::query()->find(Site::defaultId())?->fontFamilies() ?? [])],
             'head_items' => ['nullable', 'array', 'max:30'],
             'head_items.*' => ['array'],
         ]);
@@ -173,7 +175,7 @@ class PageAdminController extends Controller
         } catch (\InvalidArgumentException $e) {
             throw ValidationException::withMessages(['head_items' => $e->getMessage()]);
         }
-        $data += ['slug' => null, 'parent_id' => null, 'is_home' => false, 'categories' => [], 'keywords' => null, 'title' => null]; // a browser omits empty/unchecked fields
+        $data += ['slug' => null, 'parent_id' => null, 'is_home' => false, 'categories' => [], 'keywords' => null, 'title' => null, 'fonts' => []]; // a browser omits empty/unchecked fields
         $data['slug'] = Slug::make($data['slug'] ?: ($data['title'] ?: $data['name']));
         $isNew = ! $page->exists;
         // A page that gets another template: say which parts would become «ناپیدا» and what to do with the modules a json template lists.

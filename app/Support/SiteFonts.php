@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * The site's uploaded fonts as @font-face rules (printed on every public page through the render context), so a template's CSS only
+ * The site's uploaded fonts as @font-face rules. A template and a page each choose the families they use (their `fonts` column); only those are printed, so a template's CSS only
  * writes `font-family: 'Vazirmatn'`. Family names are validated on upload (letters, digits, space, - and _), file names are generated,
  * so nothing from a user ends up in the CSS unchecked.
  *
@@ -23,9 +23,11 @@ final class SiteFonts
 
     public const FAMILY_RULE = '/^[A-Za-z0-9][A-Za-z0-9 _-]{0,39}$/';
 
-    /** @param list<array{family: string, weight: int, style: string, file: string}> $fonts */
-    public static function css(array $fonts): string
+    /** @param list<array{family: string, weight: int, style: string, file: string}> $fonts @param list<string> $families only these families are printed */
+    public static function css(array $fonts, array $families): string
     {
+        $fonts = array_filter($fonts, fn ($f) => in_array($f['family'] ?? '', $families, true));
+
         return implode("\n", array_map(fn ($f) => sprintf(
             '@font-face{font-family:"%s";font-weight:%d;font-style:%s;font-display:swap;src:url("/fonts/%s") format("%s")}',
             $f['family'], $f['weight'], $f['style'] === 'italic' ? 'italic' : 'normal', $f['file'], self::TYPES[pathinfo($f['file'], PATHINFO_EXTENSION)][0] ?? 'woff2',

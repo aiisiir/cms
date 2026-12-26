@@ -62,7 +62,7 @@ class PageLayoutController extends Controller
             in_array($data['part_key'], $page->template?->parts ?? [], true) || throw ValidationException::withMessages(['part_key' => 'این بخش در قالب صفحه نیست.']);
             $type = ($data['type_key'] ?? null) ? ModuleRegistry::get($data['type_key']) : null;
             $new = $type
-                ? Module::create(['type_key' => $type->key, 'title' => $type->label.' — '.($page->title ?: $page->name).' / '.$data['part_key'], 'record_limit' => $type->defaultLimit, 'created_by' => Auth::id(), 'updated_by' => Auth::id()])
+                ? Module::create(['type_key' => $type->key, 'title' => $type->label, 'record_limit' => $type->defaultLimit, 'created_by' => Auth::id(), 'updated_by' => Auth::id()])
                 : null;
             $new && $scaffold->apply($new, $page);
             $moduleId = $new?->id ?? $data['module_id'];
