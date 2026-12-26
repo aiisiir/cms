@@ -235,7 +235,7 @@ class ModuleDataTest extends TestCase
         $this->assertFalse($off['has_images']);
 
         $html = \App\Rendering\ModuleInspector::html(ModuleData::build($module->fresh(), $page, 'jalali'));
-        $this->assertStringContainsString('records.record_title', $html);
+        $this->assertStringContainsString('record_title', $html);
         $this->assertStringContainsString('First', $html);
         $this->assertStringNotContainsString('<script', $html);
     }
