@@ -23,3 +23,5 @@ release.zip
 # Extracted template zips (one folder per template); only the guard file is versioned.
 /public/theme/*
 !/public/theme/.htaccess
+# Fonts uploaded in the panel (Admin\FontController).
+/public/fonts/*

@@ -11,7 +11,7 @@ class Site extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'builder_css' => 'boolean'];
+        return ['is_active' => 'boolean', 'builder_css' => 'boolean', 'fonts' => 'array'];
     }
 
     /** One host of the script allow-list: cdn.example.com or *.example.com (no scheme, port or path; at least one dot). */

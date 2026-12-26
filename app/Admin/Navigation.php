@@ -36,6 +36,7 @@ final class Navigation
             ]),
             self::group('سیستم', 'settings', [
                 self::link('settings.manage', 'تنظیمات سایت', 'settings', 'admin.settings', ['admin.settings*']),
+                self::link('settings.manage', 'فونت‌ها', 'type', 'admin.fonts', ['admin.fonts*']),
                 self::link('templates.manage', 'متعلقات قالب‌ها', 'folder', 'admin.theme-folders', ['admin.theme-folders*']),
                 self::link('diagnostics.view', 'خطاها', 'triangle-alert', 'admin.errors', ['admin.errors*']),
                 ['label' => 'زباله‌دان', 'icon' => 'trash-2', 'url' => route('admin.trash'), 'routes' => ['admin.trash*']],

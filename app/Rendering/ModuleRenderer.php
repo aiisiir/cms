@@ -32,6 +32,8 @@ final class ModuleRenderer
 
         try {
             if (($module->settings['inspect'] ?? false) || $view === null) { // system view «مشاهده پارامترها»: also the default of every module without its own view
+                $context->css['inspect'] = ModuleInspector::CSS;
+
                 return ModuleInspector::html(ModuleData::build($module, $page, $calendar));
             }
             $html = $this->mustache->render(

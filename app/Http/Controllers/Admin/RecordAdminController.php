@@ -101,7 +101,7 @@ class RecordAdminController extends Controller
             // The attached files in their saved order (the library to add from is loaded by the browser from admin.media.picker).
             'attached' => $record->exists ? $record->attachments->map(fn (MediaAsset $m) => ['id' => $m->id, 'name' => $m->title ?: $m->name, 'kind' => $m->kind, 'thumb' => $m->kind === 'image' ? $m->controllerUrl().'?w=200&h=200' : null, 'visible' => (bool) $m->pivot->is_visible])->all() : [],
             'featuredId' => $record->exists ? $record->attachments()->wherePivot('is_featured', true)->value('media_assets.id') : null,
-            'categoryIds' => $record->exists ? $record->categories()->pluck('categories.id')->all() : [],
+            'categoryIds' => $record->exists ? $record->categories()->pluck('categories.id')->all() : array_map('intval', (array) request()->query('categories', [])), // a new record opened from a module's "+" starts in that module's categories
             'keywords' => $record->exists ? $record->keywords()->pluck('word')->implode(', ') : '',
             'recordDate' => $record->record_date?->setTimezone($tz)->format(self::FIELD_FORMAT),
             'publishAt' => $record->publish_at?->setTimezone($tz)->format(self::FIELD_FORMAT),

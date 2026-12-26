@@ -25,6 +25,7 @@
       <button type="button" class="adm-iconbtn" data-move="up" title="بالا" aria-label="بالا"><x-admin.icon name="chevron-up" /></button>
       <button type="button" class="adm-iconbtn" data-move="down" title="پایین" aria-label="پایین"><x-admin.icon name="chevron-down" /></button>
     @endunless
+    @can('records.manage')<a class="adm-iconbtn" href="{{ route('admin.records.create', ['type' => $item['type_key'], 'categories' => $item['category_ids']]) }}" title="درج رکورد برای این ماژول" aria-label="درج رکورد برای این ماژول"><x-admin.icon name="plus" /></a>@endcan
     @if ($canModules)
       <form method="post" action="{{ route('admin.modules.quick', $item['module_id']) }}" class="adm-inline" data-ajax>
         @csrf @method('PUT')
@@ -76,8 +77,17 @@
           <select name="view_id"><option value="">پیش‌فرض نوع ماژول</option>@foreach ($views as $v)@if ($v->module_type === null || $v->module_type === $item['type_key'])<option value="{{ $v->id }}" @selected($item['view_id'] === $v->id)>{{ $v->title }}</option>@endif @endforeach</select></label>
       </div>
       <label class="adm-field">آیکن‌ها <small>(هر خط یک آیکن؛ <bdi dir="ltr">|off</bdi> = پنهان)</small><textarea name="icons" class="adm-code" rows="1" dir="ltr">{{ $item['icons'] }}</textarea></label>
-      <label class="adm-field">کد کوتاه (برای درج در محتوای ماژول دیگر)
-        <span class="adm-reveal"><input value="{{ $item['shortcode'] }}" readonly dir="ltr" class="adm-code"><button type="button" class="adm-iconbtn" data-copy="{{ $item['shortcode'] }}" title="کپی کد" aria-label="کپی کد"><x-admin.icon name="clipboard" /></button></span></label>
+      @can('views.manage')@if ($item['view'])
+      <div class="adm-field">
+        <select data-switch aria-label="کد نما" class="adm-code-pick"><option value="">کد نما: بستن</option><option value="html">کد نما: Mustache</option><option value="css">کد نما: CSS</option><option value="js">کد نما: JS</option></select>
+        @foreach (['html' => 'Mustache', 'css' => 'CSS', 'js' => 'JS'] as $part => $label)
+        <textarea name="view_{{ $part }}" class="adm-code" rows="6" dir="ltr" spellcheck="false" aria-label="{{ $label }}" data-when="{{ $part }}" hidden @readonly($item['view']['preset'])>{{ $item['view'][$part] }}</textarea>
+        @endforeach
+        @if ($item['view']['preset'])<span class="adm-hint">نمای آماده است و ویرایش نمی‌شود؛ از «نماها» کپی بگیرید.</span>
+        @elseif ($item['view']['users'] > 1)<span class="adm-hint">این نما برای {{ $item['view']['users'] }} ماژول استفاده می‌شود؛ تغییر کد برای همه‌ی آن‌ها اعمال می‌شود.</span>@endif
+      </div>
+      @endif @endcan
+      <small class="adm-hint">کد کوتاه برای درج در محتوای ماژول دیگر: <code dir="ltr">{{ $item['shortcode'] }}</code> <button type="button" class="adm-iconbtn" data-copy="{{ $item['shortcode'] }}" title="کپی کد" aria-label="کپی کد"><x-admin.icon name="clipboard" /></button></small>
       @if ($item['shared_with'])<p class="adm-hint">ماژول مشترک است؛ با تغییر آن، صفحه‌های زیر هم عوض می‌شوند: @foreach ($item['shared_with'] as $other)<a href="{{ route('admin.pages.layout', $other['id']) }}">{{ $other['title'] }}</a>{{ ! $loop->last ? '، ' : '' }}@endforeach</p>@endif
       <p><a href="{{ route('admin.modules.edit', $item['module_id']) }}">همهٔ تنظیمات ماژول…</a></p>
       <div class="adm-actions"><button type="submit" class="adm-btn"><x-admin.icon name="save" />ذخیره</button><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>انصراف</button></div>

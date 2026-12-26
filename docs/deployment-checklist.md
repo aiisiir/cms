@@ -57,3 +57,9 @@ Existing database: run once in phpMyAdmin (new databases get them from the migra
 ALTER TABLE templates ADD COLUMN inline_events TINYINT(1) NOT NULL DEFAULT 0 AFTER js_enabled;
 ALTER TABLE sites ADD COLUMN script_hosts VARCHAR(600) NULL AFTER theme_traversal;
 ```
+
+## Site fonts column (added 2026-12-26, no rebuild needed)
+```sql
+ALTER TABLE sites ADD COLUMN fonts JSON NULL AFTER script_hosts;
+```
+`public/fonts/` must be writable and kept by deploys (fonts uploaded in the panel live there; it is git-ignored).

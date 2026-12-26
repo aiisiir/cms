@@ -3,7 +3,7 @@
 namespace App\Rendering;
 
 use App\Models\{Locale, Page, Site, Template};
-use App\Support\{AssetBundle, CspNonce, TemplateHead, TemplateLayout, TemplateParts};
+use App\Support\{AssetBundle, CspNonce, SiteFonts, TemplateHead, TemplateLayout, TemplateParts};
 
 /**
  * Turns a page into the variables of the Blade shell `site.document`:
@@ -43,7 +43,9 @@ final class PageRenderer
         }
 
         $this->nonce->inlineEvents = (bool) $template->inline_events; // (a page without a template has none)
-        $this->nonce->scriptHosts = Site::query()->find($page->site_id)?->scriptHosts() ?? [];
+        $site = Site::query()->find($page->site_id);
+        $this->nonce->scriptHosts = $site?->scriptHosts() ?? [];
+        $site?->fonts && $context->css['fonts'] = SiteFonts::css($site->fonts); // the site's uploaded fonts, usable by name in any template's css
 
         $body = TemplateParts::fill((string) $template->html, $parts);
         $nonce = $this->nonce->value;

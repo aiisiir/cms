@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{DashboardController, CategoryAdminController, ErrorLogController, RoleAdminController, UserAdminController, ModuleAdminController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, SettingsController, TrashController, ThemeFolderController};
+use App\Http\Controllers\Admin\{DashboardController, FontController, CategoryAdminController, ErrorLogController, RoleAdminController, UserAdminController, ModuleAdminController, TemplateAdminController, ViewAdminController, LoginController, MediaAdminController, PageAdminController, PageLayoutController, RecordAdminController, SettingsController, TrashController, ThemeFolderController};
 use App\Http\Controllers\{AssetController, MediaController, PageController};
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -53,6 +53,9 @@ Route::prefix('admin')->middleware(\App\Http\Middleware\KeepEmbed::class)->name(
         Route::middleware('can:settings.manage')->group(function (): void {
             Route::get('settings', [SettingsController::class, 'edit'])->name('settings');
             Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
+            Route::get('fonts', [FontController::class, 'index'])->name('fonts');
+            Route::post('fonts', [FontController::class, 'store'])->middleware('throttle:20,1')->name('fonts.store');
+            Route::delete('fonts/{id}', [FontController::class, 'destroy'])->where('id', '[a-f0-9]{8}')->name('fonts.destroy');
         });
 
         Route::middleware('can:diagnostics.view')->group(function (): void {

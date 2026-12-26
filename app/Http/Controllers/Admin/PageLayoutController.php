@@ -7,7 +7,7 @@ use App\Admin\{CategoryOptions, PageLayout};
 use App\Http\Controllers\Controller;
 use App\Models\{Module, ModulePlacement, ModuleView, Page, Template};
 use App\Modules\ModuleRegistry;
-use App\Services\PageCopier;
+use App\Services\{ModuleScaffold, PageCopier};
 use Illuminate\Http\{JsonResponse, RedirectResponse, Request};
 use Illuminate\Support\Facades\{Auth, DB, Gate};
 use Illuminate\Validation\Rule;
@@ -48,7 +48,7 @@ class PageLayoutController extends Controller
      * Puts a module at the end of a part: an existing one (module_id; the same module may be added again) or a NEW one
      * of a chosen type (type_key; it is created here, with the type's defaults, so it needs modules.manage).
      */
-    public function store(Request $request, Page $page): RedirectResponse
+    public function store(Request $request, Page $page, ModuleScaffold $scaffold): RedirectResponse
     {
         $data = $request->validate([
             'part_key' => ['required', 'string'],
@@ -57,13 +57,15 @@ class PageLayoutController extends Controller
         ]);
         ($data['type_key'] ?? null) && Gate::authorize('modules.manage');
 
-        DB::transaction(function () use ($page, $data): void {
+        DB::transaction(function () use ($page, $data, $scaffold): void {
             $page = Page::query()->with('template')->lockForUpdate()->findOrFail($page->id);
             in_array($data['part_key'], $page->template?->parts ?? [], true) || throw ValidationException::withMessages(['part_key' => 'این بخش در قالب صفحه نیست.']);
             $type = ($data['type_key'] ?? null) ? ModuleRegistry::get($data['type_key']) : null;
-            $moduleId = $type
-                ? Module::create(['type_key' => $type->key, 'title' => $type->label.' — '.($page->title ?: $page->name).' / '.$data['part_key'], 'record_limit' => $type->defaultLimit, 'created_by' => Auth::id(), 'updated_by' => Auth::id()])->id
-                : $data['module_id'];
+            $new = $type
+                ? Module::create(['type_key' => $type->key, 'title' => $type->label.' — '.($page->title ?: $page->name).' / '.$data['part_key'], 'record_limit' => $type->defaultLimit, 'created_by' => Auth::id(), 'updated_by' => Auth::id()])
+                : null;
+            $new && $scaffold->apply($new, $page);
+            $moduleId = $new?->id ?? $data['module_id'];
             ModulePlacement::create(['page_id' => $page->id, 'part_key' => $data['part_key'], 'module_id' => $moduleId, 'position' => (int) ModulePlacement::where(['page_id' => $page->id, 'part_key' => $data['part_key']])->max('position') + 1]);
         });
 

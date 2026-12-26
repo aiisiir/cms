@@ -2,7 +2,8 @@
 
 namespace App\Admin;
 
-use App\Models\{ModulePlacement, Page};
+use App\Models\{Module, ModulePlacement, Page};
+use Illuminate\Support\Collection;
 
 /**
  * What the layout screen shows for one page: the template's parts IN THE ORDER THEY APPEAR in the template,
@@ -22,14 +23,15 @@ final class PageLayout
         $parts = array_fill_keys($partKeys, []);
         $hidden = [];
 
-        $placements = $page->placements()->with('module.categories')->get();
+        $placements = $page->placements()->with('module.categories', 'module.view')->get();
+        $viewUsers = Module::query()->whereIn('view_id', $placements->pluck('module.view_id')->filter()->unique())->groupBy('view_id')->selectRaw('view_id, count(*) as users')->pluck('users', 'view_id');
         $sharedWith = self::sharedWith($page, $placements->pluck('module_id')->all());
 
         foreach ($placements as $placement) {
             if ($placement->module === null) {
                 continue; // the module is in the trash; its placement stays and comes back with it
             }
-            $item = self::item($placement, $sharedWith[$placement->module_id] ?? []);
+            $item = self::item($placement, $sharedWith[$placement->module_id] ?? [], $viewUsers);
             in_array($placement->part_key, $partKeys, true) ? $parts[$placement->part_key][] = $item : $hidden[] = $item;
         }
 
@@ -52,7 +54,7 @@ final class PageLayout
     }
 
     /** @return array<string, mixed> */
-    private static function item(ModulePlacement $p, array $sharedWith): array
+    private static function item(ModulePlacement $p, array $sharedWith, Collection $viewUsers): array
     {
         $m = $p->module;
 
@@ -71,6 +73,7 @@ final class PageLayout
             'record_limit' => $m->record_limit,
             'attachments' => ($m->settings['attachments'] ?? true) !== false,
             'view_id' => $m->view_id,
+            'view' => $m->view ? ['html' => $m->view->html, 'css' => $m->view->css, 'js' => $m->view->js, 'preset' => $m->view->is_preset, 'users' => (int) ($viewUsers[$m->view_id] ?? 1)] : null, // the code edited in the gear popup
             'category_ids' => $m->categories->pluck('id')->all(),
             'icons' => collect($m->icons ?? [])->map(fn ($i) => ($i['icon'] ?? '').(($i['enabled'] ?? true) ? '' : '|off'))->implode("\n"),
             'shortcode' => '[{MODULE_'.$m->id.'}]', // paste into any content to show this module there

@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\{Auth, DB};
  */
 final class TemplateModules
 {
+    public function __construct(private readonly ModuleScaffold $scaffold) {}
+
     public function apply(Template $template, Page $page, string $mode): void
     {
         $spec = TemplateLayout::modules($template->layout ?? []);
@@ -51,6 +53,7 @@ final class TemplateModules
     {
         $type = ModuleRegistry::get($typeKey);
         $module = Module::create(['type_key' => $type->key, 'title' => $type->label.' — '.($page->title ?: $page->name).' / '.$part, 'record_limit' => $type->defaultLimit, 'created_by' => Auth::id(), 'updated_by' => Auth::id()]);
+        $this->scaffold->apply($module, $page);
         ModulePlacement::create(['page_id' => $page->id, 'part_key' => $part, 'module_id' => $module->id, 'position' => (int) ModulePlacement::where(['page_id' => $page->id, 'part_key' => $part])->max('position') + 1]);
     }
 }
