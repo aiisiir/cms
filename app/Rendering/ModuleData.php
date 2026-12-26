@@ -12,7 +12,7 @@ use Illuminate\Support\Arr;
  * Builds the data every view receives: ONE naming convention for all modules (decision of the owner).
  * Mustache prints it as {{...}}; the same array is also given as JSON ({{{json}}}) for scripts.
  *
- * module   id, title, show_title, icons (enabled ones only), settings
+ * module   id, type, part (the page part it sits in), categories[] (id, title, name, path), title, show_title, icons (enabled ones only), settings
  * page     id, title, name, slug, url, language, content
  *          ([{MODULE_12}] inside any content is replaced by that module's HTML, see ModuleRenderer)  
  * records  list; each: id, record_title (optional), record_name (required), summary, content, icon, keywords[],
@@ -34,7 +34,7 @@ final class ModuleData
     public const ORDERS = ['position' => ['position', 'asc'], 'date_desc' => ['record_date', 'desc'], 'date_asc' => ['record_date', 'asc']];
 
     /** @return array<string, mixed> */
-    public static function build(Module $module, Page $page, string $calendar, ?\Closure $expand = null): array
+    public static function build(Module $module, Page $page, string $calendar, ?\Closure $expand = null, ?string $part = null): array
     {
         $records = self::records($module, $page);
         $tree = Category::query()->where('site_id', $page->site_id)->get()->keyBy('id');
@@ -43,6 +43,9 @@ final class ModuleData
         $data = [
             'module' => [
                 'id' => $module->id,
+                'type' => $module->type_key,
+                'part' => $part,
+                'categories' => $module->categories->map(fn ($c) => Arr::only(self::category($c, $tree), ['id', 'title', 'name', 'path']))->values()->all(),
                 'title' => $module->title,
                 'show_title' => $module->show_title,
                 'icons' => array_values(array_filter($module->icons ?? [], fn ($i) => ($i['enabled'] ?? false) && ($i['icon'] ?? '') !== '')),

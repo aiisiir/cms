@@ -24,7 +24,7 @@ final class ModuleRenderer
     public function __construct(private readonly Engine $mustache) {}
 
     /** @return string|null the module's HTML; null when its view is broken. Its css/js go to the context. */
-    public function render(Module $module, Page $page, string $calendar, ?RenderContext $context = null): ?string
+    public function render(Module $module, Page $page, string $calendar, ?RenderContext $context = null, ?string $part = null): ?string
     {
         $context ??= new RenderContext;
         $view = $module->view;
@@ -34,12 +34,12 @@ final class ModuleRenderer
             if (($module->settings['inspect'] ?? false) || $view === null) { // system view «مشاهده پارامترها»: also the default of every module without its own view
                 $context->css['inspect'] = ModuleInspector::CSS;
 
-                return ModuleInspector::html(ModuleData::build($module, $page, $calendar));
+                return ModuleInspector::html(ModuleData::build($module, $page, $calendar, null, $part));
             }
-            $html = $this->mustache->render(
-                $view?->html ?? $module->type()->defaultViewHtml(),
-                ModuleData::build($module, $page, $calendar, fn (?string $content) => $this->expand($content, $page, $calendar, $context)),
-            );
+            $data = ModuleData::build($module, $page, $calendar, fn (?string $content) => $this->expand($content, $page, $calendar, $context), $part);
+            // {{inspect_json}} is the parameters view's variable: built only for a view that asks for it.
+            str_contains($view->html, 'inspect_json') && $data['inspect_json'] = ModuleInspector::json($data);
+            $html = $this->mustache->render($view->html, $data);
         } catch (Throwable $e) {
             // The code and the module/page ids let the super admin find this exact failure in the error log.
             $context->errors[] = ['module_id' => $module->id, 'code' => Diag::report($e, ['module_id' => $module->id, 'page_id' => $page->id, 'view_id' => $view?->id])];

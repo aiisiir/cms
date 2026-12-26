@@ -60,7 +60,7 @@ class ModuleAdminController extends Controller
     }
 
     /** The gear popup and on/off switch of the layout screen: only the fields sent change (categories and the view's own settings stay). */
-    public function quick(Request $request, Module $module): RedirectResponse
+    public function quick(Request $request, Module $module, ModuleScaffold $scaffold): RedirectResponse
     {
         $data = $request->validate([
             'title' => ['nullable', 'string', 'max:255'],
@@ -74,17 +74,19 @@ class ModuleAdminController extends Controller
             'view_html' => ['nullable', 'string'], // the module's view code, edited from the gear popup (super admin only)
             'view_css' => ['nullable', 'string'],
             'view_js' => ['nullable', 'string'],
+            'own_view' => ['boolean'], // give this module its own copy of the view first (a shared or shipped one is never changed by accident)
             'categories_sent' => ['boolean'], // the gear/category popups send the whole choice, so "none ticked" is a choice too
             'categories' => ['array'],
             'categories.*' => ['integer', 'exists:categories,id'],
         ]);
         $ids = $request->boolean('categories_sent') ? $data['categories'] ?? [] : null;
         $code = Arr::only($data, ['view_html', 'view_css', 'view_js']);
-        unset($data['categories'], $data['categories_sent'], $data['view_html'], $data['view_css'], $data['view_js']);
+        unset($data['categories'], $data['categories_sent'], $data['own_view'], $data['view_html'], $data['view_css'], $data['view_js']);
         array_key_exists('attachments', $data) && $data['settings'] = ['attachments' => $data['attachments']] + ($module->settings ?? []);
         unset($data['attachments']);
         array_key_exists('icons', $data) && $data['icons'] = $this->parseIcons((string) $data['icons']);
         $module->update($data + ['updated_by' => Auth::id()]);
+        $request->boolean('own_view') && $this->giveOwnView($module->fresh('view'), $scaffold);
         $code === [] || $this->saveViewCode($module->fresh(), $code);
         try {
             $ids !== null && $module->syncCategories($ids);
@@ -93,6 +95,13 @@ class ModuleAdminController extends Controller
         }
 
         return back()->with('status', 'ماژول ذخیره شد.');
+    }
+
+    private function giveOwnView(Module $module, ModuleScaffold $scaffold): void
+    {
+        Gate::authorize('views.manage');
+        $module->view ?? throw ValidationException::withMessages(['view_html' => 'ماژول نما ندارد؛ اول یک نما انتخاب کنید.']);
+        $scaffold->ownView($module, Page::query()->whereHas('placements', fn ($q) => $q->where('module_id', $module->id))->first());
     }
 
     /** The Mustache/CSS/JS fields of the gear popup write into the module's own view (shared by every module that uses it). A shipped preset is never edited. */

@@ -38,7 +38,7 @@ final class PageRenderer
             if ($module === null || ! $module->is_enabled || ! in_array($placement->part_key, $template->parts, true)) {
                 continue;
             }
-            $html = $this->modules->render($module, $page, $calendar, $context);
+            $html = $this->modules->render($module, $page, $calendar, $context, $placement->part_key);
             $html === null || $parts[$placement->part_key] = ($parts[$placement->part_key] ?? '').$html;
         }
 

@@ -39,23 +39,23 @@ class SiteFontsTest extends TestCase
 
     public function test_a_real_font_is_stored_and_listed_and_can_be_removed(): void
     {
-        $this->post('/admin/fonts', ['family' => 'Vazirmatn', 'weight' => 700, 'style' => 'normal', 'font' => $this->font('v.woff2', 'wOF2'.str_repeat('x', 40))])->assertSessionHasNoErrors();
+        $this->post('/admin/site-fonts', ['family' => 'Vazirmatn', 'weight' => 700, 'style' => 'normal', 'font' => $this->font('v.woff2', 'wOF2'.str_repeat('x', 40))])->assertSessionHasNoErrors();
 
         $font = Site::first()->fonts[0];
         $this->assertSame('Vazirmatn', $font['family']);
         $this->assertFileExists($this->root.'/fonts/'.$font['file']);
-        $this->get('/admin/fonts')->assertOk()->assertSee('/fonts/'.$font['file']);
+        $this->get('/admin/site-fonts')->assertOk()->assertSee('/fonts/'.$font['file']);
 
-        $this->delete('/admin/fonts/'.$font['id'])->assertRedirect();
+        $this->delete('/admin/site-fonts/'.$font['id'])->assertRedirect();
         $this->assertFileDoesNotExist($this->root.'/fonts/'.$font['file']);
         $this->assertNull(Site::first()->fonts);
     }
 
     public function test_a_file_that_is_not_a_font_or_has_a_bad_family_name_is_refused(): void
     {
-        $this->post('/admin/fonts', ['family' => 'Fake', 'weight' => 400, 'style' => 'normal', 'font' => $this->font('f.woff2', '<?php echo 1;')])->assertSessionHasErrors('font');
-        $this->post('/admin/fonts', ['family' => 'x"};body{display:none', 'weight' => 400, 'style' => 'normal', 'font' => $this->font('f.woff2', 'wOF2xxxx')])->assertSessionHasErrors('family');
-        $this->post('/admin/fonts', ['family' => 'Ok', 'weight' => 400, 'style' => 'normal', 'font' => $this->font('f.php', 'wOF2xxxx')])->assertSessionHasErrors('font');
+        $this->post('/admin/site-fonts', ['family' => 'Fake', 'weight' => 400, 'style' => 'normal', 'font' => $this->font('f.woff2', '<?php echo 1;')])->assertSessionHasErrors('font');
+        $this->post('/admin/site-fonts', ['family' => 'x"};body{display:none', 'weight' => 400, 'style' => 'normal', 'font' => $this->font('f.woff2', 'wOF2xxxx')])->assertSessionHasErrors('family');
+        $this->post('/admin/site-fonts', ['family' => 'Ok', 'weight' => 400, 'style' => 'normal', 'font' => $this->font('f.php', 'wOF2xxxx')])->assertSessionHasErrors('font');
         $this->assertNull(Site::first()->fonts);
     }
 
@@ -81,7 +81,7 @@ class SiteFontsTest extends TestCase
 
     public function test_only_the_fonts_a_template_or_page_chose_are_printed_and_the_choice_is_validated(): void
     {
-        $this->post('/admin/fonts', ['family' => 'Vazirmatn', 'weight' => 400, 'style' => 'normal', 'font' => $this->font('v.woff2', 'wOF2'.str_repeat('x', 40))]);
+        $this->post('/admin/site-fonts', ['family' => 'Vazirmatn', 'weight' => 400, 'style' => 'normal', 'font' => $this->font('v.woff2', 'wOF2'.str_repeat('x', 40))]);
         $template = $this->template('<main>[{PART_hero}]</main>');
         $page = $this->page('fa-home', ['template_id' => $template->id, 'status' => 'published', 'language' => 'fa']);
 

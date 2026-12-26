@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\{MediaAsset, Module, Record, Site};
+use App\Rendering\ModuleData;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\{Auth, DB, Storage, Validator};
@@ -132,14 +133,14 @@ final class RecordImporter
                 'name' => ['required', 'string', 'max:160'], 'title' => ['nullable', 'string', 'max:255'],
                 'summary' => ['nullable', 'string', 'max:5000'], 'content' => ['nullable', 'string'], 'icon' => ['nullable', 'string', 'max:100'],
                 'link_mode' => ['nullable', Rule::in($type === 'link' ? ['external'] : ['detail', 'external'])],
-                'url' => ['nullable', 'string', 'max:2048', 'regex:#^(https?://|/)\S*$#i', Rule::requiredIf($type === 'link' || ($r['link_mode'] ?? null) === 'external')],
+                'url' => ['nullable', 'string', 'max:2048', fn ($a, $v, $fail) => ModuleData::safeUrl($v) === null && $fail('url باید با http://، https://، mailto:، tel:، / یا # شروع شود.'), Rule::requiredIf($type === 'link' || ($r['link_mode'] ?? null) === 'external')],
                 'date' => ['nullable', 'string'],
                 'status' => ['nullable', Rule::in(['draft', 'published'])],
                 'keywords' => ['nullable', 'array', 'max:20'], 'keywords.*' => ['string', 'max:60'],
                 'images' => ['nullable', 'array', 'max:50'], 'images.*' => ['string', 'regex:'.self::FILE_NAME],
                 'files' => ['nullable', 'array', 'max:50'], 'files.*' => ['string', 'regex:'.self::FILE_NAME],
                 'featured' => ['nullable', 'string', Rule::in(is_array($r['images'] ?? null) ? $r['images'] : [])],
-            ], ['featured.in' => 'featured باید یکی از نام‌های images باشد.', 'url.regex' => 'url باید با http://، https:// یا / شروع شود.', 'images.*.regex' => 'نام فایل در images نامعتبر است (نام ساده بدون پوشه، با پسوند).', 'files.*.regex' => 'نام فایل در files نامعتبر است (نام ساده بدون پوشه، با پسوند).'], ['name' => 'name', 'url' => 'url']);
+            ], ['featured.in' => 'featured باید یکی از نام‌های images باشد.', 'images.*.regex' => 'نام فایل در images نامعتبر است (نام ساده بدون پوشه، با پسوند).', 'files.*.regex' => 'نام فایل در files نامعتبر است (نام ساده بدون پوشه، با پسوند).'], ['name' => 'name', 'url' => 'url']);
             foreach ($v->errors()->all() as $m) {
                 $errors[] = "رکورد {$n}: {$m}";
             }

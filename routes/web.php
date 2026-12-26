@@ -54,9 +54,10 @@ Route::prefix('admin')->middleware(\App\Http\Middleware\KeepEmbed::class)->name(
         Route::middleware('can:settings.manage')->group(function (): void {
             Route::get('settings', [SettingsController::class, 'edit'])->name('settings');
             Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
-            Route::get('fonts', [FontController::class, 'index'])->name('fonts');
-            Route::post('fonts', [FontController::class, 'store'])->middleware('throttle:20,1')->name('fonts.store');
-            Route::delete('fonts/{id}', [FontController::class, 'destroy'])->where('id', '[a-f0-9]{8}')->name('fonts.destroy');
+            // «site-fonts», not «fonts»: public/admin/fonts is a real folder and Apache would answer /admin/fonts with 403.
+            Route::get('site-fonts', [FontController::class, 'index'])->name('fonts');
+            Route::post('site-fonts', [FontController::class, 'store'])->middleware('throttle:20,1')->name('fonts.store');
+            Route::delete('site-fonts/{id}', [FontController::class, 'destroy'])->where('id', '[a-f0-9]{8}')->name('fonts.destroy');
         });
 
         Route::middleware('can:diagnostics.view')->group(function (): void {

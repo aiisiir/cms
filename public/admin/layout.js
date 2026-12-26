@@ -19,6 +19,7 @@ const swap = async (res) => {
   const toast = doc.querySelector('[data-toast]');
   if (toast) { document.body.append(toast); window.admToast?.(document.body); }
   window.admPickers?.(main);
+  window.admSwitches?.(main);
   window.admRequired?.(main);
   window.scrollTo(0, y);
 };
@@ -110,14 +111,26 @@ main.addEventListener('submit', async (e) => {
   const form = e.target.closest('form[data-import]');
   if (!form) return;
   e.preventDefault();
-  const [list, ok] = [form.querySelector('[data-import-errors]'), form.querySelector('[data-import-ok]')];
+  const list = form.querySelector('[data-import-errors]');
   const button = form.querySelector('button[type=submit]');
-  list.hidden = ok.hidden = true;
+  list.hidden = true;
   button.disabled = true;
   try {
     const res = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
     const body = await res.json().catch(() => ({}));
-    if (res.ok) { ok.replaceChildren(body.message, ...(body.warnings || []).map((w) => Object.assign(document.createElement('div'), { className: 'adm-warn', textContent: '⚠ ' + w }))); ok.hidden = false; form.querySelector('textarea').value = ''; form.querySelector('input[type=file]').value = ''; return; }
+    if (res.ok) { // done: clear the form, close the dialog, say it in a toast (warnings under the message)
+      form.querySelector('textarea').value = ''; form.querySelector('input[type=file]').value = '';
+      form.closest('dialog').close();
+      const toast = Object.assign(document.createElement('div'), { className: 'adm-toast', role: 'status' });
+      toast.dataset.toast = '';
+      toast.append(Object.assign(document.createElement('span'), {}));
+      toast.firstChild.append(Object.assign(document.createElement('div'), { textContent: '✓ ' + body.message }), ...(body.warnings || []).map((w) => Object.assign(document.createElement('div'), { className: 'adm-warn', textContent: '⚠ ' + w })));
+      toast.append(Object.assign(document.createElement('button'), { type: 'button', className: 'adm-iconbtn', ariaLabel: 'بستن', textContent: '×' }));
+      toast.lastChild.dataset.toastClose = '';
+      document.querySelectorAll('[data-toast]').forEach((t) => t.remove());
+      document.body.append(toast); window.admToast?.(document.body);
+      return;
+    }
     const errors = Array.isArray(body.errors) ? body.errors : Object.values(body.errors || {}).flat();
     list.replaceChildren(...(errors.length ? errors : [res.status === 413 ? 'حجم zip از post_max_size این سرور بیشتر است.' : 'انجام نشد؛ دوباره تلاش کنید.']).map((t) => Object.assign(document.createElement('li'), { textContent: t })));
     list.hidden = false;

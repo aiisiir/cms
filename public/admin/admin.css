@@ -41,6 +41,9 @@
   --adm-side-text: #c7d0e6;
   --adm-side-line: rgb(255 255 255 / 0.1);
   --adm-side-hover: rgb(255 255 255 / 0.08);
+  --adm-side-hover-strong: rgb(255 255 255 / 0.18);
+  --adm-rename-ico: 0.75rem;
+  --adm-rename-box: 1.5rem;
   --adm-shadow-s: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
   --adm-focus: 0 0 0 3px rgb(47 91 234 / 0.25);
   --adm-hover-opacity: 0.88;
@@ -541,3 +544,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, .adm-btn:focu
 .adm-error-list[hidden] { display: none; }
 pre.adm-code { min-height: 0; max-block-size: 16rem; overflow: auto; margin: 0; white-space: pre; }
 .adm-warn { color: var(--adm-warning, var(--adm-danger)); }
+
+/* Layout screen: the rename pencil is small inside its round box; the module icon sits on the row's middle line. */
+.adm-rename .adm-iconbtn { inline-size: var(--adm-rename-box); block-size: var(--adm-rename-box); padding: 0; border-radius: 50%; }
+.adm-slot .adm-rename .adm-iconbtn .adm-ico { inline-size: var(--adm-rename-ico); block-size: var(--adm-rename-ico); }
+.adm-slot-type { inset-block-start: 50%; translate: 0 -50%; }
+
+/* Page list in the side menu: hover and the current page both stay readable on the dark menu. */
+.adm-ptree-row:hover { background: var(--adm-side-hover-strong); color: var(--adm-accent-text); }
+.adm-ptree-row.is-active { background: var(--adm-accent); color: var(--adm-accent-text); font-weight: 700; }
+.adm-ptree-row.is-active :is(a, .adm-iconbtn, .adm-tree-toggle, small), .adm-ptree-row:hover :is(a, .adm-tree-toggle, small) { color: inherit; }

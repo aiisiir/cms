@@ -521,14 +521,15 @@ document.querySelectorAll('[data-page-filter]').forEach((box) => {
 });
 
 /* A select with [data-switch] shows the [data-when="value"] blocks of its form for the chosen value, hides the [data-hide-when="value"] ones and makes [data-readonly-when="value"] fields read-only. */
-document.querySelectorAll('[data-switch]').forEach((sel) => {
-  const apply = () => {
-    sel.form.querySelectorAll('[data-when]').forEach((el) => { el.hidden = el.dataset.when !== sel.value; });
-    sel.form.querySelectorAll('[data-hide-when]').forEach((el) => { el.hidden = el.dataset.hideWhen === sel.value; });
-    sel.form.querySelectorAll('[data-readonly-when]').forEach((el) => { el.readOnly = el.dataset.readonlyWhen === sel.value; });
-  };
-  sel.addEventListener('change', apply); apply();
-});
+const applySwitch = (sel) => {
+  sel.form.querySelectorAll('[data-when]').forEach((el) => { el.hidden = el.dataset.when !== sel.value; });
+  sel.form.querySelectorAll('[data-hide-when]').forEach((el) => { el.hidden = el.dataset.hideWhen === sel.value; });
+  sel.form.querySelectorAll('[data-readonly-when]').forEach((el) => { el.readOnly = el.dataset.readonlyWhen === sel.value; });
+};
+/* Delegated, so a select that arrives with a swapped page (layout screen) works without a reload. */
+document.addEventListener('change', (e) => e.target.matches?.('[data-switch]') && applySwitch(e.target));
+window.admSwitches = (root = document) => root.querySelectorAll('[data-switch]').forEach(applySwitch);
+window.admSwitches();
 
 /* Help popups: [data-dialog-open="id"] opens that <dialog>; [data-dialog-close] inside it closes it. */
 document.addEventListener('click', (e) => {

@@ -61,7 +61,6 @@
       <label class="adm-field">JSON رکوردها<textarea name="json" class="adm-code" rows="8" dir="ltr" spellcheck="false" required placeholder='{"records": [ … ]}'></textarea></label>
       <label class="adm-field">فایل zip متعلقات (اختیاری)<input type="file" name="zip" accept=".zip,application/zip"></label>
       <ul class="adm-error-list" data-import-errors hidden></ul>
-      <p class="adm-hint" data-import-ok hidden></p>
       <div class="adm-actions"><button type="submit" class="adm-btn"><x-admin.icon name="upload" />درج</button><button type="button" class="adm-btn adm-btn-quiet" data-dialog-close>بستن</button></div>
     </form>
   </dialog>
@@ -108,8 +107,10 @@
         @foreach (['html' => 'Mustache', 'css' => 'CSS', 'js' => 'JS'] as $part => $label)
         <textarea name="view_{{ $part }}" class="adm-code" rows="6" dir="ltr" spellcheck="false" aria-label="{{ $label }}" data-when="{{ $part }}" hidden @readonly($item['view']['preset'])>{{ $item['view'][$part] }}</textarea>
         @endforeach
-        @if ($item['view']['preset'])<span class="adm-hint">نمای آماده است و ویرایش نمی‌شود؛ از «نماها» کپی بگیرید.</span>
-        @elseif ($item['view']['users'] > 1)<span class="adm-hint">این نما برای {{ $item['view']['users'] }} ماژول استفاده می‌شود؛ تغییر کد برای همه‌ی آن‌ها اعمال می‌شود.</span>@endif
+        @if ($item['view']['preset'] || $item['view']['users'] > 1)
+        <span class="adm-hint">{{ $item['view']['preset'] ? 'نمای آماده است و ویرایش نمی‌شود.' : 'این نما برای '.$item['view']['users'].' ماژول استفاده می‌شود؛ تغییر کد برای همه‌ی آن‌ها اعمال می‌شود.' }}</span>
+        <label class="adm-check"><input type="checkbox" name="own_view" value="1"> نمای اختصاصی برای همین ماژول (ساخت کپی قابل‌ویرایش)</label>
+        @endif
       </div>
       @endif @endcan
       <small class="adm-hint">کد کوتاه برای درج در محتوای ماژول دیگر: <code dir="ltr">{{ $item['shortcode'] }}</code> <button type="button" class="adm-iconbtn" data-copy="{{ $item['shortcode'] }}" title="کپی کد" aria-label="کپی کد"><x-admin.icon name="clipboard" /></button></small>
